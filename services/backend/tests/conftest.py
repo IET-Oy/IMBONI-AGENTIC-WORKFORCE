@@ -243,6 +243,10 @@ def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
         " where finished_at is null"
     )
     admin_db.execute(
+        "update app.initiatives set status = 'stopped', finished_at = now(), check_at = null"
+        " where finished_at is null or check_at is not null"
+    )
+    admin_db.execute(
         "update app.documents set text_status = 'failed' where text_status = 'pending'"
     )
 
@@ -254,7 +258,11 @@ def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
                 while await worker.read_once():
                     pass
                 await worker.housekeeping()
-                while done < most and await worker.work_once():
+                while done < most:
+                    while await worker.coordinate_once():
+                        pass
+                    if not await worker.work_once():
+                        break
                     done += 1
             return done
 

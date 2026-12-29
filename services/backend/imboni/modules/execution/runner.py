@@ -94,7 +94,7 @@ class Runner:
     async def plan(self, state: State) -> State:
         async with self.session.open() as ctx:
             run, holder = await self._current(ctx)
-            tools = {model_name(t.code): t for t in offered(ctx, holder, run.depth)}
+            tools = {model_name(t.code): t for t in offered(ctx, holder, run)}
         ask = (
             f"{state['turns'][0]['text']}\n\nFirst, plan the work. Don't do it yet. Tools you can"
             f" plan with: {', '.join(tools) or 'none'}."
@@ -146,7 +146,7 @@ class Runner:
             run, holder = await self._current(ctx)
             specs = [
                 ToolSpec(model_name(t.code), t.description, t.input.model_json_schema())
-                for t in offered(ctx, holder, run.depth)
+                for t in offered(ctx, holder, run)
             ]
         turns = list(state["turns"])
         if steps == self.max_steps:
@@ -315,7 +315,8 @@ def _graph(runner: Runner) -> Any:
 async def _finish(session: RunSession, result: dict[str, Any]) -> None:
     async with session.open("update") as ctx:
         run = await load_run(ctx, session.claim.execution_id)
-        if run.parent_id is None and ctx.can(Permission.TASKS_READ):
+        # The coordinator closes the work of an initiative.
+        if run.parent_id is None and run.part is None and ctx.can(Permission.TASKS_READ):
             task = await tasks.get(ctx, run.task_id)
             holder = await rights(ctx, run)
             if task.can_set_status and task.status in ("open", "in_progress", "blocked"):

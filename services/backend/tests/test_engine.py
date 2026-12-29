@@ -19,6 +19,7 @@ from tests.test_workspace import code
 
 # One queue for the whole database, so these run one after another.
 pytestmark = pytest.mark.xdist_group("engine")
+MORE = {"deliverable": "A number", "due_on": None, "priority": "normal"}
 TOOLS = ["documents.search", "tasks.read", "tasks.create", "messages.post", "reports.draft"]
 
 
@@ -715,7 +716,7 @@ def test_work_passed_to_a_colleague_has_no_more_freedom(owner, stand_in, engine)
                 return use("messages_post", channel="general", body="Freed!")
             return result("Bo's answer")
         if not asked.results:
-            return use("work_delegate", agent_id=helper["id"], work="Count the chairs")
+            return use("work_delegate", **MORE, agent_id=helper["id"], work="Count the chairs")
         return result(asked.results[0][1])
 
     stand_in.script = script
@@ -741,7 +742,7 @@ def test_a_failed_colleague_does_not_leave_the_work_waiting(owner, stand_in, eng
         if "You are Bo" in asked.system:
             return Say(status=400)
         if not asked.results:
-            return use("work_delegate", agent_id=helper["id"], work="Count the chairs")
+            return use("work_delegate", **MORE, agent_id=helper["id"], work="Count the chairs")
         return result("Bo could not do it", outcome="needs_person")
 
     stand_in.script = script

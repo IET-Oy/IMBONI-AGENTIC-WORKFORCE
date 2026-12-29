@@ -58,6 +58,7 @@ function RunView({ run }: { run: RunDetail }) {
       <div className="mb-6 space-y-3">
         <div role="status" className="flex flex-wrap gap-2"><RunStatus run={run} />{run.simulated && <Simulated />}</div>
         {run.simulated && <Notice tone="warn">A test stand-in answered here, not a real AI service. The recorded actions are real, but the text and costs aren&apos;t.</Notice>}
+        {run.initiative_id && <p className="text-sm"><Link href={`/w/${workspace.id}/chief/${run.initiative_id}`} className="text-brand inline-block min-h-6 font-semibold underline underline-offset-4">Part of a Chief of Staff request</Link></p>}
         {run.error_message && <Notice tone="error">{run.error_message}</Notice>}
         {retry.error && <Notice tone="error">{retry.error.message}</Notice>}
         {waiting && (

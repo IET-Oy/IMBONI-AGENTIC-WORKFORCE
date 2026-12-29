@@ -192,14 +192,15 @@ class Passage(BaseModel):
     document_id: UUID
     document: str
     # Why this AI employee may read it.
-    access: Literal["agent", "department", "company"]
+    access: Literal["agent", "initiative", "department", "company"]
     text: str
 
 
 async def find_passages(
-    ctx: WorkspaceContext, agent_id: UUID, query: str, limit: int
+    ctx: WorkspaceContext, agent_id: UUID, query: str, limit: int, shared: list[UUID] | None = None
 ) -> list[Passage]:
-    """Only documents linked to this AI employee, linked to its department or shared with all.
+    """Only documents linked to this AI employee, linked to its department or shared with all,
+    and those a person attached for exactly this work.
     The rule is part of the query, so nothing else is ever read."""
     ctx.require(Permission.DOCUMENTS_READ)
     rows = await fetch_all(
@@ -212,6 +213,7 @@ async def find_passages(
           select f.id, f.name, case
               when exists (select from app.agent_documents l where l.tenant_id = f.tenant_id
                 and l.document_id = f.id and l.agent_id = a.id) then 'agent'
+              when f.id = any(%(shared)s) then 'initiative'
               when exists (select from app.department_documents l where l.tenant_id = f.tenant_id
                 and l.document_id = f.id and l.department_id = a.department_id) then 'department'
               when f.ai_shared then 'company' end as access
@@ -223,7 +225,13 @@ async def find_passages(
         where r.access is not null and c.tenant_id = %(tenant)s and c.words @@ w.q
         order by ts_rank_cd(c.words, w.q, 1) desc, r.name, c.position limit %(limit)s
         """,
-        {"tenant": ctx.tenant_id, "agent": agent_id, "query": query, "limit": limit},
+        {
+            "tenant": ctx.tenant_id,
+            "agent": agent_id,
+            "query": query,
+            "limit": limit,
+            "shared": shared or [],
+        },
     )
     return [Passage.model_validate(row) for row in rows]
 

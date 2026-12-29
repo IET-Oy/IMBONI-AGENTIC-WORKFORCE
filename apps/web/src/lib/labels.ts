@@ -53,6 +53,17 @@ export const ACTIONS: Record<string, string> = {
   "ai_provider.key_saved": "saved a key for",
   "ai_provider.key_removed": "removed the key for",
   "document.sharing_changed": "changed AI access to",
+  "initiative.started": "asked the Chief of Staff for",
+  "initiative.plan_started": "started the plan for",
+  "initiative.limits_changed": "changed the limits of",
+  "initiative.issue_resolved": "resolved an issue in",
+  "initiative.changes_requested": "asked for changes to the report on",
+  "initiative.report_accepted": "accepted the report on",
+  "initiative.closed": "closed",
+  "initiative.stopped": "stopped",
+  "chief_settings.updated": "changed the settings of the",
+  "objective.created": "added the objective",
+  "objective.updated": "changed the objective",
 };
 
 // These already say everything without naming the record.
@@ -70,6 +81,7 @@ const FIELDS: Record<string, string> = {
   work_start: "Day starts", work_end: "Day ends", manager_name: "Manager", department_name: "Department",
   assignee_name: "Assigned to", due_on: "Due", is_archived: "Archived", parent_name: "Part of", also_changed: "Also changed", max_autonomy: "Most independence allowed",
   handed_over_to: "Handed over to", tasks_moved: "Open tasks handed over", tasks_unassigned: "Open tasks left without anyone",
+  max_items: "Pieces of work", max_rounds: "Plans", item_hours: "Hours for one piece", budget_micros: "Limit, in millionths of a dollar",
   job_title: "Job title", portrait: "Picture", kpis: "KPIs", trial_ends_at: "Trial ends",
 };
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

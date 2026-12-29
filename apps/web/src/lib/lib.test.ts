@@ -18,6 +18,14 @@ group("safePath", () => {
   );
 });
 
+group("Chief of Staff in the audit log", () => {
+  const entry = (action: string, target_label: string | null, details = {}) => ({ action, target_label, details }) as AuditEntry;
+  test("actions read as sentences", () => {
+    expect(describe(entry("initiative.started", "Win the Kamau project"))).toBe("asked the Chief of Staff for Win the Kamau project");
+    expect(describe(entry("initiative.report_accepted", "Kamau"))).toBe("accepted the report on Kamau");
+  });
+});
+
 group("startOfDay", () => {
   test.each([
     ["2026-07-01", "UTC", 0, "2026-07-01T00:00:00.000Z"],

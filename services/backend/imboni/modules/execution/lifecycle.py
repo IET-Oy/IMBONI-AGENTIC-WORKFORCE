@@ -71,7 +71,8 @@ async def insert(
 async def _task(scope: Scope, execution_id: UUID) -> dict[str, Any]:
     row = await fetch_one(
         scope.conn,
-        "select e.parent_id, e.requested_by, e.task_id, t.title, t.status, a.display_name"
+        "select e.parent_id, e.requested_by, e.task_id, t.title, t.status, t.initiative_id,"
+        " a.display_name"
         " from app.executions e join app.tasks t on t.id = e.task_id"
         " join app.agents a on a.id = e.agent_id where e.id = %s and e.tenant_id = %s",
         (execution_id, scope.tenant_id),
@@ -160,6 +161,8 @@ async def failed(scope: Scope, execution_id: UUID, code: str, message: str) -> N
             target_label=task["title"],
             details={"from": task["status"], "to": "blocked"},
         )
+    if task["initiative_id"]:
+        return  # the coordinator raises an issue with the next step
     await notify(
         scope,
         task["requested_by"],
@@ -238,7 +241,7 @@ async def succeeded(ctx: WorkspaceContext, execution_id: UUID, result: dict[str,
     await _close_open_parts(ctx, execution_id)
     await _forget_steps(ctx, execution_id)
     task = await _task(ctx, execution_id)
-    if task["parent_id"]:
+    if task["parent_id"] or task["initiative_id"]:
         return
     done = result["outcome"] == "completed"
     await notify(

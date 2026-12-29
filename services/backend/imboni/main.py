@@ -12,6 +12,7 @@ from imboni.core.web import build_app
 from imboni.modules.audit.router import router as audit_router
 from imboni.modules.communication.router import agent_router as agent_messages_router
 from imboni.modules.communication.router import router as communication_router
+from imboni.modules.coordination.router import router as coordination_router
 from imboni.modules.execution.router import router as execution_router
 from imboni.modules.governance.router import router as governance_router
 from imboni.modules.identity.router import router as identity_router
@@ -34,6 +35,7 @@ ROUTERS = (
     roles_router,
     intelligence_router,
     execution_router,
+    coordination_router,
     notifications_router,
     workforce_router,
     tasks_router,

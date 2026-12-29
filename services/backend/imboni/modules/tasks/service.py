@@ -59,6 +59,8 @@ class Task(SaveTask):
     created_by_name: str
     # Set when an AI employee added the task while working for that person.
     created_by_agent_name: str | None
+    # Set when it is part of an initiative of the Chief of Staff.
+    initiative_id: UUID | None
     is_overdue: bool
     completed_at: datetime | None
     created_at: datetime
@@ -84,6 +86,9 @@ _SELECT = """
       left join app.users cu on cu.id = t.created_by
       left join app.agents ca on ca.id = t.created_by_agent_id
     where t.tenant_id = %(tenant)s
+      -- An initiative is private to the person who asked and to roles that see all AI work.
+      and (t.initiative_id is null or %(all_work)s or t.created_by = %(user)s
+        or t.assignee_member_id = %(member)s)
 """
 # Who may change a task: its creator, its assignee (status only), or a manager in reach.
 _RIGHTS = """
@@ -106,6 +111,7 @@ def _params(ctx: WorkspaceContext) -> dict[str, object]:
         "user": ctx.user_id,
         "member": ctx.member_id,
         "manage": ctx.can(Permission.TASKS_MANAGE),
+        "all_work": ctx.can(Permission.EXECUTIONS_READ),
         "create": ctx.can(Permission.TASKS_CREATE),
         "scoped": ctx.department_scoped,
         "my_department": ctx.department_id,
@@ -193,22 +199,26 @@ async def _check_assignee(
         raise AppError(422, "invalid_reference", "Choose an active member of this company.")
 
 
-async def create(ctx: WorkspaceContext, body: SaveTask) -> Task:
+async def create(
+    ctx: WorkspaceContext, body: SaveTask, *, initiative_id: UUID | None = None
+) -> Task:
     await departments.require_open(ctx, body.department_id)
     await _check_assignee(ctx, body.assignee_member_id, body.assignee_agent_id)
     row = await fetch_one(
         ctx.conn,
         "insert into app.tasks (tenant_id, title, description, priority, due_on, department_id,"
-        " assignee_member_id, assignee_agent_id, created_by, created_by_agent_id)"
+        " assignee_member_id, assignee_agent_id, created_by, created_by_agent_id,"
+        " initiative_id)"
         " values (%(tenant)s, %(title)s,"
         " %(description)s, %(priority)s, %(due_on)s, %(department_id)s, %(assignee_member_id)s,"
-        " %(assignee_agent_id)s, %(user)s, %(agent)s)"
+        " %(assignee_agent_id)s, %(user)s, %(agent)s, %(initiative)s)"
         " returning id",
         {
             **body.model_dump(),
             "tenant": ctx.tenant_id,
             "user": ctx.user_id,
             "agent": ctx.agent and ctx.agent.id,
+            "initiative": initiative_id,
         },
     )
     assert row is not None  # noqa: S101 - insert returning always returns a row
@@ -258,8 +268,18 @@ async def set_status(ctx: WorkspaceContext, task_id: UUID, status: TaskStatus) -
     before = await _lock(ctx, task_id)
     if not before.can_set_status:
         raise not_allowed()
+    return await _write_status(ctx, before, status)
+
+
+async def record_status(ctx: WorkspaceContext, task_id: UUID, status: TaskStatus) -> None:
+    """For the coordinator: what happened to work of an initiative, from its own records."""
+    await _write_status(ctx, await _lock(ctx, task_id), status)
+
+
+async def _write_status(ctx: WorkspaceContext, before: Task, status: TaskStatus) -> Task:
     if status == before.status:
         return before
+    task_id = before.id
     await ctx.conn.execute(
         "update app.tasks set status = %(status)s,"
         " completed_at = case when %(status)s = 'done' then now() end"

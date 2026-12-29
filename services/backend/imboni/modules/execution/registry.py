@@ -7,8 +7,10 @@ from pydantic import BaseModel
 
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all
+from imboni.modules.coordination import settings as coordination
+from imboni.modules.execution.base import Kind, Risk
 from imboni.modules.execution.gateway import Rights, rule_for
-from imboni.modules.execution.tools import REGISTRY, Kind, Risk
+from imboni.modules.execution.tools import REGISTRY
 from imboni.modules.workforce.agents import limits_for
 from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, TOOLS, Autonomy
 from imboni.modules.workforce.profile import AgentProfile
@@ -32,6 +34,8 @@ class RegisteredTool(BaseModel):
     # What the person asking needs in their role.
     permission: str | None = None
     built_in: bool = False
+    # chief: only for the Chief of Staff. item: only in the work of an initiative.
+    place: Literal["any", "chief", "item"] = "any"
     timeout_seconds: float | None = None
     attempts: int | None = None
     input_schema: dict[str, Any] | None = None
@@ -50,6 +54,7 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
         " where a.tenant_id = %s and a.status = 'active' order by lower(a.display_name)",
         (ctx.tenant_id,),
     )
+    chief = await coordination.chief(ctx)
     holders = []
     for row in rows:
         profile = AgentProfile.model_validate({**row["config"], **row})
@@ -76,6 +81,7 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
                 risk=tool.risk,
                 permission=tool.permission,
                 built_in=tool.built_in,
+                place=tool.place,
                 timeout_seconds=tool.timeout_seconds,
                 attempts=tool.attempts,
                 input_schema=tool.input.model_json_schema(),
@@ -88,7 +94,8 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
                         rule=rule(limits.autonomy, True, categories),
                     )
                     for row, limits, categories in holders
-                    if tool.built_in or tool.code in limits.tools
+                    if (tool.built_in or tool.code in limits.tools)
+                    and (tool.place != "chief" or (chief and chief.id == row["id"]))
                 ],
             )
         )

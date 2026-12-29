@@ -4,76 +4,24 @@ These functions do the work only. gateway.py decides whether they may.
 """
 
 import re
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import Title, text
 from imboni.core.permissions import Permission
 from imboni.modules.communication import service as communication
+from imboni.modules.coordination import state
+from imboni.modules.coordination.messages import Priority
+from imboni.modules.execution.base import Created, Evidence, Job, Output, Tool
+from imboni.modules.execution.lead import CHIEF_TOOLS
 from imboni.modules.knowledge import service as knowledge
 from imboni.modules.tasks import service as tasks
-from imboni.modules.workforce.agents import Agent
-from imboni.modules.workforce.catalogue import ApprovalCategory
-
-# read: looks at company data. draft: writes something only for a person to check.
-# act: changes something others see. ask: puts a question to a person.
-# delegate: passes work on. note: remembers something about this work.
-Kind = Literal["read", "draft", "act", "ask", "delegate", "note"]
-Risk = Literal["low", "medium", "high"]
-
-
-class Evidence(BaseModel):
-    """A record the platform itself saw this tool read or make. Not the model's claim."""
-
-    type: Literal["document", "task", "message", "draft", "note", "approval", "run"]
-    id: str
-    label: str
-    did: Literal["read", "created", "answered"]
-
-
-class Output(BaseModel):
-    evidence: list[Evidence] = Field(default=[], exclude=True)
-
-
-@dataclass(frozen=True)
-class Job:
-    """The run a tool works for."""
-
-    ctx: WorkspaceContext
-    execution_id: UUID
-    task_id: UUID
-    agent: Agent
-
-
-@dataclass(frozen=True)
-class Tool[I: BaseModel]:
-    code: str
-    # Raise it when the meaning changes. Approvals given to an older version stop counting.
-    version: int
-    name: str
-    description: str
-    kind: Kind
-    risk: Risk
-    # The person asking must hold it, at the moment of the action.
-    permission: Permission | None
-    input: type[I]
-    output: type[Output]
-    run: Callable[[Job, I], Awaitable[Output]] | None
-    category: ApprovalCategory | None = None
-    timeout_seconds: float = 20
-    # Only for tools that are safe to repeat.
-    attempts: int = 1
-    # Given to every AI employee, without being chosen in its profile.
-    built_in: bool = False
-
+from imboni.modules.workforce.agents import colleagues
 
 # Reading ------------------------------------------------------------------------------
 
@@ -88,7 +36,13 @@ class Passages(Output):
 
 
 async def search_documents(job: Job, body: SearchDocuments) -> Passages:
-    found = await knowledge.find_passages(job.ctx, job.agent.id, body.query, 8)
+    # Files a person attached to an initiative, for the work they were named for.
+    shared = (
+        await state.shared_documents(job.ctx, job.task_id, lead=job.part == "chief")
+        if job.part
+        else {}
+    )
+    found = await knowledge.find_passages(job.ctx, job.agent.id, body.query, 8, list(shared))
     documents = {p.document_id: p.document for p in found}
     return Passages(
         passages=found,
@@ -133,6 +87,8 @@ async def read_tasks(job: Job, body: ReadTasks) -> Tasks:
         where t.tenant_id = %(tenant)s
           and (t.assignee_agent_id = %(agent)s or a.manager_agent_id = %(agent)s
             or t.department_id = %(department)s)
+          -- Work of an initiative is shared by its messages, never by looking around.
+          and (t.initiative_id is null or t.id = %(task)s)
           and (%(status)s = 'all' or t.status = %(status)s)
           and (%(words)s::text is null
             or strpos(lower(t.title || ' ' || t.description), lower(%(words)s)) > 0)
@@ -142,6 +98,7 @@ async def read_tasks(job: Job, body: ReadTasks) -> Tasks:
             "tenant": job.ctx.tenant_id,
             "agent": job.agent.id,
             "department": job.agent.department_id,
+            "task": job.task_id,
             "status": body.status,
             "words": body.words or None,
         },
@@ -164,11 +121,6 @@ class CreateTask(BaseModel):
     assignee_agent_id: UUID | None = Field(
         description="The id of one of your colleagues, or null to let a person decide"
     )
-
-
-class Created(Output):
-    id: str
-    message: str
 
 
 async def create_task(job: Job, body: CreateTask) -> Created:
@@ -260,8 +212,17 @@ class Decision(Output):
 class Delegate(BaseModel):
     agent_id: UUID = Field(description="The id of one of your colleagues")
     work: Annotated[str, text(5000, 5)] = Field(
-        description="What to do and what a good result looks like. They see only this and the task."
+        description="What to do. They see only this and the task."
     )
+    deliverable: Annotated[str, text(1000)] = Field(description="What a good result is")
+    due_on: date | None = Field(description="YYYY-MM-DD, or null")
+    priority: Priority
+
+
+class AskTeammate(BaseModel):
+    agent_id: UUID = Field(description="The id of one of the teammates you may ask")
+    question: Annotated[str, text(3000, 3)]
+    reason: Annotated[str, text(1000)] = Field(description="Why you need to know")
 
 
 class Delegated(Output):
@@ -298,10 +259,6 @@ async def save_note(job: Job, body: SaveNote) -> Created:
         message="Suggested. A person decides whether to keep it." if always else "Noted.",
         evidence=[Evidence(type="note", id=str(row["id"]), label=body.note[:80], did="created")],
     )
-
-
-def colleagues(agent: Agent) -> dict[UUID, str]:
-    return {link.id: link.name for link in [*agent.collaborators, *agent.reports]}
 
 
 _TOOLS: tuple[Tool[Any], ...] = (
@@ -396,7 +353,7 @@ _TOOLS: tuple[Tool[Any], ...] = (
     ),
     Tool(
         code="work.delegate",
-        version=1,
+        version=2,
         name="Delegate work",
         description="Give part of the work to a colleague and wait for the result.",
         kind="delegate",
@@ -405,6 +362,20 @@ _TOOLS: tuple[Tool[Any], ...] = (
         input=Delegate,
         output=Delegated,
         run=None,
+    ),
+    Tool(
+        code="team.ask",
+        version=1,
+        name="Ask a teammate",
+        description="Ask the colleague whose finished work you build on, and wait for the answer.",
+        kind="consult",
+        risk="low",
+        permission=Permission.EXECUTIONS_START,
+        input=AskTeammate,
+        output=Delegated,
+        run=None,
+        built_in=True,
+        place="item",
     ),
     Tool(
         code="memory.save",
@@ -421,7 +392,7 @@ _TOOLS: tuple[Tool[Any], ...] = (
         built_in=True,
     ),
 )
-REGISTRY: dict[str, Tool[Any]] = {tool.code: tool for tool in _TOOLS}
+REGISTRY: dict[str, Tool[Any]] = {tool.code: tool for tool in (*_TOOLS, *CHIEF_TOOLS)}
 
 
 def model_name(code: str) -> str:

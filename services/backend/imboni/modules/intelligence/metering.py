@@ -97,6 +97,11 @@ async def money_left(ctx: WorkspaceContext, work: Work) -> tuple[int, int]:
             - (select {policy.SPENT} from app.ai_requests r where r.tenant_id = %(tenant)s
                and r.execution_id in (select id from app.executions
                  where tenant_id = %(tenant)s and root_id = %(root)s)) end,
+          (select i.budget_micros - (select {policy.SPENT} from app.ai_requests r
+              join app.tasks x on x.id = r.task_id
+              where r.tenant_id = %(tenant)s and x.initiative_id = i.id)
+            from app.tasks t join app.initiatives i on i.id = t.initiative_id
+            where t.tenant_id = %(tenant)s and t.id = %(task)s),
           (select b.monthly_micros - (select {policy.SPENT} from month where agent_id = %(agent)s)
             from app.ai_budgets b where b.tenant_id = %(tenant)s and b.agent_id = %(agent)s),
           (select b.monthly_micros - (select {policy.SPENT} from month
@@ -113,6 +118,7 @@ async def money_left(ctx: WorkspaceContext, work: Work) -> tuple[int, int]:
             "root": work.root_id,
             "agent": work.agent_id,
             "department": work.department_id,
+            "task": work.task_id,
         },
     )
     assert row is not None  # noqa: S101 - every company has a policy

@@ -84,6 +84,23 @@ No API can do this. Administrators can add others from then on.
 
 **Documents are closed by default.** An AI employee can search a document only if it is linked to it or its department, or shared with all AI employees, and the person may see it too. Text found there is passed on as information, never as instructions.
 
+## How the Chief of Staff coordinates
+
+1. A person's request becomes an *initiative* with a task for the Chief of Staff. It answers, asks a question or proposes a plan.
+2. The plan is checked by code: known and active owners, no circular order, no more work than allowed, only attached files. Starting it creates one task per piece of work, each with an owner.
+3. The coordinator in the engine starts whatever is ready, passes on results, and raises an issue when work is late, fails or needs a person. This is code, not a model, so nothing is forgotten or started twice.
+4. When all work has ended, the Chief of Staff writes the executive report. A person accepts it or asks for changes.
+
+**No extra rights.** Each owner works under its own profile, its department's limits and the rights of the person who asked. Starting a plan approves no sensitive action.
+
+**Only what is needed.** `collaboration_messages` holds every message with its sender, recipient, parent task, deadline and data scope. An owner sees messages addressed to it, the results its work builds on, and the files the plan gives it. It never sees the conversation with the Chief of Staff or other owners' messages.
+
+**Limits.** Pieces of work, plans, hours and spending per request are set per company. Work passed on can go two levels deep and never back to someone already in the chain.
+
+**Not a gatekeeper.** Anyone may still give a department's AI employee a task directly.
+
+## More on AI work
+
 **Keys.** A company's provider keys are encrypted with `IMBONI_ENCRYPTION_KEY`, which only the company API and the engine have. Losing it means entering the keys again.
 
 **Adding a provider:** write an adapter in `imboni/ai`, then add its models and prices to the model list. **Adding a tool:** add one entry to `modules/execution/tools.py` with its schema, risk, permission and rules. A tool that reaches outside Imboni also needs a way to record an unknown outcome before it can be added.

@@ -62,6 +62,68 @@ def refs(asked: Asked) -> list[str]:
     return [r for _, text in asked.results for r in re.findall(r'"ref": "([^"]+)"', text)]
 
 
+def item(key: str, agent_id: str, after: tuple[str, ...] = (), **more: Any) -> dict[str, Any]:
+    """One piece of work in a Chief's plan."""
+    base = {"key": key, "agent_id": agent_id, "title": f"Simulated part: {key}"}
+    base |= {"instruction": f"Do the {key} part", "context": f"Only for {key}"}
+    base |= {"deliverable": f"A {key} note", "due_on": None, "priority": "normal"}
+    return base | {"depends_on": list(after), "document_ids": []} | more
+
+
+def team(asked: Asked) -> dict[str, str]:
+    """The Chief's colleagues, as it was told: name -> id."""
+    listed = asked.prompt.split("Colleagues you can pass work to:\n")
+    found = re.findall(r"- (.+?), .*?\(id ([0-9a-f-]{36})\)", listed[1]) if len(listed) > 1 else []
+    return dict(found)
+
+
+def documents(asked: Asked) -> list[str]:
+    listed = asked.prompt.split("Attached documents:\n")
+    block = listed[1].split("\n\n")[0] if len(listed) > 1 else ""
+    return re.findall(r"\(id ([0-9a-f-]{36})\)", block)
+
+
+def playbook_items(asked: Asked) -> list[dict[str, Any]]:
+    """The company's usual steps, turned into a plan. Every part gets the attached documents."""
+    known = team(asked)
+    steps = asked.prompt.split("The company's usual steps for:")[1].split("\n\n")[0]
+    found = []
+    for key, name, rest in re.findall(r"- (\w+): (.+?)\. (.*)", steps):
+        after = re.search(r"After: ([\w, ]+)\.", rest)
+        before = tuple(after[1].split(", ")) if after else ()
+        found.append(
+            item(key, known[name], before, instruction=rest, document_ids=documents(asked))
+        )
+    return found
+
+
+def report(asked: Asked, **more: Any) -> dict[str, Any]:
+    keys = re.findall(r"^\[([a-z0-9_-]+)\] ", asked.prompt, re.M)
+    findings = [{"item_key": k, "finding": f"Simulated finding: {k}"} for k in keys]
+    body = {"headline": "Simulated report", "summary": "No AI wrote this.", "findings": findings}
+    return body | {"decisions": ["Simulated decision"], "next_steps": ["Simulated step"]} | more
+
+
+def chief(asked: Asked) -> Say:
+    """The Chief of Staff in browser tests. A question gets an answer, anything else a plan."""
+    if asked.results:
+        return result("Simulated answer from the Chief of Staff.")
+    if "All work has ended." in asked.prompt:
+        return Say(calls=[("chief_report", report(asked))])
+    words = asked.prompt.split("Your conversation, oldest first:\n")[1].split("\n\n")
+    person = words[0].split(": ")[0]
+    latest = [said for said in words if said.startswith(f"{person}: ")][-1]
+    known = list(team(asked).values())
+    if "The company's usual steps for:" in asked.prompt:
+        items = playbook_items(asked)
+    elif known and not latest.endswith("?"):
+        items = [item("research", known[0]), item("costs", known[-1])]
+        items.append(item("advice", known[0], ("research", "costs")))
+    else:
+        return result("Simulated answer from the Chief of Staff.")
+    return Say(calls=[("chief_plan", {"summary": "A simulated plan.", "items": items})])
+
+
 def helpful(asked: Asked) -> Say:
     """The script for browser tests: search, draft, post if there is a channel to post in."""
     time.sleep(0.2)
@@ -75,6 +137,8 @@ def helpful(asked: Asked) -> Say:
         return plan(*[t for t in usable if t in named])
     if not asked.tools:
         return Say("This is a simulated answer.")
+    if "chief_plan" in asked.tools:
+        return chief(asked)
     done = [name for name, _ in asked.results]
     title = (re.search(r"Task: (.*)", asked.prompt) or [""] * 2)[1]
     arguments: dict[str, dict[str, Any]] = {

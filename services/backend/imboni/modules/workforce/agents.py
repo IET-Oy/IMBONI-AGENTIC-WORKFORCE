@@ -544,6 +544,11 @@ async def get_active(ctx: WorkspaceContext, agent_id: UUID) -> Agent:
     return await get(ctx, agent_id)
 
 
+def colleagues(agent: Agent) -> dict[UUID, str]:
+    """Whom it may pass work to: the company's own org chart decides."""
+    return {link.id: link.name for link in [*agent.collaborators, *agent.reports]}
+
+
 async def _move_reports(ctx: WorkspaceContext, leaver: Agent, successor: UUID | None) -> None:
     """Whoever reported to the leaver reports to the successor, or else to the leaver's manager."""
 

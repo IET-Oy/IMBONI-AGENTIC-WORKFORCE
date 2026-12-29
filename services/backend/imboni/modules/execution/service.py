@@ -55,6 +55,7 @@ class Run(BaseModel):
     agent_id: UUID
     agent_name: str
     parent_id: UUID | None
+    initiative_id: UUID | None
     requested_by_name: str
     instruction: str
     category: Category
@@ -98,7 +99,7 @@ class Source(BaseModel):
 
 
 class RecordedAction(BaseModel):
-    type: Literal["document", "task", "message", "draft", "note", "approval", "run"]
+    type: Literal["document", "task", "message", "draft", "note", "approval", "run", "issue"]
     id: str
     label: str
     did: Literal["read", "created", "answered"]
@@ -178,7 +179,7 @@ class RunDetail(Run):
 
 _SELECT = """
     select e.id, e.task_id, t.title as task_title, e.agent_id, a.display_name as agent_name,
-      e.parent_id, coalesce(nullif(u.full_name, ''), u.email, 'Former member')
+      e.parent_id, t.initiative_id, coalesce(nullif(u.full_name, ''), u.email, 'Former member')
         as requested_by_name,
       e.instruction, e.category, e.complexity, e.status, e.plan, e.result,
       e.result ->> 'summary' as summary, e.result ->> 'outcome' as outcome,
@@ -189,7 +190,8 @@ _SELECT = """
       e.finished_at is null and e.cancel_requested_at is null and (e.requested_by = %(user)s
         or (%(manage)s and (not %(scoped)s or t.department_id = %(my_department)s)))
         is true as can_cancel,
-      e.status = 'failed' and e.parent_id is null and e.requested_by = %(user)s and %(start)s
+      e.status = 'failed' and e.parent_id is null and t.initiative_id is null
+        and e.requested_by = %(user)s and %(start)s
         and not e.error_code = any(%(final)s) and not exists (select from app.executions later
           where later.task_id = e.task_id and later.parent_id is null
             and later.created_at > e.created_at) as can_retry
@@ -300,6 +302,8 @@ async def start(ctx: WorkspaceContext, ai: AI, task_id: UUID, body: StartRun) ->
     task = await tasks.get(ctx, task_id)
     if not task.can_set_status:
         raise not_allowed("Only people who may change this task can start work on it.")
+    if task.initiative_id and await _is_lead(ctx, task_id):
+        raise AppError(409, "ask_the_chief", "Write to the Chief of Staff about this instead.")
     if task.assignee_agent_id is None:
         raise AppError(409, "no_ai_employee", "Assign the task to an AI employee first.")
     if task.status in ("done", "cancelled"):
@@ -363,6 +367,15 @@ async def retry(ctx: WorkspaceContext, ai: AI, execution_id: UUID) -> RunDetail:
         await tasks.set_status(ctx, task.id, "in_progress")
     await _record(ctx, "run.retried", execution_id, row["agent_name"], row["task_title"])
     return await get(ctx, execution_id)
+
+
+async def _is_lead(ctx: WorkspaceContext, task_id: UUID) -> bool:
+    row = await fetch_one(
+        ctx.conn,
+        "select 1 from app.initiatives where tenant_id = %s and lead_task_id = %s",
+        (ctx.tenant_id, task_id),
+    )
+    return row is not None
 
 
 async def _require_free(ctx: WorkspaceContext, task_id: UUID) -> None:

@@ -148,7 +148,44 @@ def fill_ai(account, admin_db, ids):
         " values (%(t)s, %(document)s, 1000, 'Secret text')",
     ):
         admin_db.execute(statement, names)
-    return {"execution_id": run, "memory_id": memory}
+    return {"execution_id": run, "memory_id": memory} | fill_initiative(account, admin_db, names)
+
+
+def fill_initiative(account, admin_db, names):
+    """An initiative of the Chief of Staff, as the coordinator would leave it."""
+    objective = account.ws("POST", "/objectives", json={"title": "Secret objective"}).json()[0]
+    keys = ("initiative", "item", "earlier", "second", "issue", "executive_report")
+    names = {**names, **{key: str(uuid.uuid4()) for key in keys}}
+    for statement in (
+        "insert into app.tasks (id, tenant_id, title, created_by)"
+        " values (%(second)s, %(t)s, 'Secret part', %(u)s)",
+        "insert into app.initiatives (id, tenant_id, title, requested_by, chief_agent_id,"
+        " lead_task_id, budget_micros, check_at) values (%(initiative)s, %(t)s,"
+        " 'Secret initiative', %(u)s, %(agent)s, %(task)s, 1000, null)",
+        "insert into app.initiative_documents values (%(t)s, %(initiative)s, %(document)s)",
+        "insert into app.work_items (id, tenant_id, initiative_id, task_id, key, position, round)"
+        " values (%(earlier)s, %(t)s, %(initiative)s, %(task)s, 'a', 1, 1),"
+        " (%(item)s, %(t)s, %(initiative)s, %(second)s, 'b', 2, 1)",
+        "insert into app.work_item_dependencies values (%(t)s, %(item)s, %(earlier)s)",
+        "insert into app.work_item_documents values (%(t)s, %(item)s, %(document)s)",
+        "insert into app.collaboration_messages (tenant_id, initiative_id, parent_task_id,"
+        " task_id, kind, requested_by, sender_agent_id, recipient_user_id, instruction)"
+        " values (%(t)s, %(initiative)s, %(task)s, %(task)s, 'reply', %(u)s, %(agent)s, %(u)s,"
+        " 'Secret message')",
+        "insert into app.initiative_issues (id, tenant_id, initiative_id, kind, title)"
+        " values (%(issue)s, %(t)s, %(initiative)s, 'risk', 'Secret issue')",
+        "insert into app.executive_reports (id, tenant_id, initiative_id, execution_id, version,"
+        """ body, facts) values (%(executive_report)s, %(t)s, %(initiative)s, %(run)s, 1,
+        '{"headline": "Secret report", "summary": "x", "findings": [{"item_key": "a",
+        "finding": "x"}], "decisions": [], "next_steps": []}',
+        '{"items": [], "delivered": 0, "skipped": 0, "late": 0, "open_issues": 0,
+        "cost_micros": 0}')""",
+    ):
+        admin_db.execute(statement, names)
+    return {
+        "objective_id": objective["id"],
+        **{f"{key}_id": names[key] for key in ("initiative", "issue", "executive_report")},
+    }
 
 
 def test_database_shows_only_the_current_tenant_in_every_table(
@@ -261,6 +298,14 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/ai/budgets/agents/{agent_id}": {"monthly_micros": 1},
         "/tasks/{task_id}/executions": {},
         "/agents/{agent_id}/memories": {"content": "Taken"},
+        "/objectives/{objective_id}": {"title": "Taken"},
+        "/initiatives/{initiative_id}/messages": {"body": "Taken"},
+        "/initiatives/{initiative_id}/plan/confirm": {"version": 0},
+        "/initiatives/{initiative_id}/limits": {"budget_micros": 1000, "due_on": None},
+        "/initiatives/{initiative_id}/reports/{executive_report_id}/review": {
+            "decision": "accepted"
+        },
+        "/issues/{issue_id}/resolve": {"action": "note", "note": "Taken"},
     }
     prefix = "/v1/workspaces/{workspace_id}"
     checked = 0

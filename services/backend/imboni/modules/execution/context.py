@@ -9,9 +9,9 @@ from pydantic import BaseModel, Field
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.fields import text
+from imboni.modules.execution import lead
 from imboni.modules.execution.gateway import Rights, Run, offered
-from imboni.modules.execution.tools import colleagues
-from imboni.modules.workforce.agents import Limits
+from imboni.modules.workforce.agents import Limits, colleagues
 from imboni.modules.workforce.departments import DepartmentConfig
 from imboni.modules.workforce.studio import Place, compile_instructions
 
@@ -70,7 +70,7 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
         (run.task_id, ctx.tenant_id),
     )
     assert place is not None and task is not None  # noqa: S101 - foreign keys keep them
-    tools = offered(ctx, holder, run.depth)
+    tools = offered(ctx, holder, run)
     chosen = [t.code for t in tools if not t.built_in]
     limits = Limits(
         autonomy=holder.autonomy,
@@ -99,7 +99,9 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
     system = [compile_instructions(Place(place["company"], place["department"]), agent, limits)]
     if guidance:
         system.append(f"How {place['department']} works:\n{guidance}")
-    if team:
+    if run.part == "chief":
+        system.append(lead.ROLE)
+    elif team:
         system.append(
             "Your colleagues:\n" + "\n".join(f"- {name} (id {i})" for i, name in team.items())
         )
@@ -118,7 +120,7 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
         f"Priority: {task['priority']}."
         + (f" Due on {task['due_on']}." if task["due_on"] else " No due date.")
     )
-    if earlier and not run.parent_id:
+    if earlier and run.part != "chief" and not run.parent_id:
         lines = [
             f"- They asked: {e['instruction'] or 'do the task'}\n  Result: "
             + (e["summary"] or f"not finished. {e['error_message'] or 'Stopped.'}")
@@ -130,6 +132,12 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
             "Your notes:\n"
             + "\n".join(f"- {n['content']}{' (this task)' if n['for_task'] else ''}" for n in notes)
         )
+    if run.part == "chief":
+        request += await lead.chief_brief(ctx, run.task_id, agent)
+    elif run.part == "item":
+        request += await lead.item_brief(ctx, run.task_id, agent.id)
+    elif run.part == "asked":
+        request += await lead.own_work(ctx, run.task_id, agent.id)
     if run.instruction:
         who = "Your colleague asks" if run.parent_id else "What to do now"
         request.append(f"{who}:\n{run.instruction}")

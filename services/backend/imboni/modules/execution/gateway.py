@@ -20,26 +20,24 @@ from imboni.ai.types import Call
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
+from imboni.modules.coordination import messages
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.execution import lifecycle
+from imboni.modules.execution import lead, lifecycle
+from imboni.modules.execution.base import Evidence, Job, Output, Part, Tool
 from imboni.modules.execution.session import RunSession, RunStopped
 from imboni.modules.execution.tools import (
     BY_MODEL_NAME,
     REGISTRY,
+    AskTeammate,
     Decision,
     Delegate,
     Delegated,
-    Evidence,
-    Job,
-    Output,
-    Tool,
-    colleagues,
 )
 from imboni.modules.governance import service as governance
 from imboni.modules.governance.service import Action
 from imboni.modules.notifications.service import notify
 from imboni.modules.workforce import agents
-from imboni.modules.workforce.agents import Agent
+from imboni.modules.workforce.agents import Agent, colleagues
 from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, ApprovalCategory, Autonomy
 
 log = logging.getLogger("imboni.engine")
@@ -61,6 +59,8 @@ class Run:
     instruction: str
     category: Any
     complexity: Any
+    initiative_id: UUID | None
+    part: Part | None
 
 
 @dataclass(frozen=True)
@@ -84,8 +84,14 @@ class Outcome:
 async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
     row = await fetch_one(
         ctx.conn,
-        "select id, tenant_id, task_id, root_id, parent_id, depth, requested_by, instruction,"
-        " category, complexity from app.executions where id = %s and tenant_id = %s",
+        "select e.id, e.tenant_id, e.task_id, e.root_id, e.parent_id, e.depth, e.requested_by,"
+        " e.instruction, e.category, e.complexity, i.id as initiative_id,"
+        " case when i.id is null then null when e.parent_id is not null then 'asked'"
+        " when i.lead_task_id <> e.task_id then 'item'"
+        " when i.chief_agent_id = e.agent_id then 'chief' else 'asked' end as part"
+        " from app.executions e join app.tasks t on t.id = e.task_id"
+        " left join app.initiatives i on i.id = t.initiative_id"
+        " where e.id = %s and e.tenant_id = %s",
         (execution_id, ctx.tenant_id),
     )
     assert row is not None  # noqa: S101 - the session just checked the lease
@@ -116,8 +122,12 @@ async def rights(ctx: WorkspaceContext, run: Run) -> Rights:
         " select e.agent_id from up join app.executions e on e.id = up.parent_id",
         (run.id,),
     )
-    for row in above:
-        higher = await _own_rights(ctx, row["agent_id"])
+    higher_ids = [row["agent_id"] for row in above]
+    if starter := await lead.started_alone(ctx, run.task_id):
+        # The Chief started this without a person, so it counts as passed on by the Chief.
+        higher_ids.append(starter)
+    for agent_id in higher_ids:
+        higher = await _own_rights(ctx, agent_id)
         own = Rights(
             own.agent,
             min(own.autonomy, higher.autonomy, key=AUTONOMY_ORDER.index),
@@ -130,9 +140,9 @@ async def rights(ctx: WorkspaceContext, run: Run) -> Rights:
 def rule_for(tool: Tool[Any], holder: Rights, depth: int = 0) -> Rule:
     if tool.code not in holder.tools:
         return "not_allowed"
-    if tool.kind == "delegate" and depth >= MAX_DEPTH:
+    if tool.kind in ("delegate", "consult") and depth >= MAX_DEPTH:
         return "not_allowed"
-    if tool.kind in ("read", "ask", "note"):
+    if tool.kind in ("read", "ask", "note", "consult"):
         return "allowed"
     if holder.autonomy == "advisory":
         return "not_allowed"
@@ -145,12 +155,23 @@ def rule_for(tool: Tool[Any], holder: Rights, depth: int = 0) -> Rule:
     return "allowed"
 
 
-def offered(ctx: WorkspaceContext, holder: Rights, depth: int) -> list[Tool[Any]]:
+def fits(tool: Tool[Any], run: Run) -> bool:
+    """Some tools only make sense in one place of an initiative. The Chief passes work on with a
+    plan that a person sees, so it can't use the tools that would go around it."""
+    if run.part == "chief":
+        return tool.place in ("any", "chief") and tool.code not in ("work.delegate", "tasks.create")
+    if tool.place == "item":
+        return run.part == "item"
+    return tool.place == "any"
+
+
+def offered(ctx: WorkspaceContext, holder: Rights, run: Run) -> list[Tool[Any]]:
     """What a model is told about. Being told is not permission: carry_out() checks again."""
     return [
         tool
         for tool in REGISTRY.values()
-        if rule_for(tool, holder, depth) != "not_allowed"
+        if fits(tool, run)
+        and rule_for(tool, holder, run.depth) != "not_allowed"
         and (tool.permission is None or ctx.can(tool.permission))
         and (tool.kind != "delegate" or colleagues(holder.agent))
     ]
@@ -183,7 +204,7 @@ async def carry_out(session: RunSession, call: Call) -> Outcome:
             return Outcome(_shown(earlier["output"]), is_error=earlier["status"] != "succeeded")
         try:
             holder = await rights(ctx, run)
-            if rule_for(tool, holder, run.depth) == "not_allowed":
+            if not fits(tool, run) or rule_for(tool, holder, run.depth) == "not_allowed":
                 raise _Refused("You are not allowed to use this tool.")
             if tool.permission and not ctx.can(tool.permission):
                 raise _Refused("The person you work for is not allowed to do this.")
@@ -198,9 +219,9 @@ async def carry_out(session: RunSession, call: Call) -> Outcome:
         except _Refused as exc:
             return await _end(ctx, run, tool, call, earlier, "refused", str(exc))
         arguments = body.model_dump(mode="json")
-        job = Job(ctx, run.id, run.task_id, holder.agent)
+        job = Job(ctx, run.id, run.task_id, holder.agent, run.part)
         try:
-            if tool.kind == "delegate":
+            if tool.kind in ("delegate", "consult"):
                 return await _delegate(job, run, tool, call, earlier, body, arguments)
             message = ""
             if tool.kind == "ask" or rule_for(tool, holder, run.depth) == "needs_approval":
@@ -359,13 +380,21 @@ async def _ask_first(job: Job, run: Run, tool: Tool[Any], call: Call, action: Ac
     return Outcome("", waiting=True)
 
 
+def _work(body: Delegate) -> str:
+    parts = [body.work]
+    if body.deliverable:
+        parts.append(f"What a good result is: {body.deliverable}")
+    parts.append(f"Priority: {body.priority}." + (f" Due on {body.due_on}." if body.due_on else ""))
+    return "\n\n".join(parts)[:5000]
+
+
 async def _delegate(
     job: Job,
     run: Run,
     tool: Tool[Any],
     call: Call,
     earlier: Any,
-    body: Delegate,
+    body: Delegate | AskTeammate,
     arguments: dict[str, Any],
 ) -> Outcome:
     ctx = job.ctx
@@ -380,10 +409,25 @@ async def _delegate(
         assert child is not None  # noqa: S101 - a foreign key keeps it
         if child["status"] == "failed" or child["status"] == "cancelled":
             why = child["error_message"] or "The work was stopped."
+            await messages.close_request(ctx, child["id"], "failed")
             return await _end(ctx, run, tool, call, earlier, "failed", why)
         if child["status"] != "succeeded":
             return Outcome("", waiting=True)
         answer = {k: v for k, v in child["result"].items() if k != "evidence"}
+        if asked := await messages.close_request(ctx, child["id"], "answered"):
+            await messages.send(
+                ctx,
+                "result",
+                answer["summary"],
+                initiative_id=run.initiative_id,
+                parent_task_id=run.task_id,
+                task_id=run.task_id,
+                sender=asked["recipient_agent_id"],
+                recipient=job.agent.id,
+                context=answer["answer"],
+                execution_id=child["id"],
+                reply_to_id=asked["id"],
+            )
         output = Delegated(
             answer=answer,
             evidence=[
@@ -394,8 +438,14 @@ async def _delegate(
         )
         return await _succeed(ctx, run, tool, call, earlier, output, arguments)
 
-    if body.agent_id not in colleagues(job.agent):
-        raise _Refused("That isn't one of your colleagues.")
+    question = isinstance(body, AskTeammate)
+    allowed = await lead.teammates(ctx, run.task_id) if question else colleagues(job.agent)
+    if body.agent_id not in allowed:
+        raise _Refused(
+            "You can only ask the teammates you were told about."
+            if question
+            else "That isn't one of your colleagues."
+        )
     above = await fetch_all(
         ctx.conn,
         "with recursive up as (select agent_id, parent_id from app.executions where id = %s"
@@ -412,17 +462,32 @@ async def _delegate(
         task_id=run.task_id,
         agent_id=colleague.id,
         department_id=colleague.department_id,
-        instruction=body.work,
+        instruction=body.question if isinstance(body, AskTeammate) else _work(body),
         category="general",
         complexity="standard",
         parent={"id": run.id, "root_id": run.root_id, "depth": run.depth},
+    )
+    await messages.send(
+        ctx,
+        "question" if isinstance(body, AskTeammate) else "assignment",
+        body.question if isinstance(body, AskTeammate) else body.work,
+        initiative_id=run.initiative_id,
+        parent_task_id=run.task_id,
+        task_id=run.task_id,
+        sender=job.agent.id,
+        recipient=colleague.id,
+        context=body.reason if isinstance(body, AskTeammate) else "",
+        deliverable="An answer" if isinstance(body, AskTeammate) else body.deliverable,
+        due_on=None if isinstance(body, AskTeammate) else body.due_on,
+        priority="normal" if isinstance(body, AskTeammate) else body.priority,
+        execution_id=child_id,
     )
     await _save(ctx, run, tool, call, None, "waiting_colleague", None, arguments, child_id=child_id)
     await lifecycle.event(
         ctx,
         run.id,
         "waiting_colleague",
-        f"Passed work to {colleague.display_name}",
+        f"{'Asked' if question else 'Passed work to'} {colleague.display_name}",
         details={"execution_id": str(child_id)},
     )
     return Outcome("", waiting=True)

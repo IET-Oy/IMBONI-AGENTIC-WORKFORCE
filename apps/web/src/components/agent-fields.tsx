@@ -64,7 +64,7 @@ export function Choices({ legend, hint, empty, options, value, onChange }: {
   );
 }
 
-export function DocumentChoices({ value, onChange, current }: { value: string[]; onChange: (value: string[]) => void; current?: { id: string; name: string }[] }) {
+export function DocumentChoices({ value, onChange, current, hint }: { value: string[]; onChange: (value: string[]) => void; current?: { id: string; name: string }[]; hint?: string }) {
   const { workspace, can } = useWorkspace();
   const allowed = can("documents.read");
   const { data } = useQuery({ ...documentsQuery(workspace.id, { page_size: 100 }), enabled: allowed });
@@ -74,7 +74,7 @@ export function DocumentChoices({ value, onChange, current }: { value: string[];
   return (
     <Choices
       legend="Documents" empty="No documents yet. Upload them under Documents first." options={options} value={value} onChange={onChange}
-      hint={`Linked now, read later: AI employees can't open documents yet.${(data?.total ?? 0) > 100 ? " Shows the newest 100." : ""}`}
+      hint={`${hint ?? "It can search the text of these files."}${(data?.total ?? 0) > 100 ? " Shows the newest 100." : ""}`}
     />
   );
 }

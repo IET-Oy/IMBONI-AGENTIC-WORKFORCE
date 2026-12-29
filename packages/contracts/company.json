@@ -3212,6 +3212,1453 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/chief": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Get Chief",
+        "operationId": "getChief",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChiefOverview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/chief/settings": {
+      "put": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Save Settings",
+        "operationId": "saveChiefSettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveChiefSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChiefSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/playbooks": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "List Playbooks",
+        "operationId": "listPlaybooks",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaybookInfo"
+                  },
+                  "title": "Response Listplaybooks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/objectives": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "List Objectives",
+        "operationId": "listObjectives",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Objective"
+                  },
+                  "title": "Response Listobjectives"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Add Objective",
+        "operationId": "addObjective",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveObjective"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Objective"
+                  },
+                  "title": "Response Addobjective"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/objectives/{objective_id}": {
+      "put": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Update Objective",
+        "operationId": "updateObjective",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "objective_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Objective Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveObjective"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Objective"
+                  },
+                  "title": "Response Updateobjective"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "List Initiatives",
+        "operationId": "listInitiatives",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "active",
+                "waiting",
+                "finished"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "View"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_InitiativeSummary_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Start Initiative",
+        "operationId": "startInitiative",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartInitiative"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Get Initiative",
+        "operationId": "getInitiative",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/messages": {
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Write To Chief",
+        "operationId": "writeToChief",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteToChief"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/plan/confirm": {
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Confirm Plan",
+        "operationId": "confirmPlan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/limits": {
+      "put": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Set Limits",
+        "operationId": "setInitiativeLimits",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLimits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/close": {
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Close Initiative",
+        "operationId": "closeInitiative",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/stop": {
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Stop Initiative",
+        "operationId": "stopInitiative",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/reports/{executive_report_id}/review": {
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Review Report",
+        "operationId": "reviewExecutiveReport",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "initiative_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Initiative Id"
+            }
+          },
+          {
+            "name": "executive_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Executive Report Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/issues": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "List Issues",
+        "operationId": "listIssues",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "resolved"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Issue_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/issues/{issue_id}/resolve": {
+      "post": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "Resolve Issue",
+        "operationId": "resolveIssue",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Issue Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIssue"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Initiative"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/executive-reports": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "List Executive Reports",
+        "operationId": "listExecutiveReports",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ExecutiveReport_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/collaboration-messages": {
+      "get": {
+        "tags": [
+          "coordination"
+        ],
+        "summary": "List Messages",
+        "operationId": "listCollaborationMessages",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CollaborationMessage_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/notifications": {
       "get": {
         "tags": [
@@ -9086,6 +10533,203 @@
         ],
         "title": "Channel"
       },
+      "Chief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "team_size": {
+            "type": "integer",
+            "title": "Team Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "job_title",
+          "status",
+          "portrait_id",
+          "team_size"
+        ],
+        "title": "Chief"
+      },
+      "ChiefOverview": {
+        "properties": {
+          "chief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Chief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ChiefSettings"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "waiting_for_you": {
+            "type": "integer",
+            "title": "Waiting For You"
+          },
+          "open_issues": {
+            "type": "integer",
+            "title": "Open Issues"
+          },
+          "late_items": {
+            "type": "integer",
+            "title": "Late Items"
+          },
+          "reports_to_review": {
+            "type": "integer",
+            "title": "Reports To Review"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chief",
+          "problem",
+          "settings",
+          "active",
+          "waiting_for_you",
+          "open_issues",
+          "late_items",
+          "reports_to_review",
+          "as_of"
+        ],
+        "title": "ChiefOverview"
+      },
+      "ChiefSettings": {
+        "properties": {
+          "chief_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chief Agent Id"
+          },
+          "max_items": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Items"
+          },
+          "max_rounds": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Rounds"
+          },
+          "item_hours": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Item Hours"
+          },
+          "budget_micros": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000.0,
+            "title": "Budget Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chief_agent_id",
+          "max_items",
+          "max_rounds",
+          "item_hours",
+          "budget_micros"
+        ],
+        "title": "ChiefSettings"
+      },
+      "ChiefWork": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "message",
+              "report"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status",
+          "reason"
+        ],
+        "title": "ChiefWork",
+        "description": "What the Chief is doing right now."
+      },
       "Choice": {
         "properties": {
           "code": {
@@ -9114,6 +10758,205 @@
         ],
         "title": "Choice"
       },
+      "CollaborationMessage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "initiative_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative Id"
+          },
+          "initiative_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative Title"
+          },
+          "parent_task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parent Task Id"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "task_title": {
+            "type": "string",
+            "title": "Task Title"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
+          },
+          "reply_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "instruction",
+              "reply",
+              "assignment",
+              "handover",
+              "question",
+              "guidance",
+              "result"
+            ],
+            "title": "Kind"
+          },
+          "sender_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Agent Id"
+          },
+          "sender_name": {
+            "type": "string",
+            "title": "Sender Name"
+          },
+          "recipient_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Agent Id"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "instruction": {
+            "type": "string",
+            "title": "Instruction"
+          },
+          "context": {
+            "type": "string",
+            "title": "Context"
+          },
+          "deliverable": {
+            "type": "string",
+            "title": "Deliverable"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ],
+            "title": "Priority"
+          },
+          "data_scope": {
+            "$ref": "#/components/schemas/DataScope"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "received",
+              "answered",
+              "failed",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "status_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Status At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "initiative_id",
+          "initiative_title",
+          "parent_task_id",
+          "task_id",
+          "task_title",
+          "execution_id",
+          "reply_to_id",
+          "kind",
+          "sender_agent_id",
+          "sender_name",
+          "recipient_agent_id",
+          "recipient_name",
+          "instruction",
+          "context",
+          "deliverable",
+          "due_on",
+          "priority",
+          "data_scope",
+          "status",
+          "status_at",
+          "created_at"
+        ],
+        "title": "CollaborationMessage"
+      },
       "ConfirmDeactivation": {
         "properties": {
           "company_name": {
@@ -9126,6 +10969,19 @@
           "company_name"
         ],
         "title": "ConfirmDeactivation"
+      },
+      "ConfirmPlan": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "ConfirmPlan"
       },
       "CreateAgent": {
         "properties": {
@@ -9695,6 +11551,29 @@
         ],
         "title": "Dashboard"
       },
+      "DataScope": {
+        "properties": {
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents",
+            "default": []
+          },
+          "results_of": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Results Of",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "DataScope",
+        "description": "What the recipient may use for this. Nothing else of the initiative is shared."
+      },
       "Day": {
         "properties": {
           "day": {
@@ -10086,6 +11965,29 @@
         ],
         "title": "DepartmentDetail"
       },
+      "DepartmentFinding": {
+        "properties": {
+          "item_key": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,40}$",
+            "title": "Item Key",
+            "description": "The key of the piece of work"
+          },
+          "finding": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 1,
+            "title": "Finding",
+            "description": "What matters for the leadership"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_key",
+          "finding"
+        ],
+        "title": "DepartmentFinding"
+      },
       "Document": {
         "properties": {
           "id": {
@@ -10280,6 +12182,143 @@
         ],
         "title": "ErrorResponse"
       },
+      "ExecutiveReport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "initiative_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Initiative Id"
+          },
+          "initiative_title": {
+            "type": "string",
+            "title": "Initiative Title"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "body": {
+            "$ref": "#/components/schemas/ReportBody"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/Facts"
+          },
+          "written_by": {
+            "type": "string",
+            "title": "Written By"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "review": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "accepted",
+              "changes_requested",
+              "replaced"
+            ],
+            "title": "Review"
+          },
+          "review_note": {
+            "type": "string",
+            "title": "Review Note"
+          },
+          "reviewed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Name"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "initiative_id",
+          "initiative_title",
+          "version",
+          "body",
+          "facts",
+          "written_by",
+          "simulated",
+          "review",
+          "review_note",
+          "reviewed_by_name",
+          "reviewed_at",
+          "created_at"
+        ],
+        "title": "ExecutiveReport"
+      },
+      "Facts": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemFact"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late"
+          },
+          "open_issues": {
+            "type": "integer",
+            "title": "Open Issues"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "delivered",
+          "skipped",
+          "late",
+          "open_issues",
+          "cost_micros"
+        ],
+        "title": "Facts",
+        "description": "Counted by the platform when the report was written."
+      },
       "Health": {
         "properties": {
           "requests": {
@@ -10322,6 +12361,400 @@
         ],
         "title": "Health",
         "description": "From this company's own requests in the last hour."
+      },
+      "Initiative": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "plan_review",
+              "active",
+              "needs_answer",
+              "reporting",
+              "report_review",
+              "answered",
+              "done",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "playbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playbook"
+          },
+          "chief_name": {
+            "type": "string",
+            "title": "Chief Name"
+          },
+          "requested_by_name": {
+            "type": "string",
+            "title": "Requested By Name"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "items_total": {
+            "type": "integer",
+            "title": "Items Total"
+          },
+          "items_finished": {
+            "type": "integer",
+            "title": "Items Finished"
+          },
+          "items_blocked": {
+            "type": "integer",
+            "title": "Items Blocked"
+          },
+          "items_late": {
+            "type": "integer",
+            "title": "Items Late"
+          },
+          "open_issues": {
+            "type": "integer",
+            "title": "Open Issues"
+          },
+          "budget_micros": {
+            "type": "integer",
+            "title": "Budget Micros"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "chief_agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chief Agent Id"
+          },
+          "lead_task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lead Task Id"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "chief_work": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChiefWork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposedPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "conversation": {
+            "items": {
+              "$ref": "#/components/schemas/CollaborationMessage"
+            },
+            "type": "array",
+            "title": "Conversation"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CollaborationMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutiveReport"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "can_act": {
+            "type": "boolean",
+            "title": "Can Act"
+          },
+          "can_stop": {
+            "type": "boolean",
+            "title": "Can Stop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "playbook",
+          "chief_name",
+          "requested_by_name",
+          "due_on",
+          "is_overdue",
+          "items_total",
+          "items_finished",
+          "items_blocked",
+          "items_late",
+          "open_issues",
+          "budget_micros",
+          "cost_micros",
+          "simulated",
+          "is_mine",
+          "created_at",
+          "updated_at",
+          "finished_at",
+          "chief_agent_id",
+          "lead_task_id",
+          "stop_reason",
+          "documents",
+          "chief_work",
+          "plan",
+          "items",
+          "conversation",
+          "messages",
+          "issues",
+          "reports",
+          "can_act",
+          "can_stop"
+        ],
+        "title": "Initiative"
+      },
+      "InitiativeSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "plan_review",
+              "active",
+              "needs_answer",
+              "reporting",
+              "report_review",
+              "answered",
+              "done",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "playbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playbook"
+          },
+          "chief_name": {
+            "type": "string",
+            "title": "Chief Name"
+          },
+          "requested_by_name": {
+            "type": "string",
+            "title": "Requested By Name"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "items_total": {
+            "type": "integer",
+            "title": "Items Total"
+          },
+          "items_finished": {
+            "type": "integer",
+            "title": "Items Finished"
+          },
+          "items_blocked": {
+            "type": "integer",
+            "title": "Items Blocked"
+          },
+          "items_late": {
+            "type": "integer",
+            "title": "Items Late"
+          },
+          "open_issues": {
+            "type": "integer",
+            "title": "Open Issues"
+          },
+          "budget_micros": {
+            "type": "integer",
+            "title": "Budget Micros"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "playbook",
+          "chief_name",
+          "requested_by_name",
+          "due_on",
+          "is_overdue",
+          "items_total",
+          "items_finished",
+          "items_blocked",
+          "items_late",
+          "open_issues",
+          "budget_micros",
+          "cost_micros",
+          "simulated",
+          "is_mine",
+          "created_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "title": "InitiativeSummary"
       },
       "Integration": {
         "properties": {
@@ -10471,6 +12904,220 @@
           "token"
         ],
         "title": "InvitationToken"
+      },
+      "Issue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "initiative_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Initiative Id"
+          },
+          "initiative_title": {
+            "type": "string",
+            "title": "Initiative Title"
+          },
+          "work_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Item Id"
+          },
+          "work_item_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Item Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "question",
+              "blocked",
+              "late",
+              "risk",
+              "conflict",
+              "decision"
+            ],
+            "title": "Kind"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "high"
+            ],
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "details": {
+            "type": "string",
+            "title": "Details"
+          },
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "About"
+          },
+          "raised_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raised By Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          },
+          "resolved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By Name"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "needs_step": {
+            "type": "boolean",
+            "title": "Needs Step"
+          },
+          "can_resolve": {
+            "type": "boolean",
+            "title": "Can Resolve"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "initiative_id",
+          "initiative_title",
+          "work_item_id",
+          "work_item_title",
+          "kind",
+          "severity",
+          "title",
+          "details",
+          "about",
+          "raised_by_name",
+          "status",
+          "resolution",
+          "resolved_by_name",
+          "resolved_at",
+          "created_at",
+          "needs_step",
+          "can_resolve"
+        ],
+        "title": "Issue"
+      },
+      "ItemFact": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "was_late": {
+            "type": "boolean",
+            "title": "Was Late"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "owner",
+          "status",
+          "due_on",
+          "was_late"
+        ],
+        "title": "ItemFact"
       },
       "KeyCheck": {
         "properties": {
@@ -11077,7 +13724,12 @@
               "run_succeeded",
               "run_failed",
               "run_waiting",
-              "run_needs_person"
+              "run_needs_person",
+              "plan_ready",
+              "chief_replied",
+              "chief_question",
+              "issue_raised",
+              "report_ready"
             ],
             "title": "Kind"
           },
@@ -11086,9 +13738,28 @@
             "title": "Title"
           },
           "execution_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Execution Id"
+          },
+          "initiative_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative Id"
           },
           "is_read": {
             "type": "boolean",
@@ -11106,6 +13777,7 @@
           "kind",
           "title",
           "execution_id",
+          "initiative_id",
           "is_read",
           "created_at"
         ],
@@ -11131,6 +13803,72 @@
           "items"
         ],
         "title": "Notifications"
+      },
+      "Objective": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Details",
+            "default": ""
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal",
+              "low"
+            ],
+            "title": "Priority",
+            "default": "normal"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "achieved",
+              "dropped"
+            ],
+            "title": "Status",
+            "default": "active"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "id",
+          "created_at"
+        ],
+        "title": "Objective"
       },
       "Page_AgentMessage_": {
         "properties": {
@@ -11287,6 +14025,37 @@
         ],
         "title": "Page[AuditEntry]"
       },
+      "Page_CollaborationMessage_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollaborationMessage"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[CollaborationMessage]"
+      },
       "Page_Document_": {
         "properties": {
           "items": {
@@ -11318,6 +14087,68 @@
         ],
         "title": "Page[Document]"
       },
+      "Page_ExecutiveReport_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutiveReport"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[ExecutiveReport]"
+      },
+      "Page_InitiativeSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InitiativeSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[InitiativeSummary]"
+      },
       "Page_Invitation_": {
         "properties": {
           "items": {
@@ -11348,6 +14179,37 @@
           "page_size"
         ],
         "title": "Page[Invitation]"
+      },
+      "Page_Issue_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Issue]"
       },
       "Page_Member_": {
         "properties": {
@@ -11631,6 +14493,42 @@
         ],
         "title": "PlanStep"
       },
+      "PlaybookInfo": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "ask": {
+            "type": "string",
+            "title": "Ask"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "ask",
+          "steps"
+        ],
+        "title": "PlaybookInfo"
+      },
       "Policy": {
         "properties": {
           "paused": {
@@ -11780,6 +14678,140 @@
         "title": "ProfileDraft",
         "description": "Suggestions for a person to review. Never saved by themselves."
       },
+      "ProposedItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Autonomy"
+          },
+          "instruction": {
+            "type": "string",
+            "title": "Instruction"
+          },
+          "context": {
+            "type": "string",
+            "title": "Context"
+          },
+          "deliverable": {
+            "type": "string",
+            "title": "Deliverable"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ],
+            "title": "Priority"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depends On"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "agent_id",
+          "agent_name",
+          "department_name",
+          "autonomy",
+          "instruction",
+          "context",
+          "deliverable",
+          "due_on",
+          "priority",
+          "depends_on",
+          "documents"
+        ],
+        "title": "ProposedItem"
+      },
+      "ProposedPlan": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "summary",
+          "items"
+        ],
+        "title": "ProposedPlan",
+        "description": "Written by a model. Nothing in it has happened."
+      },
       "Provider": {
         "properties": {
           "code": {
@@ -11876,7 +14908,8 @@
               "draft",
               "note",
               "approval",
-              "run"
+              "run",
+              "issue"
             ],
             "title": "Type"
           },
@@ -11950,6 +14983,7 @@
                   "act",
                   "ask",
                   "delegate",
+                  "consult",
                   "note"
                 ]
               },
@@ -11990,6 +15024,16 @@
             "type": "boolean",
             "title": "Built In",
             "default": false
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "any",
+              "chief",
+              "item"
+            ],
+            "title": "Place",
+            "default": "any"
           },
           "timeout_seconds": {
             "anyOf": [
@@ -12127,6 +15171,64 @@
           "data"
         ],
         "title": "Report"
+      },
+      "ReportBody": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Headline",
+            "description": "The one thing to know, in one line"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "Lead with what needs a decision"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentFinding"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Findings",
+            "description": "One for every piece of work, also what was not delivered"
+          },
+          "decisions": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Decisions",
+            "description": "What the leadership has to decide"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Next Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "findings",
+          "decisions",
+          "next_steps"
+        ],
+        "title": "ReportBody"
       },
       "ReportSummary": {
         "properties": {
@@ -12367,6 +15469,55 @@
         "title": "RequestEntry",
         "description": "One request to a provider. Holds no prompt and no answer."
       },
+      "ResolveIssue": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "continue",
+              "skip",
+              "note"
+            ],
+            "title": "Action"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ResolveIssue"
+      },
+      "ReviewReport": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "changes_requested"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewReport"
+      },
       "Role": {
         "properties": {
           "id": {
@@ -12484,6 +15635,18 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "initiative_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative Id"
           },
           "requested_by_name": {
             "type": "string",
@@ -12636,6 +15799,7 @@
           "agent_id",
           "agent_name",
           "parent_id",
+          "initiative_id",
           "requested_by_name",
           "instruction",
           "category",
@@ -12693,6 +15857,18 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "initiative_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative Id"
           },
           "requested_by_name": {
             "type": "string",
@@ -12900,6 +16076,7 @@
           "agent_id",
           "agent_name",
           "parent_id",
+          "initiative_id",
           "requested_by_name",
           "instruction",
           "category",
@@ -13023,6 +16200,55 @@
           "evidence"
         ],
         "title": "RunResult"
+      },
+      "SaveChiefSettings": {
+        "properties": {
+          "chief_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chief Agent Id"
+          },
+          "max_items": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Items"
+          },
+          "max_rounds": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Rounds"
+          },
+          "item_hours": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Item Hours"
+          },
+          "budget_micros": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000.0,
+            "title": "Budget Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chief_agent_id",
+          "max_items",
+          "max_rounds",
+          "item_hours",
+          "budget_micros"
+        ],
+        "title": "SaveChiefSettings"
       },
       "SaveDepartment": {
         "properties": {
@@ -13193,6 +16419,60 @@
           "content"
         ],
         "title": "SaveMemory"
+      },
+      "SaveObjective": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Details",
+            "default": ""
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal",
+              "low"
+            ],
+            "title": "Priority",
+            "default": "normal"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "achieved",
+              "dropped"
+            ],
+            "title": "Status",
+            "default": "active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "SaveObjective"
       },
       "SavePolicy": {
         "properties": {
@@ -13457,6 +16737,34 @@
         "title": "SetBudget",
         "description": "A monthly limit for one department or one AI employee. None removes it."
       },
+      "SetLimits": {
+        "properties": {
+          "budget_micros": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000.0,
+            "title": "Budget Micros"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget_micros",
+          "due_on"
+        ],
+        "title": "SetLimits"
+      },
       "SetProvider": {
         "properties": {
           "enabled": {
@@ -13576,6 +16884,67 @@
           "document"
         ],
         "title": "Source"
+      },
+      "StartInitiative": {
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 2,
+            "title": "Instruction"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Document Ids",
+            "default": []
+          },
+          "playbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playbook"
+          },
+          "budget_micros": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instruction"
+        ],
+        "title": "StartInitiative"
       },
       "StartRun": {
         "properties": {
@@ -13819,6 +17188,18 @@
             ],
             "title": "Created By Agent Name"
           },
+          "initiative_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative Id"
+          },
           "is_overdue": {
             "type": "boolean",
             "title": "Is Overdue"
@@ -13863,6 +17244,7 @@
           "assignee_name",
           "created_by_name",
           "created_by_agent_name",
+          "initiative_id",
           "is_overdue",
           "completed_at",
           "created_at",
@@ -14811,6 +18193,210 @@
         ],
         "title": "UsageRecord"
       },
+      "WorkItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "working",
+              "blocked",
+              "delivered",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Status"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "is_late": {
+            "type": "boolean",
+            "title": "Is Late"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ],
+            "title": "Priority"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depends On"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "title",
+          "task_id",
+          "agent_id",
+          "owner_name",
+          "department_name",
+          "status",
+          "run_id",
+          "run_status",
+          "due_on",
+          "is_late",
+          "priority",
+          "depends_on",
+          "documents",
+          "summary",
+          "answer",
+          "cost_micros",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "WorkItem"
+      },
       "WorkspaceDetail": {
         "properties": {
           "name": {
@@ -15089,6 +18675,21 @@
           "role_name"
         ],
         "title": "WorkspaceSummary"
+      },
+      "WriteToChief": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "WriteToChief"
       }
     },
     "securitySchemes": {

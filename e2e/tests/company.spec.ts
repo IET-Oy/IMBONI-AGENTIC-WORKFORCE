@@ -144,7 +144,7 @@ test("a custom role limits what someone can do", async ({ page, browser }) => {
   await guest.context().close();
 });
 
-const PAGES = ["Tasks", "AI work", "Approvals", "Messages", "Documents", "Reports", "AI employees", "Departments", "People", "Roles", "AI settings", "Integrations", "Audit log", "Settings"];
+const PAGES = ["Chief of Staff", "Tasks", "AI work", "Approvals", "Messages", "Documents", "Reports", "AI employees", "Departments", "People", "Roles", "AI settings", "Integrations", "Audit log", "Settings"];
 
 test("every page of the company app is accessible and fits the screen", async ({ page }) => {
   test.setTimeout(90_000);

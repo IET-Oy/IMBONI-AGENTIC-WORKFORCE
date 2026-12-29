@@ -628,6 +628,297 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/chief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chief */
+        get: operations["getChief"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/chief/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Settings */
+        put: operations["saveChiefSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/playbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Playbooks */
+        get: operations["listPlaybooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/objectives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Objectives */
+        get: operations["listObjectives"];
+        put?: never;
+        /** Add Objective */
+        post: operations["addObjective"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/objectives/{objective_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Objective */
+        put: operations["updateObjective"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Initiatives */
+        get: operations["listInitiatives"];
+        put?: never;
+        /** Start Initiative */
+        post: operations["startInitiative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Initiative */
+        get: operations["getInitiative"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write To Chief */
+        post: operations["writeToChief"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/plan/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Plan */
+        post: operations["confirmPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Limits */
+        put: operations["setInitiativeLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Initiative */
+        post: operations["closeInitiative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Initiative */
+        post: operations["stopInitiative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/initiatives/{initiative_id}/reports/{executive_report_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Report */
+        post: operations["reviewExecutiveReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Issues */
+        get: operations["listIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/issues/{issue_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Issue */
+        post: operations["resolveIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/executive-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Executive Reports */
+        get: operations["listExecutiveReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/collaboration-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Messages */
+        get: operations["listCollaborationMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/notifications": {
         parameters: {
             query?: never;
@@ -1978,6 +2269,80 @@ export interface components {
             /** Last Message At */
             last_message_at: string | null;
         };
+        /** Chief */
+        Chief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "inactive" | "archived";
+            /** Portrait Id */
+            portrait_id: string | null;
+            /** Team Size */
+            team_size: number;
+        };
+        /** ChiefOverview */
+        ChiefOverview: {
+            chief: components["schemas"]["Chief"] | null;
+            /** Problem */
+            problem: string | null;
+            settings: components["schemas"]["ChiefSettings"];
+            /** Active */
+            active: number;
+            /** Waiting For You */
+            waiting_for_you: number;
+            /** Open Issues */
+            open_issues: number;
+            /** Late Items */
+            late_items: number;
+            /** Reports To Review */
+            reports_to_review: number;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+        };
+        /** ChiefSettings */
+        ChiefSettings: {
+            /** Chief Agent Id */
+            chief_agent_id: string | null;
+            /** Max Items */
+            max_items: number;
+            /** Max Rounds */
+            max_rounds: number;
+            /** Item Hours */
+            item_hours: number;
+            /** Budget Micros */
+            budget_micros: number;
+        };
+        /**
+         * ChiefWork
+         * @description What the Chief is doing right now.
+         */
+        ChiefWork: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "message" | "report";
+        };
         /** Choice */
         Choice: {
             /** Code */
@@ -1995,10 +2360,85 @@ export interface components {
              */
             always_on: boolean;
         };
+        /** CollaborationMessage */
+        CollaborationMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Initiative Id */
+            initiative_id: string | null;
+            /** Initiative Title */
+            initiative_title: string | null;
+            /**
+             * Parent Task Id
+             * Format: uuid
+             */
+            parent_task_id: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Task Title */
+            task_title: string;
+            /** Execution Id */
+            execution_id: string | null;
+            /** Reply To Id */
+            reply_to_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "instruction" | "reply" | "assignment" | "handover" | "question" | "guidance" | "result";
+            /** Sender Agent Id */
+            sender_agent_id: string | null;
+            /** Sender Name */
+            sender_name: string;
+            /** Recipient Agent Id */
+            recipient_agent_id: string | null;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Instruction */
+            instruction: string;
+            /** Context */
+            context: string;
+            /** Deliverable */
+            deliverable: string;
+            /** Due On */
+            due_on: string | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            data_scope: components["schemas"]["DataScope"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "received" | "answered" | "failed" | "withdrawn";
+            /**
+             * Status At
+             * Format: date-time
+             */
+            status_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ConfirmDeactivation */
         ConfirmDeactivation: {
             /** Company Name */
             company_name: string;
+        };
+        /** ConfirmPlan */
+        ConfirmPlan: {
+            /** Version */
+            version: number;
         };
         /** CreateAgent */
         CreateAgent: {
@@ -2238,6 +2678,22 @@ export interface components {
             /** Task Trend */
             task_trend: components["schemas"]["DayCount"][];
         };
+        /**
+         * DataScope
+         * @description What the recipient may use for this. Nothing else of the initiative is shared.
+         */
+        DataScope: {
+            /**
+             * Documents
+             * @default []
+             */
+            documents: string[];
+            /**
+             * Results Of
+             * @default []
+             */
+            results_of: string[];
+        };
         /** Day */
         Day: {
             /**
@@ -2393,6 +2849,19 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DepartmentFinding */
+        DepartmentFinding: {
+            /**
+             * Item Key
+             * @description The key of the piece of work
+             */
+            item_key: string;
+            /**
+             * Finding
+             * @description What matters for the leadership
+             */
+            finding: string;
+        };
         /** Document */
         Document: {
             /**
@@ -2474,6 +2943,63 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
         };
+        /** ExecutiveReport */
+        ExecutiveReport: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Initiative Id
+             * Format: uuid
+             */
+            initiative_id: string;
+            /** Initiative Title */
+            initiative_title: string;
+            /** Version */
+            version: number;
+            body: components["schemas"]["ReportBody"];
+            facts: components["schemas"]["Facts"];
+            /** Written By */
+            written_by: string;
+            /** Simulated */
+            simulated: boolean;
+            /**
+             * Review
+             * @enum {string}
+             */
+            review: "waiting" | "accepted" | "changes_requested" | "replaced";
+            /** Review Note */
+            review_note: string;
+            /** Reviewed By Name */
+            reviewed_by_name: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * Facts
+         * @description Counted by the platform when the report was written.
+         */
+        Facts: {
+            /** Items */
+            items: components["schemas"]["ItemFact"][];
+            /** Delivered */
+            delivered: number;
+            /** Skipped */
+            skipped: number;
+            /** Late */
+            late: number;
+            /** Open Issues */
+            open_issues: number;
+            /** Cost Micros */
+            cost_micros: number;
+        };
         /**
          * Health
          * @description From this company's own requests in the last hour.
@@ -2487,6 +3013,146 @@ export interface components {
             typical_latency_ms: number | null;
             /** Last Error */
             last_error: string | null;
+        };
+        /** Initiative */
+        Initiative: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planning" | "plan_review" | "active" | "needs_answer" | "reporting" | "report_review" | "answered" | "done" | "stopped";
+            /** Playbook */
+            playbook: string | null;
+            /** Chief Name */
+            chief_name: string;
+            /** Requested By Name */
+            requested_by_name: string;
+            /** Due On */
+            due_on: string | null;
+            /** Is Overdue */
+            is_overdue: boolean;
+            /** Items Total */
+            items_total: number;
+            /** Items Finished */
+            items_finished: number;
+            /** Items Blocked */
+            items_blocked: number;
+            /** Items Late */
+            items_late: number;
+            /** Open Issues */
+            open_issues: number;
+            /** Budget Micros */
+            budget_micros: number;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Simulated */
+            simulated: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Chief Agent Id
+             * Format: uuid
+             */
+            chief_agent_id: string;
+            /**
+             * Lead Task Id
+             * Format: uuid
+             */
+            lead_task_id: string;
+            /** Stop Reason */
+            stop_reason: string | null;
+            /** Documents */
+            documents: string[];
+            chief_work: components["schemas"]["ChiefWork"] | null;
+            plan: components["schemas"]["ProposedPlan"] | null;
+            /** Items */
+            items: components["schemas"]["WorkItem"][];
+            /** Conversation */
+            conversation: components["schemas"]["CollaborationMessage"][];
+            /** Messages */
+            messages: components["schemas"]["CollaborationMessage"][];
+            /** Issues */
+            issues: components["schemas"]["Issue"][];
+            /** Reports */
+            reports: components["schemas"]["ExecutiveReport"][];
+            /** Can Act */
+            can_act: boolean;
+            /** Can Stop */
+            can_stop: boolean;
+        };
+        /** InitiativeSummary */
+        InitiativeSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planning" | "plan_review" | "active" | "needs_answer" | "reporting" | "report_review" | "answered" | "done" | "stopped";
+            /** Playbook */
+            playbook: string | null;
+            /** Chief Name */
+            chief_name: string;
+            /** Requested By Name */
+            requested_by_name: string;
+            /** Due On */
+            due_on: string | null;
+            /** Is Overdue */
+            is_overdue: boolean;
+            /** Items Total */
+            items_total: number;
+            /** Items Finished */
+            items_finished: number;
+            /** Items Blocked */
+            items_blocked: number;
+            /** Items Late */
+            items_late: number;
+            /** Open Issues */
+            open_issues: number;
+            /** Budget Micros */
+            budget_micros: number;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Simulated */
+            simulated: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Finished At */
+            finished_at: string | null;
         };
         /** Integration */
         Integration: {
@@ -2551,6 +3217,81 @@ export interface components {
         InvitationToken: {
             /** Token */
             token: string;
+        };
+        /** Issue */
+        Issue: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Initiative Id
+             * Format: uuid
+             */
+            initiative_id: string;
+            /** Initiative Title */
+            initiative_title: string;
+            /** Work Item Id */
+            work_item_id: string | null;
+            /** Work Item Title */
+            work_item_title: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "question" | "blocked" | "late" | "risk" | "conflict" | "decision";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "normal" | "high";
+            /** Title */
+            title: string;
+            /** Details */
+            details: string;
+            /** About */
+            about: string[];
+            /** Raised By Name */
+            raised_by_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved";
+            /** Resolution */
+            resolution: string;
+            /** Resolved By Name */
+            resolved_by_name: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Needs Step */
+            needs_step: boolean;
+            /** Can Resolve */
+            can_resolve: boolean;
+        };
+        /** ItemFact */
+        ItemFact: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Owner */
+            owner: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "delivered" | "skipped";
+            /** Due On */
+            due_on: string | null;
+            /** Was Late */
+            was_late: boolean;
         };
         /** KeyCheck */
         KeyCheck: {
@@ -2789,14 +3530,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person";
+            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready";
             /** Title */
             title: string;
-            /**
-             * Execution Id
-             * Format: uuid
-             */
-            execution_id: string;
+            /** Execution Id */
+            execution_id: string | null;
+            /** Initiative Id */
+            initiative_id: string | null;
             /** Is Read */
             is_read: boolean;
             /**
@@ -2811,6 +3551,40 @@ export interface components {
             unread: number;
             /** Items */
             items: components["schemas"]["Notification"][];
+        };
+        /** Objective */
+        Objective: {
+            /** Title */
+            title: string;
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "high" | "normal" | "low";
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "achieved" | "dropped";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Page[AgentMessage] */
         Page_AgentMessage_: {
@@ -2867,6 +3641,17 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[CollaborationMessage] */
+        Page_CollaborationMessage_: {
+            /** Items */
+            items: components["schemas"]["CollaborationMessage"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[Document] */
         Page_Document_: {
             /** Items */
@@ -2878,10 +3663,43 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[ExecutiveReport] */
+        Page_ExecutiveReport_: {
+            /** Items */
+            items: components["schemas"]["ExecutiveReport"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[InitiativeSummary] */
+        Page_InitiativeSummary_: {
+            /** Items */
+            items: components["schemas"]["InitiativeSummary"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[Invitation] */
         Page_Invitation_: {
             /** Items */
             items: components["schemas"]["Invitation"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[Issue] */
+        Page_Issue_: {
+            /** Items */
+            items: components["schemas"]["Issue"][];
             /** Total */
             total: number;
             /** Page */
@@ -2978,6 +3796,19 @@ export interface components {
             /** Rule */
             rule: ("allowed" | "needs_approval" | "not_allowed") | null;
         };
+        /** PlaybookInfo */
+        PlaybookInfo: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Ask */
+            ask: string;
+            /** Steps */
+            steps: string[];
+        };
         /** Policy */
         Policy: {
             /** Paused */
@@ -3047,6 +3878,56 @@ export interface components {
              */
             system_instructions: string;
         };
+        /** ProposedItem */
+        ProposedItem: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Agent Name */
+            agent_name: string;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * Autonomy
+             * @enum {string}
+             */
+            autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
+            /** Instruction */
+            instruction: string;
+            /** Context */
+            context: string;
+            /** Deliverable */
+            deliverable: string;
+            /** Due On */
+            due_on: string | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Depends On */
+            depends_on: string[];
+            /** Documents */
+            documents: string[];
+        };
+        /**
+         * ProposedPlan
+         * @description Written by a model. Nothing in it has happened.
+         */
+        ProposedPlan: {
+            /** Version */
+            version: number;
+            /** Summary */
+            summary: string;
+            /** Items */
+            items: components["schemas"]["ProposedItem"][];
+        };
         /** Provider */
         Provider: {
             /**
@@ -3088,7 +3969,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run";
+            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue";
             /** Id */
             id: string;
             /** Label */
@@ -3115,7 +3996,7 @@ export interface components {
             /** Version */
             version?: number | null;
             /** Kind */
-            kind?: ("read" | "draft" | "act" | "ask" | "delegate" | "note") | null;
+            kind?: ("read" | "draft" | "act" | "ask" | "delegate" | "consult" | "note") | null;
             /** Risk */
             risk?: ("low" | "medium" | "high") | null;
             /** Permission */
@@ -3125,6 +4006,12 @@ export interface components {
              * @default false
              */
             built_in: boolean;
+            /**
+             * Place
+             * @default any
+             * @enum {string}
+             */
+            place: "any" | "chief" | "item";
             /** Timeout Seconds */
             timeout_seconds?: number | null;
             /** Attempts */
@@ -3182,6 +4069,31 @@ export interface components {
              */
             created_at: string;
             data: components["schemas"]["ActivityData"];
+        };
+        /** ReportBody */
+        ReportBody: {
+            /**
+             * Headline
+             * @description The one thing to know, in one line
+             */
+            headline: string;
+            /**
+             * Summary
+             * @description Lead with what needs a decision
+             */
+            summary: string;
+            /**
+             * Findings
+             * @description One for every piece of work, also what was not delivered
+             */
+            findings: components["schemas"]["DepartmentFinding"][];
+            /**
+             * Decisions
+             * @description What the leadership has to decide
+             */
+            decisions: string[];
+            /** Next Steps */
+            next_steps: string[];
         };
         /** ReportSummary */
         ReportSummary: {
@@ -3277,6 +4189,32 @@ export interface components {
             /** Error Code */
             error_code: string | null;
         };
+        /** ResolveIssue */
+        ResolveIssue: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "continue" | "skip" | "note";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ReviewReport */
+        ReviewReport: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accepted" | "changes_requested";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Role */
         Role: {
             /**
@@ -3336,6 +4274,8 @@ export interface components {
             agent_name: string;
             /** Parent Id */
             parent_id: string | null;
+            /** Initiative Id */
+            initiative_id: string | null;
             /** Requested By Name */
             requested_by_name: string;
             /** Instruction */
@@ -3408,6 +4348,8 @@ export interface components {
             agent_name: string;
             /** Parent Id */
             parent_id: string | null;
+            /** Initiative Id */
+            initiative_id: string | null;
             /** Requested By Name */
             requested_by_name: string;
             /** Instruction */
@@ -3510,6 +4452,19 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["RecordedAction"][];
         };
+        /** SaveChiefSettings */
+        SaveChiefSettings: {
+            /** Chief Agent Id */
+            chief_agent_id: string | null;
+            /** Max Items */
+            max_items: number;
+            /** Max Rounds */
+            max_rounds: number;
+            /** Item Hours */
+            item_hours: number;
+            /** Budget Micros */
+            budget_micros: number;
+        };
         /** SaveDepartment */
         SaveDepartment: {
             /**
@@ -3578,6 +4533,30 @@ export interface components {
         SaveMemory: {
             /** Content */
             content: string;
+        };
+        /** SaveObjective */
+        SaveObjective: {
+            /** Title */
+            title: string;
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "high" | "normal" | "low";
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "achieved" | "dropped";
         };
         /** SavePolicy */
         SavePolicy: {
@@ -3676,6 +4655,13 @@ export interface components {
             /** Monthly Micros */
             monthly_micros: number | null;
         };
+        /** SetLimits */
+        SetLimits: {
+            /** Budget Micros */
+            budget_micros: number;
+            /** Due On */
+            due_on: string | null;
+        };
         /** SetProvider */
         SetProvider: {
             /** Enabled */
@@ -3722,6 +4708,22 @@ export interface components {
             document_id: string;
             /** Document */
             document: string;
+        };
+        /** StartInitiative */
+        StartInitiative: {
+            /** Instruction */
+            instruction: string;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Document Ids
+             * @default []
+             */
+            document_ids: string[];
+            /** Playbook */
+            playbook?: string | null;
+            /** Budget Micros */
+            budget_micros?: number | null;
         };
         /** StartRun */
         StartRun: {
@@ -3809,6 +4811,8 @@ export interface components {
             created_by_name: string;
             /** Created By Agent Name */
             created_by_agent_name: string | null;
+            /** Initiative Id */
+            initiative_id: string | null;
             /** Is Overdue */
             is_overdue: boolean;
             /** Completed At */
@@ -4174,6 +5178,61 @@ export interface components {
             /** Quantity */
             quantity: number;
         };
+        /** WorkItem */
+        WorkItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Agent Id */
+            agent_id: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "working" | "blocked" | "delivered" | "skipped";
+            /** Run Id */
+            run_id: string | null;
+            /** Run Status */
+            run_status: string | null;
+            /** Due On */
+            due_on: string | null;
+            /** Is Late */
+            is_late: boolean;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Depends On */
+            depends_on: string[];
+            /** Documents */
+            documents: string[];
+            /** Summary */
+            summary: string | null;
+            /** Answer */
+            answer: string | null;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /** WorkspaceDetail */
         WorkspaceDetail: {
             /** Name */
@@ -4323,6 +5382,11 @@ export interface components {
             name: string;
             /** Role Name */
             role_name: string;
+        };
+        /** WriteToChief */
+        WriteToChief: {
+            /** Body */
+            body: string;
         };
     };
     responses: never;
@@ -6204,6 +7268,827 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Memory"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getChief: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefOverview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveChiefSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveChiefSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefSettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listPlaybooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybookInfo"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listObjectives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objective"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addObjective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveObjective"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objective"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateObjective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveObjective"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Objective"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInitiatives: {
+        parameters: {
+            query?: {
+                view?: "all" | "active" | "waiting" | "finished";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_InitiativeSummary_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startInitiative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartInitiative"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInitiative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    writeToChief: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteToChief"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirmPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPlan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setInitiativeLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLimits"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    closeInitiative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stopInitiative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reviewExecutiveReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                initiative_id: string;
+                executive_report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listIssues: {
+        parameters: {
+            query?: {
+                status?: "open" | "resolved";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Issue_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolveIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIssue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Initiative"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listExecutiveReports: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExecutiveReport_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listCollaborationMessages: {
+        parameters: {
+            query?: {
+                agent_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CollaborationMessage_"];
                 };
             };
             /** @description Client Error */

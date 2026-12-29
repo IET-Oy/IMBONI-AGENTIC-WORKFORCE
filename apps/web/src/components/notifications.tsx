@@ -37,7 +37,7 @@ export function Notifications() {
                 <ul className="divide-line divide-y text-sm">
                   {data.items.map((item) => (
                     <li key={item.id}>
-                      <Link href={`/w/${workspace.id}/work/${item.execution_id}`} onClick={() => setShown(false)} className="hover:bg-sunken block py-3">
+                      <Link href={`/w/${workspace.id}/${item.initiative_id ? `chief/${item.initiative_id}` : `work/${item.execution_id}`}`} onClick={() => setShown(false)} className="hover:bg-sunken block py-3">
                         <span className={`block wrap-break-word ${item.is_read ? "" : "font-semibold"}`}>{!item.is_read && <span className="sr-only">Unread: </span>}{item.title}</span>
                         <span className="text-muted">{formatDateTime(item.created_at, workspace.timezone)}</span>
                       </Link>

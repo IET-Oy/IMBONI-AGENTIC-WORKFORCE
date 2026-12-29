@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap, type AgentProfile, type Run, type RunDetail } from "./client";
+import { api, unwrap, type AgentProfile, type Initiative, type Run, type RunDetail } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -162,6 +162,38 @@ export const aiRequestsQuery = (id: string, query: QueryOf<"listAiRequests">) =>
 
 export const toolsQuery = (id: string) =>
   list(id, "tools", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/tools", { params: { path: at(id) } })));
+
+// The Chief of Staff works on by itself, so its pages are read again too.
+export const chiefQuery = (id: string) => ({
+  ...one(id, "chief", "", () => unwrap(api.GET("/v1/workspaces/{workspace_id}/chief", { params: { path: at(id) } }))),
+  refetchInterval: 10_000,
+});
+
+export const initiativesQuery = (id: string, query: QueryOf<"listInitiatives">) => ({
+  ...list(id, "initiatives", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/initiatives", { params: { path: at(id), query } }))),
+  refetchInterval: 10_000,
+});
+
+export const initiativeQuery = (id: string, initiativeId: string) => ({
+  ...one(id, "initiative", initiativeId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/initiatives/{initiative_id}", { params: { path: { ...at(id), initiative_id: initiativeId } } }))),
+  refetchInterval: (query: { state: { data?: Initiative } }) => (query.state.data?.finished_at ? false : 3_000),
+});
+
+export const issuesQuery = (id: string, query: QueryOf<"listIssues">) =>
+  list(id, "issues", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/issues", { params: { path: at(id), query } })));
+
+export const executiveReportsQuery = (id: string, query: QueryOf<"listExecutiveReports">) =>
+  list(id, "executive-reports", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/executive-reports", { params: { path: at(id), query } })));
+
+export const collaborationQuery = (id: string, query: QueryOf<"listCollaborationMessages">) =>
+  list(id, "collaboration", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/collaboration-messages", { params: { path: at(id), query } })));
+
+export const objectivesQuery = (id: string) =>
+  list(id, "objectives", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/objectives", { params: { path: at(id) } })));
+
+export const playbooksQuery = (id: string) =>
+  list(id, "playbooks", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/playbooks", { params: { path: at(id) } })));
 
 /** A picture never changes under the same id, so it is fetched once and kept outside the workspace key. */
 export const portraitQuery = (id: string, portraitId: string) =>

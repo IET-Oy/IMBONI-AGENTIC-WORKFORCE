@@ -92,7 +92,8 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
         </div>
         {task.assignee_agent_id && (
           <div className="flex gap-1">
-            {can("executions.start") && open && ["open", "in_progress", "blocked"].includes(task.status) && (
+            {task.initiative_id && <Link href={`/w/${workspace.id}/chief/${task.initiative_id}`} aria-label={`Chief of Staff request of ${task.title}`} className={buttonClass("quiet")}>Request</Link>}
+            {can("executions.start") && open && !task.initiative_id && ["open", "in_progress", "blocked"].includes(task.status) && (
               <Button variant="secondary" aria-label={`Start work on ${task.title}`} onClick={() => setStarting(true)}><Play aria-hidden className="size-4" /> Start work</Button>
             )}
             <Link href={`/w/${workspace.id}/work?task=${task.id}`} aria-label={`AI work on ${task.title}`} className={buttonClass("quiet")}>AI work</Link>

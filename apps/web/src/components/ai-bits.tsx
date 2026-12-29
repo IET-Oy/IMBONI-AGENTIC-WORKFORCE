@@ -11,7 +11,10 @@ export const RunStatus = ({ run }: { run: Pick<Run, "status" | "outcome"> }) =>
 /** Shown wherever a stand-in answered instead of a real AI service. */
 export const Simulated = () => <Badge tone="warn">Simulated</Badge>;
 
-const BUILT_IN: Record<string, string> = { "memory.save": "Save a note" };
+const BUILT_IN: Record<string, string> = {
+  "memory.save": "Save a note", "team.ask": "Ask a teammate", "chief.plan": "Propose a plan", "chief.raise_issue": "Raise an issue",
+  "chief.report": "Write the executive report", "chief.progress": "Read company progress",
+};
 export function useToolName() {
   const tools = useCatalogue()?.tools;
   return (code: string) => tools?.find((t) => t.code === code)?.name ?? BUILT_IN[code] ?? words(code);

@@ -29,6 +29,7 @@ from imboni.core.db import (
     user_transaction,
 )
 from imboni.core.errors import AppError
+from imboni.modules.execution.coordinator import InitiativeClaim, coordinate
 from imboni.modules.execution.runner import give_back, run_claim
 from imboni.modules.execution.session import Claim, SystemScope
 from imboni.modules.intelligence.connections import AI
@@ -74,6 +75,7 @@ class Engine:
             log.info("engine started%s", " (simulated AI)" if self._ai.providers.simulated else "")
             for _ in range(self._settings.engine_workers):
                 group.create_task(self._forever(self.work_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.coordinate_once, IDLE_SECONDS))
             group.create_task(self._forever(self.read_once, IDLE_SECONDS))
             group.create_task(self._forever(self.housekeeping, HOUSEKEEPING_SECONDS))
 
@@ -141,6 +143,18 @@ class Engine:
                 continue
             if row and row["answer"] != "ok":
                 return str(row["answer"])
+
+    # Initiatives -----------------------------------------------------------------------
+
+    async def coordinate_once(self) -> bool:
+        """Move one initiative on, if there is one to look at. If this fails, the claim makes
+        sure that another try follows in two minutes."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_initiative()")
+        if row is None:
+            return False
+        await coordinate(self._data, InitiativeClaim(**row))
+        return True
 
     # Documents -------------------------------------------------------------------------
 

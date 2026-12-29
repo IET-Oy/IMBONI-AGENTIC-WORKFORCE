@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-29, after Prompt 3 (AI intelligence and execution engine).
+Updated 2026-12-29, after Prompt 4 (AI Chief of Staff and collaboration).
 
 ## Company app
 
@@ -40,7 +40,7 @@ Updated 2026-12-29, after Prompt 3 (AI intelligence and execution engine).
 | Choosing a model by profile, difficulty, needs, cost, plan and health, with fallback | Implemented |
 | Running tasks: plan, steps, checks, result, cost | Implemented |
 | Recovery after a crash, retries, time limits, stopping, asking a person | Implemented |
-| Delegating to another AI employee | Implemented, two levels deep |
+| Delegating to another AI employee, asking a teammate | Implemented, two levels deep |
 | Tools inside Imboni: search documents, read and create tasks, post messages, draft reports and emails, ask a person, delegate, take notes | Implemented |
 | Tools that reach outside: email sending, calendars, web, CRM, accounts, workflows | **Unavailable** |
 | Memory: task, AI employee, department and company, plus the run's own conversation | Implemented. A note for future work waits for a person |
@@ -48,6 +48,22 @@ Updated 2026-12-29, after Prompt 3 (AI intelligence and execution engine).
 | Budgets for a run, AI employee, department, company and plan | Implemented and checked before each request |
 | Costs | **Estimates** from published list prices, not invoices |
 | Traces, request log, provider health, notifications | Implemented |
+
+## Chief of Staff
+
+Tested end to end with eight departments, but only against the stand-in. How well a real model plans and spots contradictions is **not known yet**.
+
+| Feature | Status |
+|---|---|
+| Conversation, requests with a deadline, files, spending limit and usual steps | Implemented |
+| Plans: owners, instructions, deadlines, order, files per owner | Implemented. A person starts each plan unless the Chief of Staff's profile allows controlled autonomy |
+| Parallel and sequential work, handing results over | Implemented |
+| Late, stuck and failed work, questions, risks, contradictions | Implemented. Imboni notices lateness and failures itself. Risks and contradictions depend on the model |
+| Executive reports, accepting them or asking for changes | Implemented. Figures counted by Imboni are kept apart from the AI's text |
+| Messages between AI employees, with history | Implemented |
+| Company objectives | Implemented |
+| Usual steps for a won customer project | Implemented as a template. Companies can't write their own yet |
+| Recording a won deal in a CRM, sending a contract for signature | **Unavailable**. ATLAS records it as a task result inside Imboni |
 
 ## Platform administration
 
