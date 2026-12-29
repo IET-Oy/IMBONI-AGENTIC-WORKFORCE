@@ -1,6 +1,6 @@
 # Platform foundation: design
 
-**Status:** proposed, awaiting product owner approval. Nothing here is built.
+**Status:** approved by the product owner on 2026-12-29, with the decisions below. See `docs/status.md` for what is built.
 **Source:** `docs/master-instructions.md`. Items marked *(proposal)* are not in the master instructions.
 
 ## Intent
@@ -21,7 +21,7 @@ The master instructions fix the main stack. The open choice is how the backend i
 |---|---|
 | **A. Modular monolith: one codebase, run as an API process and a worker process (recommended)** | One schema, one set of permission checks, simple to test and host. Module boundaries need automated checks. |
 | B. A service per department or function | Independent scaling, but permissions, transactions and tenant context must be repeated across services. Too heavy at this stage. |
-| C. n8n as the core engine, with a thin API | Quick automations, but approvals, isolation and cost limits would sit outside our control, and licensing is a problem (see Risks). |
+| C. n8n as the core engine, with a thin API | Quick automations, but approvals, isolation and cost limits would sit outside our control. n8n is included as an integration instead. |
 
 A can later be split along its module boundaries if load requires it.
 
@@ -33,8 +33,7 @@ apps/admin        Next.js: IET platform administration, separate deployment and 
 services/backend  FastAPI API + worker, one Python package
   modules/        identity, tenancy, workforce, knowledge, tasks, engine,
                   governance, workflows, reporting, notifications, billing, platform_admin
-packages/ui       shared design system
-packages/api      TypeScript client generated from the backend's OpenAPI schema
+packages/         shared UI and API client, extracted from apps/web when apps/admin needs them
 supabase/         migrations, storage policies, local configuration
 ```
 
@@ -104,11 +103,13 @@ Every action takes one path:
 
 Plans and entitlements are data. One entitlement service enforces all limits. Usage is an append-only ledger. The payment provider sits behind an adapter; until credentials exist, checkout says "awaiting credentials" and no payment is simulated.
 
-## Risks for the product owner
+## Product owner decisions (2026-12-29)
 
-1. **n8n licensing.** n8n's Sustainable Use License allows use "only for your own internal business purposes" or non-commercial use. Offering it inside a paid product probably needs a commercial agreement with n8n. Plan: run customer workflows on our own engine, connect to a customer's *own* n8n by webhook, and embed n8n only after IET has written permission.
-2. **EU AI Act and GDPR.** AI used for recruitment or evaluating staff can count as high-risk, and people may need to be told they are dealing with AI. Plan: host data in the EU, mark AI-generated communication, keep HR agents advisory by default, and support export, deletion and retention. IET should confirm obligations and current dates with legal counsel.
-3. **Provider data terms.** Customers need to know which AI providers process their data. Plan: each company chooses its allowed providers.
+The product is international, not European. The owner reviewed the licensing and EU-rules risks raised in the first draft and chose to include everything:
+
+1. **n8n is a built-in part of the platform**, alongside our own engine and connections to a customer's own n8n. It is reached through an adapter, so the hosting or licence arrangement can change without touching other modules. n8n actions still pass through the tool gateway.
+2. **HR agents support all four execution modes**, like every other department. Sensitive personnel actions still need human approval, as section 6 of the master instructions requires.
+3. **No region is assumed.** Hosting region, country, currency, timezone, working week and language are settings, not constants.
 
 ## Build order
 
@@ -140,7 +141,7 @@ If a later module prompt implies another order, this table is revised rather tha
 | Item | Needed by |
 |---|---|
 | Names of the 16 departments and default agent profiles | Stage 2 |
-| Supabase project in an EU region | First deployment; stage 1 can be built and tested locally |
+| Supabase project, in a region of your choice | First deployment; stage 1 can be built and tested locally |
 | API key for at least one AI provider | Stage 3 live execution |
 | Backend container host | First deployment |
 | Payment provider choice | Stage 8 |
