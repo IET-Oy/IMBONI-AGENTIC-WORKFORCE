@@ -6,8 +6,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from imboni.core.context import WorkspaceContext
-from imboni.core.db import fetch_all, fetch_one
-from imboni.core.pagination import Page, PageParams
+from imboni.core.pagination import Page, PageParams, paginate
 
 
 class AuditEntry(BaseModel):
@@ -21,6 +20,11 @@ class AuditEntry(BaseModel):
     target_label: str | None
     details: dict[str, Any]
     created_at: datetime
+
+
+def changes(before: BaseModel, after: BaseModel, fields: tuple[str, ...]) -> dict[str, Any]:
+    old, new = before.model_dump(mode="json"), after.model_dump(mode="json")
+    return {f: {"from": old[f], "to": new[f]} for f in fields if old[f] != new[f]}
 
 
 async def record(
@@ -67,24 +71,11 @@ async def search(
           and (%(since)s::timestamptz is null or created_at >= %(since)s)
           and (%(until)s::timestamptz is null or created_at < %(until)s)
     """
-    params = {
-        "tenant": ctx.tenant_id,
-        "query": query,
-        "action": action,
-        "since": since,
-        "until": until,
-        "limit": paging.page_size,
-        "offset": paging.offset,
-    }
-    total = await fetch_one(ctx.conn, f"select count(*) as n from ({filtered}) f", params)  # noqa: S608
-    rows = await fetch_all(
+    return await paginate(
         ctx.conn,
-        filtered + " order by created_at desc, id desc limit %(limit)s offset %(offset)s",
-        params,
-    )
-    return Page[AuditEntry](
-        items=[AuditEntry.model_validate(row) for row in rows],
-        total=total["n"] if total else 0,
-        page=paging.page,
-        page_size=paging.page_size,
+        AuditEntry,
+        filtered,
+        {"tenant": ctx.tenant_id, "query": query, "action": action, "since": since, "until": until},
+        order="created_at desc, id desc",
+        paging=paging,
     )

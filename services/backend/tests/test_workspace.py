@@ -7,8 +7,10 @@ def code(response):
     return response.status_code, response.json()["error"]["code"]
 
 
-def invite(account, email, role="member"):
-    return account.ws("POST", "/invitations", json={"email": email, "role": role})
+def invite(account, email, role="employee"):
+    # Read the roles as the owner would see them, even when the caller may not invite.
+    body = {"email": email, "role_id": account.role_id(role)}
+    return account.ws("POST", "/invitations", json=body)
 
 
 def token_of(response):
@@ -21,7 +23,7 @@ def token_of(response):
 def test_new_workspace_starts_with_owner_trial_and_audit_record(owner):
     body = owner.ws("GET").json()
     assert (body["country"], body["currency"], body["timezone"]) == ("KE", "KES", "Africa/Nairobi")
-    assert body["my_role"] == "owner"
+    assert body["my_role"] == "Company Owner/CEO"
     assert body["subscription"]["status"] == "trialing"
     assert body["subscription"]["seats_used"] == 1
     assert [e["action"] for e in owner.ws("GET", "/audit-log").json()["items"]] == [
@@ -72,7 +74,7 @@ def test_suspended_workspace_is_read_only(owner, admin_db):
 # Roles ---------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("role", ["manager", "member", "viewer"])
+@pytest.mark.parametrize("role", ["department_manager", "supervisor", "employee", "read_only"])
 def test_ordinary_roles_cannot_administer(owner, join, role):
     person = join(owner, role)
     settings = person.ws("GET").json()
@@ -82,16 +84,20 @@ def test_ordinary_roles_cannot_administer(owner, join, role):
         person.ws("GET", "/invitations"),
         invite(person, "d@example.com"),
         person.ws("GET", "/audit-log"),
-        person.ws("PATCH", f"/members/{person.member_id()}", json={"role": "owner"}),
+        person.ws(
+            "PATCH", f"/members/{person.member_id()}", json={"role_id": owner.role_id("owner")}
+        ),
         person.ws("DELETE", f"/members/{owner.member_id()}"),
     ):
         assert code(response) == (403, "not_allowed")
 
 
 def test_admin_cannot_touch_or_create_owners(owner, join):
-    admin = join(owner, "admin")
+    admin = join(owner, "administrator")
     owner_id, admin_id = owner.member_id(), admin.member_id()
-    assert code(admin.ws("PATCH", f"/members/{admin_id}", json={"role": "owner"})) == (
+    assert code(
+        admin.ws("PATCH", f"/members/{admin_id}", json={"role_id": owner.role_id("owner")})
+    ) == (
         403,
         "not_allowed",
     )
@@ -104,18 +110,20 @@ def test_admin_cannot_touch_or_create_owners(owner, join):
 
 
 def test_last_owner_cannot_leave_until_ownership_is_shared(owner, join):
-    admin = join(owner, "admin")
+    admin = join(owner, "administrator")
     mine = owner.member_id()
     for response in (
         owner.ws("DELETE", f"/members/{mine}"),
-        owner.ws("PATCH", f"/members/{mine}", json={"role": "member"}),
+        owner.ws("PATCH", f"/members/{mine}", json={"role_id": owner.role_id("employee")}),
         owner.ws("PATCH", f"/members/{mine}", json={"status": "suspended"}),
     ):
         assert code(response) == (409, "last_owner")
     # Nothing from the refused attempts may be recorded as if it had happened.
     assert owner.ws("GET", "/audit-log", params={"action": "member.left"}).json()["total"] == 0
     assert (
-        owner.ws("PATCH", f"/members/{admin.member_id()}", json={"role": "owner"}).status_code
+        owner.ws(
+            "PATCH", f"/members/{admin.member_id()}", json={"role_id": owner.role_id("owner")}
+        ).status_code
         == 200
     )
     assert owner.ws("DELETE", f"/members/{mine}").status_code == 204
@@ -123,9 +131,9 @@ def test_last_owner_cannot_leave_until_ownership_is_shared(owner, join):
 
 
 def test_two_owners_cannot_remove_each_other_at_once(owner, join):
-    second = join(owner, "admin")
+    second = join(owner, "administrator")
     first_id, second_id = owner.member_id(), second.member_id()
-    owner.ws("PATCH", f"/members/{second_id}", json={"role": "owner"})
+    owner.ws("PATCH", f"/members/{second_id}", json={"role_id": owner.role_id("owner")})
     with ThreadPoolExecutor(2) as pool:
         a = pool.submit(owner.ws, "DELETE", f"/members/{second_id}")
         b = pool.submit(second.ws, "DELETE", f"/members/{first_id}")
@@ -133,7 +141,7 @@ def test_two_owners_cannot_remove_each_other_at_once(owner, join):
 
 
 def test_suspension_takes_effect_immediately(owner, join):
-    person = join(owner, "manager")
+    person = join(owner, "department_manager")
     path = f"/members/{person.member_id()}"
     assert owner.ws("PATCH", path, json={"status": "suspended"}).json()["status"] == "suspended"
     assert person.ws("GET").status_code == 404
@@ -142,11 +150,40 @@ def test_suspension_takes_effect_immediately(owner, join):
     assert person.ws("GET").status_code == 200
 
 
+def test_owner_can_deactivate_the_company(owner, join):
+    admin = join(owner, "administrator")
+    assert code(admin.ws("POST", "/deactivate", json={"company_name": "Acme"})) == (
+        403,
+        "not_allowed",
+    )
+    assert code(owner.ws("POST", "/deactivate", json={"company_name": "acme"})) == (
+        422,
+        "name_mismatch",
+    )
+    assert owner.ws("POST", "/deactivate", json={"company_name": "Acme"}).status_code == 204
+    assert owner.ws("GET").json()["status"] == "cancelled"
+    assert code(invite(owner, "h@example.com")) == (403, "workspace_inactive")
+
+
+def test_closing_an_account_ends_access_but_never_strands_a_company(owner, join):
+    assert code(owner.call("POST", "/v1/me/deactivate")) == (409, "last_owner")
+    assert owner.ws("GET").status_code == 200
+    person = join(owner, "employee")
+    member = person.member_id()
+    assert person.call("POST", "/v1/me/deactivate").status_code == 204
+    assert code(person.call("GET", "/v1/me")) == (403, "account_inactive")
+    assert code(person.ws("GET")) == (403, "account_inactive")
+    assert code(owner.ws("PATCH", f"/members/{member}", json={"status": "active"})) == (
+        409,
+        "account_inactive",
+    )
+
+
 def test_member_can_leave(owner, join):
-    person = join(owner, "viewer")
+    person = join(owner, "read_only")
     assert person.ws("DELETE", f"/members/{person.member_id()}").status_code == 204
     entry = owner.ws("GET", "/audit-log", params={"action": "member.left"}).json()["items"][0]
-    assert entry["actor_label"] == "Viewer Person"
+    assert entry["actor_label"] == "Read Only Person"
 
 
 # Invitations ---------------------------------------------------------------
@@ -154,7 +191,7 @@ def test_member_can_leave(owner, join):
 
 def test_invitation_works_once_and_only_for_the_invited_person(owner, sign_up):
     invited, thief = sign_up("Ina Invited"), sign_up()
-    response = invite(owner, invited.email.upper(), "manager")
+    response = invite(owner, invited.email.upper(), "supervisor")
     assert response.json()["email_delivery"] == "awaiting_credentials"
     body = {"json": {"token": token_of(response)}}
     for path in ("/v1/invitations/preview", "/v1/invitations/accept"):
@@ -205,10 +242,14 @@ def test_duplicate_pending_invitation_is_refused(owner):
 
 def test_user_limit_holds_under_concurrent_invitations(owner):
     limit = owner.ws("GET").json()["subscription"]["seats_limit"]
+    role = owner.role_id("employee")
+
+    def attempt(n):
+        body = {"email": f"seat{n}@example.com", "role_id": role}
+        return owner.ws("POST", "/invitations", json=body).status_code
+
     with ThreadPoolExecutor(8) as pool:
-        results = list(
-            pool.map(lambda n: invite(owner, f"seat{n}@example.com").status_code, range(limit + 4))
-        )
+        results = list(pool.map(attempt, range(limit + 4)))
     assert results.count(201) == limit - 1
     assert results.count(409) == 5
     assert code(invite(owner, "late@example.com")) == (409, "user_limit_reached")
@@ -218,20 +259,20 @@ def test_user_limit_holds_under_concurrent_invitations(owner):
 
 
 def test_member_search_filter_sort_and_paging(owner, join):
-    join(owner, "viewer")
-    join(owner, "admin")
+    join(owner, "read_only")
+    join(owner, "administrator")
 
     def names(**p):
         items = owner.ws("GET", "/members", params=p).json()["items"]
         return [m["full_name"] for m in items]
 
-    assert names(sort="role") == ["Olive Owner", "Admin Person", "Viewer Person"]
-    assert names(sort="-name") == ["Viewer Person", "Olive Owner", "Admin Person"]
+    assert names(sort="role") == ["Administrator Person", "Olive Owner", "Read Only Person"]
+    assert names(sort="-name") == ["Read Only Person", "Olive Owner", "Administrator Person"]
     assert names(q="olive") == ["Olive Owner"]
     assert names(q="%") == []
-    assert names(role="viewer") == ["Viewer Person"]
+    assert names(role_id=owner.role_id("read_only")) == ["Read Only Person"]
     page = owner.ws("GET", "/members", params={"page": 2, "page_size": 2, "sort": "role"}).json()
-    assert (page["total"], [m["full_name"] for m in page["items"]]) == (3, ["Viewer Person"])
+    assert (page["total"], [m["full_name"] for m in page["items"]]) == (3, ["Read Only Person"])
 
 
 def test_audit_log_filters_by_date(owner):

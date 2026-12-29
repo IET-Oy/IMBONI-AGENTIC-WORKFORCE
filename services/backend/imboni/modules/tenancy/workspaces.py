@@ -2,10 +2,10 @@ from uuid import UUID
 
 from psycopg.errors import CheckViolation
 
-from imboni.core.context import WorkspaceContext
+from imboni.core.context import WorkspaceContext, lock_workspace
 from imboni.core.db import Connection, fetch_one
 from imboni.core.errors import AppError
-from imboni.core.permissions import ROLE_PERMISSIONS
+from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.tenancy.schemas import CreateWorkspace, WorkspaceDetail, WorkspaceSettings
@@ -26,13 +26,19 @@ async def create(conn: Connection, body: CreateWorkspace) -> UUID:
 
 async def detail(ctx: WorkspaceContext) -> WorkspaceDetail:
     row = await fetch_one(
-        ctx.conn, "select *, now() as as_of from app.tenants where id = %s", (ctx.tenant_id,)
+        ctx.conn,
+        "select s.*, t.*, r.name as my_role, now() as as_of from app.tenants t"
+        " join app.company_settings s on s.tenant_id = t.id"
+        " join app.roles r on r.id = %s where t.id = %s",
+        (ctx.role_id, ctx.tenant_id),
     )
     return WorkspaceDetail.model_validate(
         {
             **(row or {}),
-            "my_role": ctx.role,
-            "my_permissions": sorted(ROLE_PERMISSIONS[ctx.role]),
+            "my_member_id": ctx.member_id,
+            "my_department_id": ctx.department_id,
+            "my_role_is_department_scoped": ctx.department_scoped,
+            "my_permissions": sorted(ctx.permissions),
             "subscription": await entitlements.get_subscription(ctx),
         }
     )
@@ -45,12 +51,18 @@ async def update(ctx: WorkspaceContext, body: WorkspaceSettings) -> WorkspaceDet
     after = body.model_dump(mode="json")
     changes = {k: {"from": before[k], "to": v} for k, v in after.items() if before[k] != v}
     if changes:
+        params = {**body.model_dump(), "id": ctx.tenant_id}
         await ctx.conn.execute(
-            "update app.tenants set name = %(name)s, country = %(country)s,"
-            " currency = %(currency)s, timezone = %(timezone)s,"
-            " working_days = %(working_days)s::smallint[],"
-            " work_start = %(work_start)s, work_end = %(work_end)s where id = %(id)s",
-            {**body.model_dump(), "id": ctx.tenant_id},
+            "update app.tenants set name = %(name)s, legal_name = %(legal_name)s,"
+            " registration_number = %(registration_number)s, industry = %(industry)s,"
+            " website = %(website)s, about = %(about)s, country = %(country)s where id = %(id)s",
+            params,
+        )
+        await ctx.conn.execute(
+            "update app.company_settings set currency = %(currency)s, timezone = %(timezone)s,"
+            " working_days = %(working_days)s::smallint[], work_start = %(work_start)s,"
+            " work_end = %(work_end)s where tenant_id = %(id)s",
+            params,
         )
         await audit.record(
             ctx,
@@ -61,3 +73,21 @@ async def update(ctx: WorkspaceContext, body: WorkspaceSettings) -> WorkspaceDet
             details=changes,
         )
     return await detail(ctx)
+
+
+async def deactivate(ctx: WorkspaceContext, confirm_name: str) -> None:
+    """Close the company. It becomes read-only and only the platform can reopen it."""
+    ctx = await lock_workspace(ctx, Permission.WORKSPACE_DEACTIVATE)
+    current = await detail(ctx)
+    if confirm_name.strip() != current.name:
+        raise AppError(422, "name_mismatch", "Type the company name exactly to confirm.")
+    await audit.record(
+        ctx,
+        "workspace.deactivated",
+        target_type="workspace",
+        target_id=ctx.tenant_id,
+        target_label=current.name,
+    )
+    await ctx.conn.execute(
+        "update app.tenants set status = 'cancelled' where id = %s", (ctx.tenant_id,)
+    )

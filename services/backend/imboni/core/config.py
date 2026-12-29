@@ -1,14 +1,19 @@
+"""Settings for each process. A process is only given the credentials it needs."""
+
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
+class _Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str
+
+class ApiSettings(_Settings):
+    """Shared by the company API and the platform API."""
+
     supabase_url: str
-    web_origin: str
     db_pool_size: int = 10
 
     @property
@@ -16,6 +21,27 @@ class Settings(BaseSettings):
         return f"{self.supabase_url.rstrip('/')}/auth/v1"
 
 
+class Settings(ApiSettings):
+    database_url: str
+    web_origin: str
+    # Used for file storage only. Never sent to a browser.
+    supabase_secret_key: SecretStr
+
+
+class PlatformSettings(ApiSettings):
+    platform_database_url: str
+    admin_origin: str
+
+
+class WorkerSettings(_Settings):
+    worker_database_url: str
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()  # type: ignore[call-arg]  # values come from the environment
+
+
+@lru_cache
+def get_platform_settings() -> PlatformSettings:
+    return PlatformSettings()  # type: ignore[call-arg]

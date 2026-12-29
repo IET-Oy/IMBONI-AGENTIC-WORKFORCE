@@ -52,7 +52,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Start Supabase
         run: |
-          pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor,storage-api
+          pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
           ./scripts/local-env.sh
       - name: Backend tests
         working-directory: services/backend

@@ -1,7 +1,7 @@
 # Platform foundation: design
 
 **Status:** approved by the product owner on 2026-12-29, with the decisions below. See `docs/status.md` for what is built.
-**Source:** `docs/master-instructions.md`. Items marked *(proposal)* are not in the master instructions.
+**Source:** `docs/prompts/00-master-instructions.md`. Items marked *(proposal)* are not in the master instructions.
 
 ## Intent
 

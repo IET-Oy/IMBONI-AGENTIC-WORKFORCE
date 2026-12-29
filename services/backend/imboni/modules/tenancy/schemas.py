@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, time
 from typing import Annotated, Literal
 from uuid import UUID
@@ -5,8 +6,9 @@ from zoneinfo import available_timezones
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, model_validator
 
-from imboni.core.permissions import Permission, Role
+from imboni.core.permissions import Permission
 from imboni.modules.entitlements.service import Subscription
+from imboni.modules.roles.service import RoleSummary
 
 _TIMEZONES = available_timezones()
 
@@ -43,7 +45,22 @@ class CreateWorkspace(BaseModel):
     timezone: Timezone
 
 
+def _text(limit: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, max_length=limit)
+
+
+def _web_address(value: str) -> str:
+    if value and not re.fullmatch(r"https?://[^\s/]+\.[^\s]+", value):
+        raise ValueError("Enter a full web address, such as https://example.com")
+    return value
+
+
 class WorkspaceSettings(CreateWorkspace):
+    legal_name: Annotated[str, _text(200)] = ""
+    registration_number: Annotated[str, _text(60)] = ""
+    industry: Annotated[str, _text(100)] = ""
+    website: Annotated[str, _text(200), AfterValidator(_web_address)] = ""
+    about: Annotated[str, _text(2000)] = ""
     working_days: Weekdays
     work_start: time
     work_end: time
@@ -59,7 +76,10 @@ class WorkspaceDetail(WorkspaceSettings):
     id: UUID
     status: Literal["active", "suspended", "cancelled"]
     created_at: datetime
-    my_role: Role
+    my_member_id: UUID
+    my_role: str
+    my_department_id: UUID | None
+    my_role_is_department_scoped: bool
     my_permissions: list[Permission]
     subscription: Subscription
     as_of: datetime
@@ -70,31 +90,39 @@ class Member(BaseModel):
     user_id: UUID
     email: str
     full_name: str
-    role: Role
+    role: RoleSummary
+    department_id: UUID | None
+    department_name: str | None
     status: MemberStatus
+    can_manage: bool
     joined_at: datetime
 
 
 class UpdateMember(BaseModel):
-    role: Role | None = None
+    """Only the fields that are sent change. A null department clears it."""
+
+    role_id: UUID | None = None
+    department_id: UUID | None = None
     status: MemberStatus | None = None
 
     @model_validator(mode="after")
     def _something_to_change(self) -> "UpdateMember":
-        if self.role is None and self.status is None:
-            raise ValueError("Provide a role or a status")
+        if not self.model_fields_set:
+            raise ValueError("Provide something to change")
         return self
 
 
 class CreateInvitation(BaseModel):
     email: Annotated[EmailStr, Field(max_length=254)]
-    role: Literal["admin", "manager", "member", "viewer"]
+    role_id: UUID
+    department_id: UUID | None = None
 
 
 class Invitation(BaseModel):
     id: UUID
     email: str
-    role: Role
+    role_name: str
+    department_name: str | None
     status: InvitationStatus
     invited_by_name: str | None
     expires_at: datetime
@@ -114,7 +142,8 @@ class InvitationToken(BaseModel):
 
 class InvitationPreview(BaseModel):
     workspace_name: str
-    role: Role
+    role_name: str
+    role_description: str
     expires_at: datetime
 
 

@@ -6,12 +6,13 @@ from uuid import UUID
 from psycopg.errors import UniqueViolation
 
 from imboni.core.context import WorkspaceContext, lock_workspace
-from imboni.core.db import Connection, fetch_all, fetch_one
+from imboni.core.db import Connection, fetch_one
 from imboni.core.errors import DATABASE_ERRORS, AppError
-from imboni.core.pagination import Page, PageParams
+from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
+from imboni.modules.roles import service as roles
 from imboni.modules.tenancy.schemas import (
     CreatedInvitation,
     CreateInvitation,
@@ -19,16 +20,20 @@ from imboni.modules.tenancy.schemas import (
     InvitationPreview,
     InvitationStatus,
 )
+from imboni.modules.workforce import departments
 
 LIFETIME = timedelta(days=7)
 
 # An overdue invitation reads as expired at once, without waiting for a job to update it.
 _SELECT = """
-    select i.id, i.email, i.role, i.expires_at, i.created_at,
+    select i.id, i.email, r.name as role_name, d.name as department_name,
+      i.expires_at, i.created_at,
       case when i.status = 'pending' and i.expires_at <= now() then 'expired' else i.status end
         as status,
       coalesce(nullif(u.full_name, ''), u.email) as invited_by_name
-    from app.invitations i left join app.users u on u.id = i.invited_by
+    from app.invitations i join app.roles r on r.id = i.role_id
+      left join app.departments d on d.id = i.department_id
+      left join app.users u on u.id = i.invited_by
     where i.tenant_id = %(tenant)s
 """
 
@@ -51,6 +56,12 @@ async def create(
 ) -> CreatedInvitation:
     email = body.email.strip().lower()
     ctx = await lock_workspace(ctx, Permission.MEMBERS_MANAGE)
+    role = await roles.require_assignable(ctx, body.role_id)
+    await departments.require_open(ctx, body.department_id)
+    if role.is_owner:
+        raise AppError(
+            422, "invalid_request", "Invite them with another role first, then make them an owner."
+        )
     if await fetch_one(
         ctx.conn,
         "select 1 from app.memberships m join app.users u on u.id = m.user_id"
@@ -69,9 +80,17 @@ async def create(
         row = await fetch_one(
             ctx.conn,
             "insert into app.invitations"
-            " (tenant_id, email, role, token_hash, invited_by, expires_at)"
-            " values (%s, %s, %s, %s, %s, now() + %s) returning id",
-            (ctx.tenant_id, email, body.role, _hash(token), ctx.user_id, LIFETIME),
+            " (tenant_id, email, role_id, department_id, token_hash, invited_by, expires_at)"
+            " values (%s, %s, %s, %s, %s, %s, now() + %s) returning id",
+            (
+                ctx.tenant_id,
+                email,
+                role.id,
+                body.department_id,
+                _hash(token),
+                ctx.user_id,
+                LIFETIME,
+            ),
         )
     except UniqueViolation as exc:
         raise AppError(
@@ -84,7 +103,7 @@ async def create(
         target_type="invitation",
         target_id=invitation.id,
         target_label=email,
-        details={"role": body.role},
+        details={"role": role.name},
     )
     return CreatedInvitation(
         **invitation.model_dump(),
@@ -97,23 +116,13 @@ async def search(
     ctx: WorkspaceContext, paging: PageParams, *, status: InvitationStatus | None
 ) -> Page[Invitation]:
     filtered = f"select * from ({_SELECT}) i where %(status)s::text is null or status = %(status)s"  # noqa: S608
-    params = {
-        "tenant": ctx.tenant_id,
-        "status": status,
-        "limit": paging.page_size,
-        "offset": paging.offset,
-    }
-    total = await fetch_one(ctx.conn, f"select count(*) as n from ({filtered}) f", params)  # noqa: S608
-    rows = await fetch_all(
+    return await paginate(
         ctx.conn,
-        filtered + " order by created_at desc, id limit %(limit)s offset %(offset)s",
-        params,
-    )
-    return Page[Invitation](
-        items=[Invitation.model_validate(row) for row in rows],
-        total=total["n"] if total else 0,
-        page=paging.page,
-        page_size=paging.page_size,
+        Invitation,
+        filtered,
+        {"tenant": ctx.tenant_id, "status": status},
+        order="created_at desc, id",
+        paging=paging,
     )
 
 

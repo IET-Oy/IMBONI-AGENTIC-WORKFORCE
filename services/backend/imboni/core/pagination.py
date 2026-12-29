@@ -1,7 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Query
 from pydantic import BaseModel
+
+from imboni.core.db import Connection, fetch_all, fetch_one
 
 
 class PageParams(BaseModel):
@@ -28,3 +30,32 @@ class Page[T](BaseModel):
     total: int
     page: int
     page_size: int
+
+
+async def paginate[T: BaseModel](
+    conn: Connection,
+    model: type[T],
+    filtered: str,
+    params: dict[str, Any],
+    *,
+    order: str,
+    paging: PageParams,
+) -> Page[T]:
+    """Run a filtered query one page at a time.
+
+    `filtered` and `order` are SQL written in this codebase. Anything a person typed
+    belongs in `params`.
+    """
+    total = await fetch_one(conn, f"select count(*) as n from ({filtered}) f", params)  # noqa: S608
+    rows = await fetch_all(
+        conn,
+        f"select * from ({filtered}) f order by {order}"  # noqa: S608
+        " limit %(limit)s offset %(offset)s",
+        {**params, "limit": paging.page_size, "offset": paging.offset},
+    )
+    return Page[T](
+        items=[model.model_validate(row) for row in rows],
+        total=total["n"] if total else 0,
+        page=paging.page,
+        page_size=paging.page_size,
+    )

@@ -14,11 +14,12 @@ import httpx
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
-from psycopg import sql
 from psycopg.rows import dict_row
+from pydantic import SecretStr
 
-from imboni.core.config import Settings
+from imboni.core.config import PlatformSettings, Settings
 from imboni.main import create_app
+from imboni.platform.main import create_platform_app
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "http://127.0.0.1:54321")
 ADMIN_DB_URL = os.environ.get(
@@ -26,7 +27,15 @@ ADMIN_DB_URL = os.environ.get(
 )
 PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
 SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "")
-API_ROLE_PASSWORD = "local-only-password"
+ROLE_PASSWORD = "local-only-password"
+ROLE_NAMES = {
+    "owner": "Company Owner/CEO",
+    "administrator": "Company Administrator",
+    "department_manager": "Department Manager",
+    "supervisor": "Supervisor",
+    "employee": "Employee",
+    "read_only": "Read-only user",
+}
 PASSWORD = "correct-horse-battery"
 
 if urlsplit(ADMIN_DB_URL).hostname not in {"127.0.0.1", "localhost"}:
@@ -37,25 +46,44 @@ if urlsplit(ADMIN_DB_URL).hostname not in {"127.0.0.1", "localhost"}:
 def admin_db() -> Iterator[psycopg.Connection[dict[str, Any]]]:
     """Bypasses RLS. For arranging and inspecting only, never the thing under test."""
     with psycopg.connect(ADMIN_DB_URL, autocommit=True, row_factory=dict_row) as conn:
-        conn.execute(
-            sql.SQL("alter role imboni_api password {}").format(sql.Literal(API_ROLE_PASSWORD))
-        )
         yield conn
 
 
-@pytest.fixture(scope="session")
-def api_db_url(admin_db: object) -> str:
+def role_url(role: str) -> str:
     parts = urlsplit(ADMIN_DB_URL)
-    netloc = f"imboni_api:{API_ROLE_PASSWORD}@{parts.hostname}:{parts.port}"
-    return urlunsplit(parts._replace(netloc=netloc))
+    return urlunsplit(
+        parts._replace(netloc=f"{role}:{ROLE_PASSWORD}@{parts.hostname}:{parts.port}")
+    )
+
+
+@pytest.fixture(scope="session")
+def api_db_url() -> str:
+    return role_url("imboni_api")
+
+
+def api_settings(database_url: str) -> Settings:
+    return Settings(
+        database_url=database_url,
+        supabase_url=SUPABASE_URL,
+        supabase_secret_key=SecretStr(SECRET_KEY),
+        web_origin="http://127.0.0.1:3000",
+    )
 
 
 @pytest.fixture(scope="session")
 def client(api_db_url: str) -> Iterator[TestClient]:
-    settings = Settings(
-        database_url=api_db_url, supabase_url=SUPABASE_URL, web_origin="http://127.0.0.1:3000"
+    with TestClient(create_app(api_settings(api_db_url))) as test_client:
+        yield test_client
+
+
+@pytest.fixture(scope="session")
+def platform_client() -> Iterator[TestClient]:
+    settings = PlatformSettings(
+        platform_database_url=role_url("imboni_platform"),
+        supabase_url=SUPABASE_URL,
+        admin_origin="http://127.0.0.1:3100",
     )
-    with TestClient(create_app(settings)) as test_client:
+    with TestClient(create_platform_app(settings)) as test_client:
         yield test_client
 
 
@@ -83,6 +111,19 @@ class Account:
         assert response.status_code == 201, response.text
         self.workspace = response.json()["workspace_id"]
         return self.workspace
+
+    def role_id(self, key: str) -> str:
+        """Accepts a default role's key or a custom role's name."""
+        name = ROLE_NAMES.get(key, key)
+        return next(str(r["id"]) for r in self.ws("GET", "/roles").json() if r["name"] == name)
+
+    def add(self, path: str, **body: Any) -> dict[str, Any]:
+        response = self.ws("POST", path, json=body)
+        assert response.status_code == 201, response.text
+        return dict(response.json())
+
+    def upload(self, name: str = "plan.txt", content: bytes = b"plan", **data: str) -> Any:
+        return self.ws("POST", "/documents", files={"file": (name, content)}, data=data)
 
     def member_id(self) -> str:
         items = self.ws("GET", "/members", params={"q": self.email}).json()["items"]
@@ -123,17 +164,29 @@ def owner(sign_up: Callable[..., Account]) -> Account:
 
 
 @pytest.fixture
-def join(sign_up: Callable[..., Account]) -> Callable[[Account, str], Account]:
+def join(sign_up: Callable[..., Account]) -> Callable[..., Account]:
     """A new person who joins the inviter's workspace through a real invitation."""
 
-    def make(inviter: Account, role: str) -> Account:
-        account = sign_up(f"{role.title()} Person")
-        invited = inviter.ws("POST", "/invitations", json={"email": account.email, "role": role})
-        assert invited.status_code == 201, invited.text
-        token = invited.json()["accept_url"].split("token=")[1]
+    def make(inviter: Account, role: str, department_id: str | None = None) -> Account:
+        account = sign_up(f"{role.replace('_', ' ').title()} Person")
+        invited = inviter.add(
+            "/invitations",
+            email=account.email,
+            role_id=inviter.role_id(role),
+            department_id=department_id,
+        )
+        token = invited["accept_url"].split("token=")[1]
         accepted = account.call("POST", "/v1/invitations/accept", json={"token": token})
         assert accepted.status_code == 200, accepted.text
         account.workspace = accepted.json()["workspace_id"]
         return account
 
     return make
+
+
+@pytest.fixture
+def staff(sign_up: Callable[..., Account], platform_client: TestClient, admin_db: Any) -> Account:
+    """A platform administrator, talking to the platform API."""
+    account = sign_up("Pia Platform")
+    admin_db.execute("select app.grant_platform_administrator(%s)", (account.email,))
+    return Account(platform_client, account.id, account.email, account.token)

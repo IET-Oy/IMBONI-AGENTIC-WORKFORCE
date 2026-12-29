@@ -2,7 +2,7 @@
 
 Commercial multi-tenant AI workforce SaaS, owned by Imboni Emerging Technologies Oy (IET), Finland.
 
-**Read `docs/master-instructions.md` before any module work.** It is the product owner's master prompt and applies to every task here.
+**Read `docs/prompts/00-master-instructions.md` before any module work.** It is the product owner's master prompt and applies to every task here.
 Architecture and build order: `docs/superpowers/specs/2026-12-29-platform-foundation-design.md` (check its Status line before relying on it).
 
 ## Rules most easily broken

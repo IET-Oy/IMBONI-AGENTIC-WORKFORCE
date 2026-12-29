@@ -1,35 +1,30 @@
-"""What each role may do. This table is the authority; the web app only mirrors it."""
+"""Permission codes. The app.permissions table holds the same list; a test keeps them equal."""
 
 from enum import StrEnum
 
 
-class Role(StrEnum):
-    OWNER = "owner"
-    ADMIN = "admin"
-    MANAGER = "manager"
-    MEMBER = "member"
-    VIEWER = "viewer"
-
-
 class Permission(StrEnum):
     WORKSPACE_UPDATE = "workspace.update"
+    WORKSPACE_DEACTIVATE = "workspace.deactivate"
+    AUDIT_READ = "audit.read"
+    INTEGRATIONS_MANAGE = "integrations.manage"
     MEMBERS_READ = "members.read"
     MEMBERS_MANAGE = "members.manage"
-    OWNERS_MANAGE = "owners.manage"
-    AUDIT_READ = "audit.read"
-
-
-_ADMIN = {
-    Permission.WORKSPACE_UPDATE,
-    Permission.MEMBERS_READ,
-    Permission.MEMBERS_MANAGE,
-    Permission.AUDIT_READ,
-}
-
-ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
-    Role.OWNER: frozenset(Permission),
-    Role.ADMIN: frozenset(_ADMIN),
-    Role.MANAGER: frozenset({Permission.MEMBERS_READ}),
-    Role.MEMBER: frozenset({Permission.MEMBERS_READ}),
-    Role.VIEWER: frozenset({Permission.MEMBERS_READ}),
-}
+    ROLES_MANAGE = "roles.manage"
+    DEPARTMENTS_MANAGE = "departments.manage"
+    AGENTS_READ = "agents.read"
+    AGENTS_MANAGE = "agents.manage"
+    TASKS_READ = "tasks.read"
+    TASKS_CREATE = "tasks.create"
+    TASKS_MANAGE = "tasks.manage"
+    MESSAGES_READ = "messages.read"
+    MESSAGES_SEND = "messages.send"
+    CHANNELS_MANAGE = "channels.manage"
+    DOCUMENTS_READ = "documents.read"
+    DOCUMENTS_UPLOAD = "documents.upload"
+    DOCUMENTS_MANAGE = "documents.manage"
+    APPROVALS_READ = "approvals.read"
+    APPROVALS_REQUEST = "approvals.request"
+    APPROVALS_DECIDE = "approvals.decide"
+    REPORTS_READ = "reports.read"
+    REPORTS_CREATE = "reports.create"

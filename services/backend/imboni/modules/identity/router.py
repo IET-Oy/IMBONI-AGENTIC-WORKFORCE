@@ -6,8 +6,6 @@ from pydantic import BaseModel, StringConstraints
 
 from imboni.core.context import UserConnection
 from imboni.core.db import fetch_all, fetch_one
-from imboni.core.errors import AppError
-from imboni.core.permissions import Role
 from imboni.core.security import CurrentIdentity
 
 router = APIRouter(prefix="/v1/me", tags=["identity"])
@@ -16,7 +14,7 @@ router = APIRouter(prefix="/v1/me", tags=["identity"])
 class WorkspaceSummary(BaseModel):
     id: UUID
     name: str
-    role: Role
+    role_name: str
 
 
 class Me(BaseModel):
@@ -36,16 +34,15 @@ async def _load(conn: UserConnection, user_id: UUID) -> Me:
     user = await fetch_one(
         conn, "select id, email, full_name from app.users where id = %s", (user_id,)
     )
-    if user is None:
-        raise AppError(401, "not_authenticated", "Sign in to continue.")
     workspaces = await fetch_all(
         conn,
-        "select t.id, t.name, m.role from app.memberships m"
-        " join app.tenants t on t.id = m.tenant_id"
-        " where m.user_id = %s and m.status = 'active' order by lower(t.name), t.id",
+        "select t.id, t.name, r.name as role_name from app.memberships m"
+        " join app.tenants t on t.id = m.tenant_id join app.roles r on r.id = m.role_id"
+        " where m.user_id = %s and m.status = 'active'"
+        " order by t.status <> 'active', lower(t.name), t.id",
         (user_id,),
     )
-    return Me.model_validate({**user, "workspaces": workspaces})
+    return Me.model_validate({**(user or {}), "workspaces": workspaces})
 
 
 @router.get("", operation_id="getMe")
@@ -59,3 +56,8 @@ async def update_me(body: UpdateMe, conn: UserConnection, identity: CurrentIdent
         "update app.users set full_name = %s where id = %s", (body.full_name, identity.user_id)
     )
     return await _load(conn, identity.user_id)
+
+
+@router.post("/deactivate", status_code=204, operation_id="deactivateMe")
+async def deactivate_me(conn: UserConnection) -> None:
+    await conn.execute("select app.deactivate_account()")

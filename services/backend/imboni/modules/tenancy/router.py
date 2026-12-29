@@ -2,10 +2,13 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel
 
 from imboni.core.context import UserConnection, Workspace, WorkspaceContext, require
 from imboni.core.pagination import Page, Paging
-from imboni.core.permissions import Permission, Role
+from imboni.core.permissions import Permission
+from imboni.modules.entitlements import service as entitlements
+from imboni.modules.entitlements.service import UsageRecord
 from imboni.modules.tenancy import invitations, members, workspaces
 from imboni.modules.tenancy.schemas import (
     CreatedInvitation,
@@ -45,16 +48,46 @@ async def update_workspace(body: WorkspaceSettings, ctx: CanUpdate) -> Workspace
     return await workspaces.update(ctx, body)
 
 
+class ConfirmDeactivation(BaseModel):
+    company_name: str
+
+
+@router.post(
+    "/workspaces/{workspace_id}/deactivate", status_code=204, operation_id="deactivateWorkspace"
+)
+async def deactivate_workspace(
+    body: ConfirmDeactivation,
+    ctx: Annotated[WorkspaceContext, Depends(require(Permission.WORKSPACE_DEACTIVATE))],
+) -> None:
+    await workspaces.deactivate(ctx, body.company_name)
+
+
+@router.get("/workspaces/{workspace_id}/usage", operation_id="listUsage")
+async def list_usage(
+    ctx: Workspace, days: Annotated[int, Query(ge=1, le=366)] = 30
+) -> list[UsageRecord]:
+    return await entitlements.list_usage(ctx, days)
+
+
 @router.get("/workspaces/{workspace_id}/members", operation_id="listMembers")
 async def list_members(
     ctx: CanRead,
     paging: Paging,
     q: Annotated[str | None, Query(max_length=100)] = None,
-    role: Role | None = None,
+    role_id: UUID | None = None,
+    department_id: UUID | None = None,
     status: MemberStatus | None = None,
     sort: members.MemberSort = "name",
 ) -> Page[Member]:
-    return await members.search(ctx, paging, query=q or None, role=role, status=status, sort=sort)
+    return await members.search(
+        ctx,
+        paging,
+        query=q or None,
+        role_id=role_id,
+        department_id=department_id,
+        status=status,
+        sort=sort,
+    )
 
 
 @router.patch("/workspaces/{workspace_id}/members/{member_id}", operation_id="updateMember")

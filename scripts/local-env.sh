@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes local settings from the running Supabase stack and enables the restricted
-# database role. For local use and CI only; the password below is not a secret.
+# database roles. For local use and CI only; the password below is not a secret.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,13 +11,19 @@ case "$DB_URL" in
 esac
 
 password=local-only-password
-docker exec supabase_db_imboni-workforce \
-  psql -q -U postgres -c "alter role imboni_api password '$password'"
+for role in imboni_api imboni_platform imboni_worker; do
+  docker exec supabase_db_imboni-workforce \
+    psql -q -U postgres -c "alter role $role password '$password'"
+done
 
 cat > services/backend/.env <<ENV
 DATABASE_URL=${DB_URL/postgres:postgres@/imboni_api:$password@}
 SUPABASE_URL=$API_URL
 WEB_ORIGIN=http://127.0.0.1:3000
+SUPABASE_SECRET_KEY=$SECRET_KEY
+PLATFORM_DATABASE_URL=${DB_URL/postgres:postgres@/imboni_platform:$password@}
+ADMIN_ORIGIN=http://127.0.0.1:3100
+WORKER_DATABASE_URL=${DB_URL/postgres:postgres@/imboni_worker:$password@}
 ENV
 cat > services/backend/.env.test <<ENV
 SUPABASE_URL=$API_URL
@@ -29,5 +35,10 @@ cat > apps/web/.env.local <<ENV
 NEXT_PUBLIC_SUPABASE_URL=$API_URL
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+ENV
+cat > apps/admin/.env.local <<ENV
+NEXT_PUBLIC_SUPABASE_URL=$API_URL
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8100
 ENV
 echo "Local settings written."

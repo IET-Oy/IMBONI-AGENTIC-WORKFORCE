@@ -5,16 +5,18 @@ description = "Imboni AI Workforce API"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.121,<1",
+  "httpx>=0.28,<1",
   "psycopg[binary,pool]>=3.2,<4",
   "pydantic[email]>=2.11,<3",
   "pydantic-settings>=2.7,<3",
   "pyjwt[crypto]>=2.10,<3",
+  "python-multipart>=0.0.20",
   "tzdata",
   "uvicorn[standard]>=0.34",
 ]
 
 [dependency-groups]
-dev = ["httpx>=0.28", "import-linter>=2.1", "mypy>=1.15", "pytest>=8.3", "ruff>=0.11"]
+dev = ["import-linter>=2.1", "mypy>=1.15", "pytest>=8.3", "pytest-xdist>=3.6", "ruff>=0.11"]
 
 [build-system]
 requires = ["hatchling"]
@@ -30,7 +32,7 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B", "S", "ASYNC"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Form"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S", "E501"]
@@ -41,6 +43,7 @@ packages = ["imboni"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["serial: changes a platform-wide setting, so it cannot run beside other tests"]
 
 [tool.importlinter]
 root_package = "imboni"
@@ -50,8 +53,18 @@ name = "Modules depend downwards only"
 type = "layers"
 layers = [
   "imboni.main",
+  "imboni.modules.reporting",
+  "imboni.modules.tasks | imboni.modules.communication | imboni.modules.knowledge | imboni.modules.governance | imboni.modules.integrations",
   "imboni.modules.tenancy",
-  "imboni.modules.identity",
-  "imboni.modules.entitlements | imboni.modules.audit",
+  "imboni.modules.workforce | imboni.modules.identity",
+  "imboni.modules.roles | imboni.modules.entitlements",
+  "imboni.modules.audit",
+  "imboni.adapters",
   "imboni.core",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Platform administration and the worker never use company modules"
+type = "forbidden"
+source_modules = ["imboni.platform", "imboni.worker"]
+forbidden_modules = ["imboni.modules", "imboni.adapters", "imboni.ai"]

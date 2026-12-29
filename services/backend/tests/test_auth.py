@@ -32,7 +32,9 @@ def test_requires_a_token(client):
 def test_accepts_a_real_supabase_token(owner):
     body = owner.call("GET", "/v1/me").json()
     assert body["email"] == owner.email
-    assert [(w["id"], w["role"]) for w in body["workspaces"]] == [(owner.workspace, "owner")]
+    assert [(w["id"], w["role_name"]) for w in body["workspaces"]] == [
+        (owner.workspace, "Company Owner/CEO")
+    ]
 
 
 def test_rejects_forged_tokens(client, owner):
@@ -87,10 +89,9 @@ def test_rejects_wrong_claims_even_when_signed(owner, change):
 def test_refuses_to_start_with_a_role_that_bypasses_rls():
     from fastapi.testclient import TestClient
 
-    from imboni.core.config import Settings
     from imboni.main import create_app
-    from tests.conftest import ADMIN_DB_URL
+    from tests.conftest import ADMIN_DB_URL, api_settings
 
-    app = create_app(Settings(database_url=ADMIN_DB_URL, supabase_url=SUPABASE_URL, web_origin="x"))
+    app = create_app(api_settings(ADMIN_DB_URL))
     with pytest.raises(RuntimeError, match="cannot bypass row level security"), TestClient(app):
         pass

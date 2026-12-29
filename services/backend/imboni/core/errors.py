@@ -39,6 +39,11 @@ DATABASE_ERRORS = {
     ),
     "IM004": AppError(409, "already_member", "You already belong to this workspace."),
     "IM005": AppError(409, "user_limit_reached", "This workspace has reached its user limit."),
+    "IM006": AppError(403, "registrations_closed", "New companies can't be registered right now."),
+    # Composite foreign keys include the tenant, so another company's id lands here too.
+    "23503": AppError(
+        422, "invalid_reference", "That refers to something that isn't in this company."
+    ),
 }
 
 

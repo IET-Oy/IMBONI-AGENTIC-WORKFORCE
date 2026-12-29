@@ -2,9 +2,12 @@
 
 import uuid
 
+import httpx
 import psycopg
 import pytest
 from psycopg.rows import dict_row
+
+from tests.conftest import PUBLISHABLE_KEY, SUPABASE_URL
 
 
 @pytest.fixture
@@ -29,7 +32,16 @@ def test_every_table_has_forced_rls_and_a_tenant_column(admin_db):
     ).fetchall()
     assert [t["relname"] for t in tables if not t["protected"]] == []
     # A new table belongs here only if it is genuinely shared or is the tenant itself.
-    assert {t["relname"] for t in tables if not t["tenant_owned"]} == {"plans", "tenants", "users"}
+    assert {t["relname"] for t in tables if not t["tenant_owned"]} == {
+        "permissions",
+        "plans",
+        "platform_audit_log",
+        "platform_settings",
+        "platform_staff",
+        "tenants",
+        "users",
+        "worker_jobs",
+    }
 
 
 def test_api_role_cannot_bypass_rls_or_reach_supabase_auth(admin_db, restricted):
@@ -41,30 +53,66 @@ def test_api_role_cannot_bypass_rls_or_reach_supabase_auth(admin_db, restricted)
         restricted.execute("select * from auth.users")
 
 
-@pytest.mark.parametrize(
-    "table", ["users", "tenants", "memberships", "invitations", "subscriptions", "audit_log"]
-)
-def test_database_shows_only_the_current_tenant(table, owner, sign_up, restricted):
+TENANT_TABLES = """
+    select relname from pg_class c where relnamespace = 'app'::regnamespace and relkind in ('r', 'p')
+      and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id')
+"""
+
+
+def fill(account, admin_db):
+    """One record of every kind a company can own. Returns their ids by path parameter."""
+    department = account.add("/departments", name="Operations")["id"]
+    role = account.add("/roles", name="Auditor", permissions=["audit.read"])["id"]
+    channel = account.ws("GET", "/channels").json()[0]["id"]
+    ids = {
+        "member_id": account.member_id(),
+        "department_id": department,
+        "role_id": role,
+        "channel_id": channel,
+        "invitation_id": account.add(
+            "/invitations",
+            email=f"x{uuid.uuid4().hex}@example.com",
+            role_id=account.role_id("employee"),
+        )["id"],
+        "agent_id": account.add("/agents", display_name="Ada", hashtag="ada", job_title="Analyst")[
+            "id"
+        ],
+        "task_id": account.add("/tasks", title="Secret task")["id"],
+        "approval_id": account.add("/approvals", title="Secret approval")["id"],
+        "report_id": account.add("/reports", period_start="2026-01-01", period_end="2026-01-31")[
+            "id"
+        ],
+        "document_id": account.upload().json()["id"],
+    }
+    account.add(f"/channels/{channel}/messages", body="Secret message")
+    admin_db.execute(
+        "insert into app.integrations (tenant_id, provider, status, connected_by)"
+        " values (%s, 'n8n', 'connected', %s)",
+        (account.workspace, account.id),
+    )
+    admin_db.execute("select app.worker_record_usage()")
+    return ids
+
+
+def test_database_shows_only_the_current_tenant_in_every_table(
+    owner, sign_up, restricted, admin_db
+):
     other = sign_up()
     other.create_workspace("Other")
-    for account in (owner, other):
-        account.ws(
-            "POST",
-            "/invitations",
-            json={"email": f"x{uuid.uuid4().hex}@example.com", "role": "member"},
-        )
-
-    set_context(restricted)
-    assert restricted.execute(f"select * from app.{table}").fetchall() == []
-
-    set_context(restricted, owner.id, owner.workspace)
-    rows = restricted.execute(f"select * from app.{table}").fetchall()
-    assert rows
-    if table == "users":
-        assert {str(r["id"]) for r in rows} == {owner.id}
-    else:
-        key = "id" if table == "tenants" else "tenant_id"
-        assert {str(r[key]) for r in rows} == {owner.workspace}
+    fill(owner, admin_db)
+    fill(other, admin_db)
+    tables = [row["relname"] for row in admin_db.execute(TENANT_TABLES)]
+    assert len(tables) > 15
+    for table in tables:
+        set_context(restricted)
+        assert restricted.execute(f"select * from app.{table}").fetchall() == [], table
+        set_context(restricted, owner.id, owner.workspace)
+        rows = restricted.execute(f"select * from app.{table}").fetchall()
+        assert rows, f"add a {table} record to fill()"
+        assert {str(r["tenant_id"]) for r in rows} == {owner.workspace}, table
+    for table, mine in (("tenants", owner.workspace), ("users", owner.id)):
+        rows = restricted.execute(f"select id from app.{table}").fetchall()
+        assert [str(r["id"]) for r in rows] == [mine]
 
 
 def test_database_refuses_writes_to_another_tenant(owner, sign_up, restricted):
@@ -92,7 +140,7 @@ def test_database_refuses_writes_to_another_tenant(owner, sign_up, restricted):
     [
         "update app.audit_log set action = 'x'",
         "delete from app.audit_log",
-        "insert into app.memberships (tenant_id, user_id, role) values (%(t)s, %(u)s, 'owner')",
+        "insert into app.memberships (tenant_id, user_id, role_id) values (%(t)s, %(u)s, gen_random_uuid())",
     ],
 )
 def test_audit_log_is_append_only_and_memberships_cannot_be_forged(statement, owner, restricted):
@@ -101,47 +149,105 @@ def test_audit_log_is_append_only_and_memberships_cannot_be_forged(statement, ow
         restricted.execute(statement, {"t": owner.workspace, "u": owner.id})
 
 
-def test_api_hides_another_companys_workspace(owner, sign_up):
+def company_routes(client):
+    paths = client.app.openapi()["paths"]
+    return [
+        (method.upper(), path)
+        for path, methods in paths.items()
+        if path.startswith("/v1/workspaces/{workspace_id}")
+        for method in methods
+    ]
+
+
+def test_every_company_route_hides_another_companys_workspace(client, owner, sign_up, admin_db):
+    ids = fill(owner, admin_db)
     outsider = sign_up()
     outsider.create_workspace("Other")
-    member = owner.member_id()
-    settings = {k: v for k, v in owner.ws("GET").json().items()}
-    attempts = [
-        ("GET", "", {}),
-        ("PUT", "", {"json": settings}),
-        ("GET", "/members", {}),
-        ("PATCH", f"/members/{member}", {"json": {"role": "viewer"}}),
-        ("DELETE", f"/members/{member}", {}),
-        ("GET", "/invitations", {}),
-        ("POST", "/invitations", {"json": {"email": "a@example.com", "role": "admin"}}),
-        ("GET", "/audit-log", {}),
-    ]
-    for method, path, kwargs in attempts:
-        response = outsider.ws(method, path, of=owner.workspace, **kwargs)
+    routes = company_routes(client)
+    assert len(routes) > 40
+    for method, path in routes:
+        url = path.format(workspace_id=owner.workspace, **ids)
+        response = outsider.call(method, url, json={} if method != "GET" else None)
         assert (response.status_code, response.json()["error"]["code"]) == (
             404,
             "workspace_not_found",
-        ), path
-    # Same answer for a workspace that does not exist, so existence does not leak.
-    assert (
-        outsider.ws("GET", of=str(uuid.uuid4())).json()
-        == outsider.ws("GET", of=owner.workspace).json()
-    )
+        ), (method, path)
+        # The same answer as for a company that does not exist, so existence does not leak.
+        missing = outsider.call(method, path.format(workspace_id=uuid.uuid4(), **ids))
+        assert missing.json() == response.json()
     assert outsider.ws("GET", "/members", params={"q": owner.email}).json()["total"] == 0
 
 
-def test_api_rejects_another_companys_record_ids_inside_own_workspace(owner, sign_up):
+def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up, admin_db):
+    """The outsider uses their own workspace in the URL with someone else's record ids."""
+    ids = fill(owner, admin_db)
     outsider = sign_up()
     outsider.create_workspace("Other")
-    invitation = owner.ws(
-        "POST", "/invitations", json={"email": "b@example.com", "role": "member"}
-    ).json()
-    assert (
-        outsider.ws("PATCH", f"/members/{owner.member_id()}", json={"role": "viewer"}).status_code
-        == 404
-    )
-    assert outsider.ws("DELETE", f"/members/{owner.member_id()}").status_code == 404
-    assert outsider.ws("POST", f"/invitations/{invitation['id']}/revoke").status_code == 404
+    bodies = {
+        "/members/{member_id}": {"status": "suspended"},
+        "/departments/{department_id}": {"name": "Taken"},
+        "/roles/{role_id}": {"name": "Taken", "permissions": []},
+        "/agents/{agent_id}": {"display_name": "T", "hashtag": "taken", "job_title": "Taken"},
+        "/tasks/{task_id}": {"title": "Taken"},
+        "/tasks/{task_id}/status": {"status": "done"},
+        "/channels/{channel_id}": {"description": "Taken", "is_archived": True},
+        "/channels/{channel_id}/messages": {"body": "Taken"},
+        "/approvals/{approval_id}/decision": {"decision": "approved"},
+    }
+    prefix = "/v1/workspaces/{workspace_id}"
+    checked = 0
+    for method, path in company_routes(client):
+        tail = path.removeprefix(prefix)
+        if "{" not in tail:
+            continue
+        body = None if method in ("GET", "DELETE") else bodies.get(tail)
+        response = outsider.ws(method, tail.format(**ids), json=body)
+        assert response.status_code == 404, (method, tail, response.text)
+        assert "Secret" not in response.text
+        checked += 1
+    assert checked > 18
+
+
+def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
+    ids = fill(owner, admin_db)
+    outsider = sign_up()
+    outsider.create_workspace("Other")
+    foreign = {"department_id": ids["department_id"]}
+    agent = {"display_name": "A", "hashtag": "abc", "job_title": "Analyst"}
+    invitation = {"email": "z@example.com", "role_id": outsider.role_id("employee")}
+    attempts = [
+        ("POST", "/tasks", {"title": "Task", **foreign}),
+        ("POST", "/tasks", {"title": "Task", "assignee_member_id": ids["member_id"]}),
+        ("POST", "/approvals", {"title": "Ask", **foreign}),
+        ("POST", "/agents", {**agent, **foreign}),
+        ("POST", "/departments", {"name": "Ops", "manager_member_id": ids["member_id"]}),
+        ("POST", "/invitations", {**invitation, **foreign}),
+        ("PATCH", f"/members/{outsider.member_id()}", foreign),
+    ]
+    for method, path, body in attempts:
+        response = outsider.ws(method, path, json=body)
+        assert (response.status_code, response.json()["error"]["code"]) == (
+            422,
+            "invalid_reference",
+        ), (path, response.text)
+    assert outsider.upload(**foreign).status_code == 422
+    stolen = outsider.ws("POST", "/invitations", json={**invitation, "role_id": ids["role_id"]})
+    assert stolen.status_code == 404
+    for path in ("/tasks", "/documents", "/agents", "/members"):
+        listed = outsider.ws("GET", path, params={"department_id": ids["department_id"]})
+        assert listed.json()["total"] == 0
+
+
+def test_browsers_cannot_reach_files_or_tables_directly(owner):
+    document = owner.upload(content=b"private").json()["id"]
+    user = {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {owner.token}"}
+    key = f"documents/{owner.workspace}/{document}"
+    for path in (f"authenticated/{key}", f"public/{key}", key):
+        response = httpx.get(f"{SUPABASE_URL}/storage/v1/object/{path}", headers=user)
+        assert response.status_code in (400, 403, 404)
+        assert b"private" != response.content
+    tables = httpx.get(f"{SUPABASE_URL}/rest/v1/tasks", headers={**user, "Accept-Profile": "app"})
+    assert tables.status_code >= 400
 
 
 def test_context_does_not_leak_between_requests(owner, sign_up):

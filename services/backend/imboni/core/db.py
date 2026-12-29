@@ -13,20 +13,18 @@ from psycopg import AsyncConnection
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from imboni.core.config import Settings
-
 Connection = AsyncConnection[DictRow]
 Pool = AsyncConnectionPool[Connection]
 
 
-def create_pool(settings: Settings) -> Pool:
+def create_pool(url: str, size: int) -> Pool:
     return AsyncConnectionPool(
-        settings.database_url,
+        url,
         connection_class=AsyncConnection[DictRow],
         # No server-side prepared statements: they break behind a transaction pooler.
         kwargs={"row_factory": dict_row, "prepare_threshold": None},
         min_size=1,
-        max_size=settings.db_pool_size,
+        max_size=size,
         open=False,
     )
 
@@ -40,7 +38,7 @@ async def assert_restricted_role(pool: Pool) -> None:
             " where rolname = current_user",
         )
     if row is None or row["unsafe"]:
-        raise RuntimeError("DATABASE_URL must use a role that cannot bypass row level security")
+        raise RuntimeError("The database URL must use a role that cannot bypass row level security")
 
 
 @asynccontextmanager
