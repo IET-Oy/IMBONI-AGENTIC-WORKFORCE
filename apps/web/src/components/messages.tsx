@@ -131,7 +131,7 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
           >
             {messages.error && messages.data && <Notice tone="warn">New messages aren&apos;t loading. {messages.error.message}</Notice>}
             {send.error && <Notice tone="error">{send.error.message}</Notice>}
-            <TextArea label={`Message # ${channel.name}`} name="body" rows={2} maxLength={8000} hint="Mention an AI employee with its #hashtag. It can't answer yet." required />
+            <TextArea label={`Message # ${channel.name}`} name="body" rows={2} maxLength={8000} hint="Mention an AI employee with its #hashtag. It doesn't answer here: give it a task instead." required />
             <Button type="submit" busy={send.isPending}><Send aria-hidden className="size-4" /> Send</Button>
           </form>
         ) : (

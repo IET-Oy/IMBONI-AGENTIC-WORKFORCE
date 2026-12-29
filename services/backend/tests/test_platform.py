@@ -190,13 +190,13 @@ def test_closing_registrations(staff, sign_up):
     person = sign_up()
     body = {"name": "New", "country": "KE", "currency": "KES", "timezone": "UTC"}
     try:
-        staff.call("PUT", "/v1/settings", json={"registrations_open": False})
+        staff.call("PUT", "/v1/settings", json={"registrations_open": False, "ai_paused": False})
         assert code(person.call("POST", "/v1/workspaces", json=body)) == (
             403,
             "registrations_closed",
         )
     finally:
-        staff.call("PUT", "/v1/settings", json={"registrations_open": True})
+        staff.call("PUT", "/v1/settings", json={"registrations_open": True, "ai_paused": False})
     assert person.call("POST", "/v1/workspaces", json=body).status_code == 201
 
 

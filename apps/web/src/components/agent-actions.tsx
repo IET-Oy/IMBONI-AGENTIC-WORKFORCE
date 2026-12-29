@@ -32,15 +32,18 @@ export type Section = keyof typeof SECTIONS;
 /** Edits one part of a profile. The version stops two people from overwriting each other. */
 export function SectionDialog({ agent, section, onClose }: { agent: Agent; section: Section; onClose: () => void }) {
   const { workspace } = useWorkspace();
+  const client = useQueryClient();
   const [draft, setDraft] = useState<AgentProfile>(() => toProfile(agent));
+  // The version the draft came from. A newer one arriving meanwhile must not be overwritten.
+  const [version] = useState(agent.version);
   const [title, Fields] = SECTIONS[section];
   const save = useSave({
     save: () => unwrap(api.PUT("/v1/workspaces/{workspace_id}/agents/{agent_id}", {
-      ...pathOf(workspace.id, agent.id), body: { ...cleanProfile(draft), version: agent.version },
+      ...pathOf(workspace.id, agent.id), body: { ...cleanProfile(draft), version },
     })),
     message: (saved) => `${saved.display_name} was saved`,
     refresh: workspaceKey(workspace.id),
-    onDone: onClose,
+    onDone: (saved) => { client.setQueryData(agentQuery(workspace.id, saved.id).queryKey, saved); onClose(); },
   });
   return (
     <FormDialog title={`${title} of ${agent.display_name}`} submit="Save changes" saving={save} onSubmit={() => save.mutate()} onClose={onClose}>
@@ -83,7 +86,7 @@ function StatusDialog({ agent, status, onClose }: { agent: Agent; status: "activ
       {blocked ? (
         <Notice tone="warn">Before activating, add {agent.missing.join(", ")}.</Notice>
       ) : status === "active" ? (
-        <p className="text-sm">You can then give it tasks. It won&apos;t carry them out until the AI engine is built.</p>
+        <p className="text-sm">You can then give it tasks and ask it to start.</p>
       ) : status === "inactive" ? (
         <p className="text-sm">Nobody can give it new tasks. Its profile, history and finished work stay.</p>
       ) : (

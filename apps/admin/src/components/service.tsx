@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@ui/button";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
-import { Checkbox, TextField } from "@ui/field";
+import { Checkbox, SelectField, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { formatBytes } from "@ui/format";
 import { Pagination } from "@ui/pagination";
@@ -31,6 +31,7 @@ export function Plans() {
                   <div className="min-w-0 flex-1 basis-60">
                     <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">{plan.name} {!plan.is_active && <Badge>Retired</Badge>}</h2>
                     <p>{plan.max_users} people · {plan.max_agents} AI employees · {formatBytes(plan.max_storage_mb * 1024 * 1024)} · {plan.trial_days ? `${plan.trial_days}-day trial` : "no trial"}</p>
+                    <p>{plan.max_ai_runs_per_day} pieces of AI work a day · ${plan.monthly_ai_credit_usd} AI credit a month · models up to {plan.max_model_tier}</p>
                     <p className="text-muted">Used by {plan.company_count} {plan.company_count === 1 ? "company" : "companies"} · code {plan.code}</p>
                   </div>
                   <Button variant="quiet" aria-label={`Edit ${plan.name}`} onClick={() => setEditing(plan)}>Edit</Button>
@@ -50,7 +51,9 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
     save: (values: FormValues) => {
       const body = {
         name: values.text("name"), max_users: values.number("max_users"), max_agents: values.number("max_agents"),
-        max_storage_mb: values.number("max_storage_mb"), trial_days: values.number("trial_days"), is_active: plan ? !values.checked("retired") : true,
+        max_storage_mb: values.number("max_storage_mb"), trial_days: values.number("trial_days"),
+        max_ai_runs_per_day: values.number("max_ai_runs_per_day"), monthly_ai_credit_usd: values.number("monthly_ai_credit_usd"),
+        max_model_tier: values.text("max_model_tier") as Plan["max_model_tier"], is_active: plan ? !values.checked("retired") : true,
       };
       return unwrap(plan
         ? api.PUT("/v1/plans/{code}", { params: { path: { code: plan.code } }, body })
@@ -70,44 +73,67 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
         <TextField label="AI employees" name="max_agents" type="number" min={0} defaultValue={plan?.max_agents} required />
         <TextField label="Storage (MB)" name="max_storage_mb" type="number" min={0} defaultValue={plan?.max_storage_mb} required />
         <TextField label="Trial days" name="trial_days" type="number" min={0} defaultValue={plan?.trial_days ?? 0} required />
+        <TextField label="AI work a day" name="max_ai_runs_per_day" type="number" min={0} defaultValue={plan?.max_ai_runs_per_day ?? 50} required />
+        <TextField label="Monthly AI credit (USD)" name="monthly_ai_credit_usd" type="number" min={0} defaultValue={plan?.monthly_ai_credit_usd ?? 20} required />
       </div>
+      <SelectField label="Strongest models allowed" name="max_model_tier" options={["economy", "standard", "advanced"].map((value) => ({ value, label: words(value) }))} defaultValue={plan?.max_model_tier ?? "advanced"} />
       {plan && <Checkbox label="Retired" name="retired" defaultChecked={!plan.is_active} hint="Companies on it keep it, but it can't be given to others." />}
     </FormDialog>
   );
 }
 
+type Settings = { registrations_open: boolean; ai_paused: boolean };
+
+/** Each switch says what it does, and asks before it changes something for every company. */
+const SWITCHES = [
+  {
+    title: "New companies", on: (s: Settings) => s.registrations_open, flip: (s: Settings) => ({ ...s, registrations_open: !s.registrations_open }),
+    states: ["Open", "Closed"], verbs: ["Close registration", "Open registration"],
+    texts: ["Anyone with an account can register a company.", "Nobody can register a new company. Existing companies aren't affected, and people can still join by invitation."],
+    done: (s: Settings) => `New companies ${s.registrations_open ? "can register" : "can't register"}`,
+  },
+  {
+    title: "AI for all companies", on: (s: Settings) => !s.ai_paused, flip: (s: Settings) => ({ ...s, ai_paused: !s.ai_paused }),
+    states: ["On", "Paused"], verbs: ["Pause all AI", "Resume AI"],
+    texts: ["AI employees can work wherever a company allows it.", "No AI request starts in any company. Unfinished work waits and goes on afterwards."],
+    done: (s: Settings) => (s.ai_paused ? "AI is paused for every company" : "AI is on again"),
+  },
+] as const;
+
 export function ServiceSettings() {
   const settings = useQuery(settingsQuery());
-  const [confirming, setConfirming] = useState(false);
-  const save = useSave({
-    save: (registrations_open: boolean) => unwrap(api.PUT("/v1/settings", { body: { registrations_open } })),
-    message: (saved) => `New companies ${saved.registrations_open ? "can register" : "can't register"}`,
-    refresh: PLATFORM,
-    onDone: () => setConfirming(false),
-  });
   return (
     <>
       <PageHeader title="Settings" />
-      <Card className="max-w-2xl">
-        <QueryState query={settings}>
-          {({ registrations_open }) => (
-            <div className="space-y-3 p-5 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-base font-semibold">New companies</h2>
-                <Badge tone={registrations_open ? "good" : "warn"}>{registrations_open ? "Open" : "Closed"}</Badge>
-              </div>
-              <p className="text-muted">{registrations_open ? "Anyone with an account can register a company." : "Nobody can register a new company. Existing companies aren't affected, and people can still join by invitation."}</p>
-              <Button variant={registrations_open ? "danger" : "primary"} onClick={() => setConfirming(true)}>{registrations_open ? "Close registration…" : "Open registration…"}</Button>
-              {confirming && (
-                <FormDialog title={registrations_open ? "Close registration?" : "Open registration?"} submit={registrations_open ? "Close registration" : "Open registration"} tone={registrations_open ? "danger" : undefined} saving={save} onSubmit={() => save.mutate(!registrations_open)} onClose={() => setConfirming(false)}>
-                  <p>This applies to everyone immediately.</p>
-                </FormDialog>
-              )}
-            </div>
-          )}
-        </QueryState>
-      </Card>
+      <QueryState query={settings}>
+        {(data) => <div className="grid max-w-2xl gap-4">{SWITCHES.map((item) => <Switch key={item.title} item={item} settings={data} />)}</div>}
+      </QueryState>
     </>
+  );
+}
+
+function Switch({ item, settings }: { item: (typeof SWITCHES)[number]; settings: Settings }) {
+  const [confirming, setConfirming] = useState(false);
+  const save = useSave({
+    save: () => unwrap(api.PUT("/v1/settings", { body: item.flip(settings) })),
+    message: (saved) => item.done(saved), refresh: PLATFORM, onDone: () => setConfirming(false),
+  });
+  const on = item.on(settings);
+  const verb = item.verbs[on ? 0 : 1];
+  return (
+    <Card className="space-y-3 p-5 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">{item.title}</h2>
+        <Badge tone={on ? "good" : "warn"}>{item.states[on ? 0 : 1]}</Badge>
+      </div>
+      <p className="text-muted">{item.texts[on ? 0 : 1]}</p>
+      <Button variant={on ? "danger" : "primary"} onClick={() => setConfirming(true)}>{verb}…</Button>
+      {confirming && (
+        <FormDialog title={`${verb}?`} submit={verb} tone={on ? "danger" : undefined} saving={save} onSubmit={() => save.mutate()} onClose={() => setConfirming(false)}>
+          <p>This applies to everyone immediately.</p>
+        </FormDialog>
+      )}
+    </Card>
   );
 }
 

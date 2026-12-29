@@ -613,10 +613,7 @@ export interface components {
         ServiceSettings: {
             /** Registrations Open */
             registrations_open: boolean;
-            /**
-             * Ai Paused
-             * @default false
-             */
+            /** Ai Paused */
             ai_paused: boolean;
         };
         /** Session */

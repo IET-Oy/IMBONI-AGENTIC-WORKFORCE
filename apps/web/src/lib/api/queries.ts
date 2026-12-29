@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap, type AgentProfile } from "./client";
+import { api, unwrap, type AgentProfile, type Run, type RunDetail } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -119,6 +119,49 @@ export const catalogueQuery = (id: string) =>
 export const previewQuery = (id: string, profile: AgentProfile) =>
   list(id, "preview", profile, () =>
     unwrap(api.POST("/v1/workspaces/{workspace_id}/agent-studio/preview", { params: { path: at(id) }, body: profile })));
+
+export const isLive = (status: Run["status"]) => !["succeeded", "failed", "cancelled"].includes(status);
+
+/** AI work changes by itself, so it is read again while any of it is unfinished. */
+export const runsQuery = (id: string, query: QueryOf<"listRuns">) => ({
+  ...list(id, "runs", query, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/executions", { params: { path: at(id), query } }))),
+  refetchInterval: 5_000,
+});
+
+export const runQuery = (id: string, runId: string) => ({
+  ...one(id, "run", runId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/executions/{execution_id}", { params: { path: { ...at(id), execution_id: runId } } }))),
+  refetchInterval: (query: { state: { data?: RunDetail } }) => (query.state.data && !isLive(query.state.data.status) ? false : 2_000),
+});
+
+export const notificationsQuery = (id: string) => ({
+  ...one(id, "notifications", "", () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/notifications", { params: { path: at(id) } }))),
+  refetchInterval: 20_000,
+});
+
+export const memoriesQuery = (id: string, agentId: string) =>
+  one(id, "memories", agentId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agents/{agent_id}/memories", { params: { path: { ...at(id), agent_id: agentId } } })));
+
+export const aiProvidersQuery = (id: string) =>
+  list(id, "ai-providers", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/providers", { params: { path: at(id) } })));
+
+export const aiPolicyQuery = (id: string) =>
+  list(id, "ai-policy", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/policy", { params: { path: at(id) } })));
+
+export const aiBudgetsQuery = (id: string) =>
+  list(id, "ai-budgets", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/budgets", { params: { path: at(id) } })));
+
+export const aiUsageQuery = (id: string, query: QueryOf<"getAiUsage">) =>
+  list(id, "ai-usage", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/usage", { params: { path: at(id), query } })));
+
+export const aiRequestsQuery = (id: string, query: QueryOf<"listAiRequests">) =>
+  list(id, "ai-requests", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/requests", { params: { path: at(id), query } })));
+
+export const toolsQuery = (id: string) =>
+  list(id, "tools", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/ai/tools", { params: { path: at(id) } })));
 
 /** A picture never changes under the same id, so it is fetched once and kept outside the workspace key. */
 export const portraitQuery = (id: string, portraitId: string) =>

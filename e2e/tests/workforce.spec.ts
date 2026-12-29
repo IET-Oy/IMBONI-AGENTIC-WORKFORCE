@@ -39,7 +39,10 @@ test("an AI employee is created step by step, renamed and replaced without losin
   await next(page);
 
   await step(page, "Role");
-  await expect(page.getByText("AI writing help is awaiting credentials")).toBeVisible();
+  await page.getByLabel("What should this AI employee do for you?").fill("Look after our budget");
+  await page.getByRole("button", { name: "Suggest texts" }).click();
+  await expect(page.getByText("a test stand-in wrote these")).toBeVisible();
+  await page.getByRole("button", { name: "Discard" }).click();
   await page.getByLabel("Skills").fill("Budgets\nForecasts\n");
   await healthy(page);
   await next(page);
@@ -59,7 +62,7 @@ test("an AI employee is created step by step, renamed and replaced without losin
   await next(page);
   await step(page, "Preview and test");
   await expect(page.getByText(/Nia, .* in Finance & Accounting at Savanna Works/)).toBeVisible();
-  await expect(page.getByText("so you can't try it yet")).toBeVisible();
+  await expect(page.getByLabel("Ask Nia")).toBeVisible();
   await healthy(page);
   await next(page);
   await step(page, "Save");
@@ -80,7 +83,7 @@ test("an AI employee is created step by step, renamed and replaced without losin
   await dialog.getByLabel("Title").fill("Check the budget");
   await dialog.getByLabel("Assign to").selectOption({ label: "AI: Nia (AI Finance Officer)" });
   await dialog.getByRole("button", { name: "Create task" }).click();
-  await expect(page.getByRole("button", { name: "Check the budget" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check the budget", exact: true })).toBeVisible();
   await open(page, "Messages");
   await page.getByLabel("Message # general").fill("Please ask #nia_money");
   await page.getByRole("button", { name: "Send" }).click();

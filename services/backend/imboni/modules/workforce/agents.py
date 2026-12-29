@@ -1,6 +1,6 @@
 """AI employee records. An agent is always referred to by id: names and hashtags change.
 
-Nothing here runs an agent. 'active' means that it can be given tasks.
+Nothing here runs an agent: see the execution module. 'active' means that it can be given work.
 """
 
 from collections.abc import Callable

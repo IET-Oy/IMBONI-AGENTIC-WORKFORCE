@@ -6,6 +6,7 @@ import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Badge, Notice } from "@ui/feedback";
 import { Checkbox, SelectField, TextArea, TextField } from "@ui/field";
+import { TIERS } from "@/lib/ai";
 import { suggestHashtag } from "@/lib/agent-profile";
 import { api, unwrap, type Agent, type AgentProfile, type Kpi } from "@/lib/api/client";
 import { catalogueQuery, documentsQuery } from "@/lib/api/queries";
@@ -142,7 +143,7 @@ function WritingHelp({ value, onChange }: Pick<FieldsProps, "value" | "onChange"
     })),
   });
   if (!status) return null;
-  if (status !== "implemented") {
+  if (status !== "implemented" && status !== "simulated") {
     return <Notice>AI writing help is {AVAILABILITY[status].toLowerCase()}. You can write everything yourself, or start from a template.</Notice>;
   }
   return (
@@ -151,7 +152,7 @@ function WritingHelp({ value, onChange }: Pick<FieldsProps, "value" | "onChange"
       {help.error && <Notice tone="error">{help.error.message}</Notice>}
       {help.data ? (
         <>
-          <p className="text-sm">Suggestions from AI. Check them before you use them.</p>
+          <p className="text-sm">{status === "simulated" ? "Simulated: a test stand-in wrote these, not a real AI service." : "Suggestions from AI. Check them before you use them."}</p>
           <dl className="max-h-72 space-y-3 overflow-y-auto text-sm" tabIndex={0}>
             {Object.entries(help.data).map(([key, text]) => (
               <div key={key}><dt className="font-semibold">{words(key)}</dt><dd className="wrap-break-word whitespace-pre-line">{Array.isArray(text) ? text.join("\n") : text}</dd></div>
@@ -193,28 +194,19 @@ export function ModelFields({ value, onChange }: FieldsProps) {
   return (
     <>
       <SelectField
-        label="Model provider" placeholder="Not chosen" value={value.model_provider ?? ""}
-        options={(catalogue?.providers ?? []).map((p) => ({ value: p.code, label: `${p.name} (${AVAILABILITY[p.status].toLowerCase()})` }))}
+        label="Model provider" placeholder="Automatic: Imboni picks for each task" value={value.model_provider ?? ""}
+        hint="Automatic uses a cheaper model for simple work and a stronger one for difficult work."
+        options={(catalogue?.providers ?? []).map((p) => ({ value: p.code, label: `${p.name} (${p.enabled ? AVAILABILITY[p.status].toLowerCase() : "not allowed"})` }))}
         onChange={(e) => {
           const next = catalogue?.providers.find((p) => p.code === e.target.value);
-          onChange({
-            model_provider: next?.code ?? null, model: next?.models[0]?.code ?? "", temperature: null,
-            effort: next?.models[0]?.supports_effort ? "medium" : null,
-          });
+          onChange({ model_provider: next?.code ?? null, model: next?.models[0]?.code ?? "", temperature: null });
         }}
       />
-      {provider?.status === "unavailable" && <Notice>You can save this choice, but this product can&apos;t use {provider.name} yet.</Notice>}
-      {provider && (provider.models.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField label="Model" value={value.model} options={provider.models.map((m) => ({ value: m.code, label: m.name }))} onChange={(e) => onChange({ model: e.target.value })} />
-          <SelectField label="Effort" hint="Higher is more careful, slower and costs more." value={value.effort ?? "medium"} options={choices(EFFORTS)} onChange={(e) => onChange({ effort: e.target.value as AgentProfile["effort"] })} />
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Model" hint="The provider's own name for the model." value={value.model} onChange={(e) => onChange({ model: e.target.value })} pattern="[\w.:\/\-]{1,100}" maxLength={100} required />
-          <TextField label="Temperature" hint="0 to 2. Leave empty for the default." type="number" min={0} max={2} step={0.1} value={value.temperature ?? ""} onChange={(e) => onChange({ temperature: e.target.value === "" ? null : Number(e.target.value) })} />
-        </div>
-      ))}
+      {provider && !provider.enabled && <Notice>You can save this choice, but your company doesn&apos;t allow {provider.name} yet. An administrator can under AI settings.</Notice>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {provider && <SelectField label="Model" value={value.model} options={provider.models.map((m) => ({ value: m.code, label: `${m.name} (${TIERS[m.tier].toLowerCase()})` }))} onChange={(e) => onChange({ model: e.target.value })} />}
+        <SelectField label="Effort" hint="Higher is more careful, slower and costs more." value={value.effort ?? "medium"} options={choices(EFFORTS)} onChange={(e) => onChange({ effort: e.target.value as AgentProfile["effort"] })} />
+      </div>
     </>
   );
 }
@@ -222,11 +214,11 @@ export function ModelFields({ value, onChange }: FieldsProps) {
 export function ToolFields({ value, onChange }: FieldsProps) {
   const tools = useCatalogue()?.tools ?? [];
   return (
-    <Group legend="Tools" hint="What it may use later. No tool works yet: the part that runs them safely isn't built.">
+    <Group legend="Tools" hint="What it may use. You can choose unavailable ones for later.">
       <div className="grid gap-x-6 sm:grid-cols-2">
         {tools.map((tool) => (
           <Checkbox
-            key={tool.code} label={tool.name} hint={`${tool.description}.${tool.leaves_company ? " Reaches outside Imboni." : ""}`} checked={value.tools.includes(tool.code)}
+            key={tool.code} label={tool.status === "implemented" ? tool.name : `${tool.name} (unavailable)`} hint={`${tool.description}.${tool.leaves_company ? " Reaches outside Imboni." : ""}`} checked={value.tools.includes(tool.code)}
             onChange={(e) => onChange({ tools: e.target.checked ? [...value.tools, tool.code] : value.tools.filter((t) => t !== tool.code) })}
           />
         ))}

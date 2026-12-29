@@ -1,9 +1,11 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Play, Plus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+import { StartWork } from "@/components/runs";
 import { useWorkspace } from "@/components/workspace-context";
-import { Button } from "@ui/button";
+import { Button, buttonClass } from "@ui/button";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
 import { SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
@@ -41,9 +43,6 @@ export function Tasks() {
         title="Tasks" description="Work for people and AI employees."
         action={can("tasks.create") && open && <Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> New task</Button>}
       />
-      <div className="mb-6">
-        <Notice>You can give tasks to active AI employees to plan ahead. They can&apos;t carry them out yet, and automated workflows aren&apos;t available either.</Notice>
-      </div>
       <Segmented label="View" value={view} options={VIEWS} onChange={(next) => url.set({ view: next === "active" ? "" : next })} />
       <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
         <SearchField label="Search tasks" value={url.get("q")} onSearch={(q) => url.set({ q })} />
@@ -69,7 +68,8 @@ export function Tasks() {
 }
 
 function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
-  const { workspace, open } = useWorkspace();
+  const { workspace, can, open } = useWorkspace();
+  const [starting, setStarting] = useState(false);
   const change = useSave({
     save: (status: Task["status"]) =>
       unwrap(api.PUT("/v1/workspaces/{workspace_id}/tasks/{task_id}/status", {
@@ -90,6 +90,14 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
           <button type="button" onClick={onOpen} className="min-h-8 text-left font-medium wrap-break-word underline-offset-4 hover:underline">{task.title}</button>
           <p className="text-muted wrap-break-word">{details}</p>
         </div>
+        {task.assignee_agent_id && (
+          <div className="flex gap-1">
+            {can("executions.start") && open && ["open", "in_progress", "blocked"].includes(task.status) && (
+              <Button variant="secondary" aria-label={`Start work on ${task.title}`} onClick={() => setStarting(true)}><Play aria-hidden className="size-4" /> Start work</Button>
+            )}
+            <Link href={`/w/${workspace.id}/work?task=${task.id}`} aria-label={`AI work on ${task.title}`} className={buttonClass("quiet")}>AI work</Link>
+          </div>
+        )}
         {task.is_overdue && <Badge tone="bad">Overdue</Badge>}
         {(task.priority === "high" || task.priority === "urgent") && <Badge tone="warn">{words(task.priority)}</Badge>}
         {task.can_set_status && open ? (
@@ -104,6 +112,7 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
           <Badge tone={TONE[task.status]}>{words(task.status)}</Badge>
         )}
       </div>
+      {starting && <StartWork task={task} onClose={() => setStarting(false)} />}
       {change.error && <div className="mt-2"><Notice tone="error">{change.error.message}</Notice></div>}
     </li>
   );
@@ -121,6 +130,9 @@ function TaskDialog({ task, onClose }: { task?: Task; onClose: () => void }) {
     ...agents.map((o) => ({ value: `agent:${o.value}`, label: `AI: ${o.label}` })),
   ];
   const assigned = task?.assignee_agent_id ? `agent:${task.assignee_agent_id}` : task?.assignee_member_id ? `member:${task.assignee_member_id}` : "";
+  // Kept here, so a choice survives when the lists finish loading.
+  const [assignee, setAssignee] = useState(assigned);
+  const [department, setDepartment] = useState(task?.department_id ?? "");
   const editable = open && (task ? task.can_edit : true);
   const save = useSave({
     save: (values: FormValues) => {
@@ -149,14 +161,14 @@ function TaskDialog({ task, onClose }: { task?: Task; onClose: () => void }) {
         <SelectField label="Priority" name="priority" options={options(PRIORITIES)} defaultValue={task?.priority ?? "normal"} />
         <TextField label="Due date" name="due_on" type="date" defaultValue={task?.due_on ?? ""} />
       </div>
-      <SelectField key={`d${departments.length}`} label="Department" name="department_id" placeholder="Whole company" options={departments} defaultValue={task?.department_id ?? ""} />
+      <SelectField label="Department" name="department_id" placeholder="Whole company" options={departments} value={department} onChange={(e) => setDepartment(e.target.value)} />
       {(can("members.read") || assignees.length > 0) && (
         <SelectField
-          key={`a${assignees.length}`} label="Assign to" name="assignee" placeholder="Nobody yet" options={assignees} defaultValue={assigned}
+          label="Assign to" name="assignee" placeholder="Nobody yet" options={assignees} value={assignee} onChange={(e) => setAssignee(e.target.value)}
           hint={people.truncated ? "Shows the first 100 people" : undefined}
         />
       )}
-      {task && <p className="text-muted text-sm">Created by {task.created_by_name}</p>}
+      {task && <p className="text-muted text-sm">Created by {task.created_by_agent_name ? `${task.created_by_agent_name} (AI) for ${task.created_by_name}` : task.created_by_name}</p>}
     </FormDialog>
   );
 }

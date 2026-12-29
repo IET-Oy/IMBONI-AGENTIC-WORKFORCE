@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ActionDialog, SectionDialog, type AgentAction, type Section } from "@/components/agent-actions";
 import { AVAILABILITY, StatusBadge, useCatalogue } from "@/components/agent-fields";
+import { Memory } from "@/components/agent-memory";
 import { AgentStudio } from "@/components/agent-studio";
 import { MessageBody } from "@/components/messages";
 import { PictureDialog, Portrait } from "@/components/portrait";
+import { RunRow } from "@/components/runs";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button, buttonClass } from "@ui/button";
 import { Badge, Card, EmptyState, Notice } from "@ui/feedback";
@@ -20,10 +22,10 @@ import { useSave } from "@ui/use-save";
 import { useUrlState } from "@ui/use-url-state";
 import { toProfile } from "@/lib/agent-profile";
 import { api, unwrap, type Agent, type AgentVersion } from "@/lib/api/client";
-import { agentMessagesQuery, agentQuery, agentVersionsQuery, agentWorkQuery, tasksQuery, workspaceKey } from "@/lib/api/queries";
+import { agentMessagesQuery, agentQuery, agentVersionsQuery, agentWorkQuery, runsQuery, tasksQuery, workspaceKey } from "@/lib/api/queries";
 import { describeValue, fieldName, words } from "@/lib/labels";
 
-const VIEWS = [["profile", "Profile"], ["work", "Work"], ["test", "Try it"], ["history", "History"]] as const;
+const VIEWS = [["profile", "Profile"], ["work", "Work"], ["memory", "Memory"], ["test", "Try it"], ["history", "History"]] as const;
 
 export function AgentPage({ agentId }: { agentId: string }) {
   const { workspace } = useWorkspace();
@@ -74,6 +76,7 @@ function AgentView({ agent }: { agent: Agent }) {
       <Segmented label="View" value={view} options={views} onChange={(next) => url.set({ view: next === "profile" ? "" : next })} />
       {view === "profile" && <Profile agent={agent} manage={manage} />}
       {view === "work" && <Work agent={agent} />}
+      {view === "memory" && <Memory agent={agent} manage={manage} />}
       {view === "test" && <AgentStudio profile={toProfile(agent)} />}
       {view === "history" && <History agent={agent} manage={manage} />}
       {action === "picture" && <PictureDialog agent={agent} onClose={() => setAction(undefined)} />}
@@ -119,6 +122,7 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
   const provider = catalogue?.providers.find((p) => p.code === agent.model_provider);
   const levelName = (code: string) => catalogue?.autonomy.find((a) => a.code === code)?.name ?? words(code);
   const toolName = (code: string) => catalogue?.tools.find((t) => t.code === code)?.name ?? code;
+  const toolStatus = (code: string) => catalogue?.tools.find((t) => t.code === code)?.status ?? "unavailable";
   const links = (items: { id: string; name: string }[]) => items.length > 0 && (
     <span className="flex flex-wrap gap-x-3 gap-y-1">
       {items.map(({ id, name }) => <Link key={id} href={`/w/${workspace.id}/agents/${id}`} className="text-brand underline underline-offset-4">{name}</Link>)}
@@ -184,16 +188,15 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
               <>
                 <ul className="space-y-1.5 text-sm">
                   {agent.tools.map((tool) => (
-                    <li key={tool} className="flex justify-between gap-3">{toolName(tool)} <Badge tone={agent.limits.blocked_tools.includes(tool) ? "warn" : "neutral"}>{agent.limits.blocked_tools.includes(tool) ? "Blocked by department" : "Unavailable"}</Badge></li>
+                    <li key={tool} className="flex justify-between gap-3">{toolName(tool)} <Badge tone={agent.limits.blocked_tools.includes(tool) ? "warn" : toolStatus(tool) === "implemented" ? "good" : "neutral"}>{agent.limits.blocked_tools.includes(tool) ? "Blocked by department" : AVAILABILITY[toolStatus(tool)]}</Badge></li>
                   ))}
                 </ul>
-                <p className="text-muted mt-3 text-sm">Saved for later. No tool works until the part that runs them safely is built.</p>
               </>
             )}
           </EditableCard>
           <EditableCard title="Model" onEdit={edit("model")}>
             <Facts>
-              <Fact label="Model">{provider && `${provider.models.find((m) => m.code === agent.model)?.name ?? agent.model} by ${provider.name}`}</Fact>
+              <Fact label="Model">{!agent.model_provider ? "Automatic, chosen for each task" : provider && `${provider.models.find((m) => m.code === agent.model)?.name ?? agent.model} by ${provider.name}`}</Fact>
               {provider && <Fact label="Connection">{AVAILABILITY[provider.status]}</Fact>}
               {agent.effort && <Fact label="Effort">{words(agent.effort)}</Fact>}
               {agent.temperature != null && <Fact label="Temperature">{agent.temperature}</Fact>}
@@ -218,7 +221,7 @@ function Work({ agent }: { agent: Agent }) {
   const { can } = useWorkspace();
   return (
     <div className="space-y-6">
-      {can("tasks.read") ? <><Figures agent={agent} /><AgentTasks agent={agent} /></> : <Card><EmptyState title="Your role can't see tasks" /></Card>}
+      {can("tasks.read") ? <><Figures agent={agent} /><AgentRuns agent={agent} /><AgentTasks agent={agent} /></> : <Card><EmptyState title="Your role can't see tasks" /></Card>}
       {can("messages.read") && <AgentMessages agent={agent} />}
     </div>
   );
@@ -243,6 +246,19 @@ function Figures({ agent }: { agent: Agent }) {
         </section>
       )}
     </QueryState>
+  );
+}
+
+/** The newest AI work this person may see. */
+function AgentRuns({ agent }: { agent: Agent }) {
+  const { workspace } = useWorkspace();
+  const runs = useQuery(runsQuery(workspace.id, { agent_id: agent.id, page_size: 5 }));
+  if (!runs.data?.total) return null;
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3 px-4 pt-2"><h2 className="font-semibold">Newest AI work</h2><Link href={`/w/${workspace.id}/work?agent=${agent.id}`} className={buttonClass("quiet")}>See all {runs.data.total}</Link></div>
+      <ul className="divide-line divide-y">{runs.data.items.map((run) => <RunRow key={run.id} run={run} />)}</ul>
+    </Card>
   );
 }
 

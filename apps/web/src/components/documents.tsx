@@ -4,7 +4,7 @@ import { Download, Upload } from "lucide-react";
 import { useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
-import { Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
+import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
 import { SelectField, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { formatBytes } from "@ui/format";
@@ -19,6 +19,7 @@ import { documentsQuery, workspaceKey } from "@/lib/api/queries";
 import { useDepartmentOptions } from "@/lib/options";
 
 const PAGE_SIZE = 20;
+const READING = { pending: "Not read yet", ready: "Readable by AI", unsupported: "AI can't read this type", failed: "AI couldn't read it" } as const;
 const MAX_BYTES = 20 * 1024 * 1024;
 
 export function Documents() {
@@ -45,7 +46,7 @@ export function Documents() {
   return (
     <>
       <PageHeader
-        title="Documents" description="Files your company shares. AI employees can't read them yet."
+        title="Documents" description="Files your company shares. AI employees read only those they are given."
         action={can("documents.upload") && open && <Button onClick={() => setUploading(true)}><Upload aria-hidden className="size-4" /> Upload a file</Button>}
       />
       <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
@@ -68,7 +69,12 @@ export function Documents() {
                         {formatBytes(document.size_bytes)} · {document.department_name ?? "Whole company"} · {document.uploaded_by_name}, {formatDate(document.created_at, workspace.timezone)}
                       </p>
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-2">
+                      <Badge tone={document.text_status === "failed" ? "warn" : "neutral"}>{READING[document.text_status]}</Badge>
+                      {document.ai_shared && <Badge tone="good">All AI employees</Badge>}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {document.can_share && open && <Sharing document={document} />}
                       <Button variant="quiet" aria-label={`Download ${document.name}`} busy={download.isPending && download.variables.id === document.id} onClick={() => download.mutate(document)}>
                         <Download aria-hidden className="size-4" /> Download
                       </Button>
@@ -84,6 +90,30 @@ export function Documents() {
       </Card>
       {uploading && <UploadDialog onClose={() => setUploading(false)} />}
       {deleting && <DeleteDialog document={deleting} onClose={() => setDeleting(undefined)} />}
+    </>
+  );
+}
+
+function Sharing({ document }: { document: Document }) {
+  const { workspace } = useWorkspace();
+  const [asking, setAsking] = useState(false);
+  const save = useSave({
+    save: () => unwrap(api.PUT("/v1/workspaces/{workspace_id}/documents/{document_id}/sharing", {
+      params: { path: { workspace_id: workspace.id, document_id: document.id } }, body: { ai_shared: !document.ai_shared },
+    })),
+    message: (saved) => `${saved.name} is ${saved.ai_shared ? "open to" : "no longer open to"} all AI employees`,
+    refresh: workspaceKey(workspace.id),
+    onDone: () => setAsking(false),
+  });
+  const verb = document.ai_shared ? "Stop sharing" : "Share with AI";
+  return (
+    <>
+      <Button variant="quiet" aria-label={`${verb}: ${document.name}`} onClick={() => setAsking(true)}>{verb}</Button>
+      {asking && (
+        <FormDialog title={document.ai_shared ? "Stop sharing with all AI employees?" : "Share with all AI employees?"} submit={verb} saving={save} onSubmit={() => save.mutate()} onClose={() => setAsking(false)}>
+          <p className="text-sm wrap-break-word">{document.ai_shared ? `Only AI employees and departments that ${document.name} is linked to can read it afterwards.` : `Every AI employee in your company can read ${document.name}, and use it in answers to anyone who may see documents.`}</p>
+        </FormDialog>
+      )}
     </>
   );
 }

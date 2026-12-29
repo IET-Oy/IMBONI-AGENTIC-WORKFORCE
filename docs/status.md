@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-29, after Prompt 2 (departments and AI employees).
+Updated 2026-12-29, after Prompt 3 (AI intelligence and execution engine).
 
 ## Company app
 
@@ -17,20 +17,37 @@ Updated 2026-12-29, after Prompt 2 (departments and AI employees).
 | Change history of AI employees, with restore | Implemented |
 | Pictures: upload, crop, replace, remove | Implemented |
 | Generating pictures with AI | **Unavailable**: no image provider is connected |
-| AI writing help and test conversations | **Awaiting credentials**: set `IMBONI_ANTHROPIC_API_KEY`. Tested only against a stand-in server, never the real provider |
-| OpenAI and Google models | Can be chosen and saved. **Unavailable** for use |
-| Tools of AI employees | Can be chosen and saved. **Unavailable**: nothing runs them yet |
-| Work done by AI employees | **Unavailable**. Active ones can be given tasks but don't carry them out |
+| AI writing help and test conversations | **Awaiting credentials** (see AI engine) |
 | KPI targets | Recorded. Progress **isn't measured** |
 | Tasks | Implemented, for people and active AI employees |
 | Workflows | **Unavailable** |
-| Messages in channels | Implemented, between people. #hashtags link to AI employees, which can't answer. The page checks for new ones every five seconds |
-| Documents | Implemented: upload, download, delete, up to 20 MB each. Search is by file name; AI employees can't read them |
-| Approvals | Implemented as recorded decisions. A decision doesn't carry out an action |
+| Messages in channels | Implemented, between people. AI employees can post as part of their work, but don't answer in chat. The page checks for new ones every five seconds |
+| Documents | Implemented: upload, download, delete, up to 20 MB each. People search by file name. AI employees search the text of files they are given |
+| Approvals | Implemented. An approved action of an AI employee is carried out once, exactly as shown. A request made by a person is only a recorded decision |
 | Reports | Implemented: one kind, company activity, created on request |
 | Dashboard and audit log | Implemented, from live records |
-| Integrations, including n8n | **Unavailable**. The page lists them as planned |
+| Integrations | Only the three AI providers. All others, including n8n, are **unavailable** and listed as planned |
 | Plan limits for people, AI employees and storage | Implemented and enforced by the server. The numbers are provisional |
+
+## AI engine
+
+**No real AI service has been used yet.** Everything below was tested against a local stand-in that copies the three providers' formats. Without a provider key the app says "awaiting credentials"; with the stand-in it says "simulated".
+
+| Feature | Status |
+|---|---|
+| Anthropic, OpenAI and Google Gemini adapters | Built, **awaiting credentials**. The OpenAI and Gemini adapters follow their published SDKs |
+| Company keys: encrypted, checked, replaced, removed | Implemented. A key never returns to the browser |
+| Choosing a model by profile, difficulty, needs, cost, plan and health, with fallback | Implemented |
+| Running tasks: plan, steps, checks, result, cost | Implemented |
+| Recovery after a crash, retries, time limits, stopping, asking a person | Implemented |
+| Delegating to another AI employee | Implemented, two levels deep |
+| Tools inside Imboni: search documents, read and create tasks, post messages, draft reports and emails, ask a person, delegate, take notes | Implemented |
+| Tools that reach outside: email sending, calendars, web, CRM, accounts, workflows | **Unavailable** |
+| Memory: task, AI employee, department and company, plus the run's own conversation | Implemented. A note for future work waits for a person |
+| Reading documents | Text, CSV, PDF and Word where the file holds text. Search is by words, **not by meaning** |
+| Budgets for a run, AI employee, department, company and plan | Implemented and checked before each request |
+| Costs | **Estimates** from published list prices, not invoices |
+| Traces, request log, provider health, notifications | Implemented |
 
 ## Platform administration
 
@@ -40,7 +57,7 @@ Updated 2026-12-29, after Prompt 2 (departments and AI employees).
 | Accounts: search, suspend, reactivate | Implemented |
 | Plans and limits | Implemented. **No prices** |
 | Platform health: background jobs and stored documents | Implemented. No server or error monitoring |
-| Opening and closing company registration | Implemented |
+| Opening and closing company registration, pausing AI for every company | Implemented |
 | Administrators and platform audit log | Implemented |
 | Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 

@@ -57,6 +57,8 @@ export async function open(page: Page, name: string, heading = name) {
 /** No sideways scrolling and no accessibility violations. */
 export async function healthy(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // After a click the next page's title can arrive a moment later than its text.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
 }

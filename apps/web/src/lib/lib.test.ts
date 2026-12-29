@@ -1,6 +1,8 @@
 import { describe as group, expect, test } from "vitest";
 import { inOrder } from "@/components/departments";
 import { cleanProfile, cropOf, EMPTY_PROFILE, splitMentions, suggestHashtag } from "./agent-profile";
+import { scale } from "@/components/trend-chart";
+import { money, toMicros } from "./ai";
 import { ApiError, unwrap, type AuditEntry, type Department } from "./api/client";
 import { changes, describe, describeValue } from "./labels";
 import { formatBytes, formatDay } from "@ui/format";
@@ -101,5 +103,18 @@ group("department order", () => {
     const make = (id: string, parent_id: string | null) => ({ id, parent_id }) as Department;
     const order = inOrder([make("b", null), make("a1", "a"), make("a", null), make("x", "hidden")]);
     expect(order.map(({ department, depth }) => `${department.id}${depth}`)).toEqual(["b0", "a0", "a11", "x0"]);
+  });
+});
+
+group("AI costs and charts", () => {
+  test.each([[0, "$0.00"], [12, "under $0.0001"], [8400, "$0.0084"], [1_250_000, "$1.25"], [20_000_000, "$20.00"]])(
+    "%i millionths read as %s", (micros, text) => expect(money(micros)).toBe(text),
+  );
+  test("an amount typed in dollars is stored exactly", () => expect(toMicros(0.07)).toBe(70_000));
+  test.each([[0, 1], [3, 3], [7, 8], [130, 150], [84_000, 100_000]])("a highest value of %i gets a scale to %i", (highest, top) => {
+    const { top: found, ticks } = scale(highest);
+    expect(found).toBe(top);
+    expect(ticks.length).toBeLessThanOrEqual(5);
+    expect(ticks.at(-1)).toBe(0);
   });
 });

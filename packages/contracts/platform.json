@@ -1982,13 +1982,13 @@
           },
           "ai_paused": {
             "type": "boolean",
-            "title": "Ai Paused",
-            "default": false
+            "title": "Ai Paused"
           }
         },
         "type": "object",
         "required": [
-          "registrations_open"
+          "registrations_open",
+          "ai_paused"
         ],
         "title": "ServiceSettings"
       },

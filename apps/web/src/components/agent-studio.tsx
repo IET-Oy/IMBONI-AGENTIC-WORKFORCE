@@ -31,7 +31,9 @@ export function AgentStudio({ profile }: { profile: AgentProfile }) {
 function TestConversation({ profile }: { profile: AgentProfile }) {
   const { workspace } = useWorkspace();
   const catalogue = useCatalogue();
-  const provider = catalogue?.providers.find((p) => p.code === profile.model_provider);
+  const usable = (p: { status: string; enabled: boolean }) => p.enabled && ["implemented", "simulated"].includes(p.status);
+  // Without a chosen model, Imboni picks one from any allowed provider.
+  const provider = catalogue?.providers.find((p) => (profile.model_provider ? p.code === profile.model_provider : usable(p)));
   const [message, setMessage] = useState("");
   const test = useMutation({
     mutationFn: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/agent-studio/test", { params: { path: { workspace_id: workspace.id } }, body: { profile, message } })),
@@ -43,11 +45,11 @@ function TestConversation({ profile }: { profile: AgentProfile }) {
         <p className="text-muted text-sm">Ask one question. It can&apos;t use tools or take any action, and the conversation isn&apos;t saved.</p>
       </div>
       {!catalogue ? null : !provider ? (
-        <Notice>Choose a model first.</Notice>
-      ) : provider.status !== "implemented" ? (
+        <Notice>No AI service is connected, so you can&apos;t try it yet. An administrator can add a key under AI settings.</Notice>
+      ) : !usable(provider) ? (
         <Notice>
-          {provider.name} is {AVAILABILITY[provider.status].toLowerCase()}, so you can&apos;t try it yet.{" "}
-          {provider.status === "awaiting_credentials" && "The platform needs an API key for it."}
+          {provider.name} is {provider.enabled ? AVAILABILITY[provider.status].toLowerCase() : "not allowed by your company"}, so you can&apos;t try it yet.{" "}
+          An administrator can change that under AI settings.
         </Notice>
       ) : (
         <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); test.mutate(); }}>
@@ -61,7 +63,7 @@ function TestConversation({ profile }: { profile: AgentProfile }) {
         {test.data && (
           <div className="bg-sunken rounded-lg p-4 text-sm">
             <p className="wrap-break-word whitespace-pre-line">{test.data.answer}</p>
-            <p className="text-muted mt-2">Written by {test.data.model}. Check it before you rely on it.</p>
+            <p className="text-muted mt-2">{test.data.simulated ? "Simulated: a test stand-in wrote this, not a real AI service." : `Written by ${test.data.model}. Check it before you rely on it.`}</p>
           </div>
         )}
       </div>

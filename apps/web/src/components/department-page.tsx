@@ -1,5 +1,5 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -116,18 +116,21 @@ function DepartmentDialog({ department, section, onClose }: { department: Depart
   const { workspace } = useWorkspace();
   const [draft, setDraft] = useState(department);
   const set = (change: Partial<DepartmentDetail>) => setDraft((current) => ({ ...current, ...change }));
+  const client = useQueryClient();
   const save = useSave({
     save: () => unwrap(api.PUT("/v1/workspaces/{workspace_id}/departments/{department_id}", {
       params: { path: { workspace_id: workspace.id, department_id: department.id } },
       body: {
         name: draft.name, description: draft.description, status: draft.status, parent_id: draft.parent_id, manager_member_id: draft.manager_member_id,
         document_ids: draft.document_ids, objectives: cleanLines(draft.objectives), kpis: draft.kpis, procedures: draft.procedures,
-        knowledge_notes: draft.knowledge_notes, blocked_tools: draft.blocked_tools, max_autonomy: draft.max_autonomy, updated_at: department.updated_at,
+        knowledge_notes: draft.knowledge_notes, blocked_tools: draft.blocked_tools, max_autonomy: draft.max_autonomy,
+        // From the draft, so a newer change arriving meanwhile is not overwritten.
+        updated_at: draft.updated_at,
       },
     })),
     message: (saved) => `${saved.name} was saved`,
     refresh: workspaceKey(workspace.id),
-    onDone: onClose,
+    onDone: (saved) => { client.setQueryData(departmentQuery(workspace.id, saved.id).queryKey, saved); onClose(); },
   });
   const fields = { draft, set, department };
   return (

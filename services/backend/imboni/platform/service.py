@@ -122,7 +122,7 @@ class Plan(CreatePlan):
 class ServiceSettings(BaseModel):
     registrations_open: bool
     # Stops all AI work, in every company, until it is turned off.
-    ai_paused: bool = False
+    ai_paused: bool
 
 
 class StaffMember(BaseModel):

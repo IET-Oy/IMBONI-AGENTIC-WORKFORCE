@@ -42,7 +42,7 @@ export function Agents() {
     <>
       <PageHeader title="AI employees" description="Who they are, what they do and who they report to." action={manage && add} />
       <div className="mb-6">
-        <Notice>You can prepare AI employees and give active ones tasks. They can&apos;t carry out any work until the AI engine is built.</Notice>
+        <Notice>Activate an AI employee, give it a task, then choose Start work under Tasks.</Notice>
       </div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="max-lg:col-span-2"><SearchField label="Search by name, #hashtag or title" value={url.get("q")} onSearch={(q) => url.set({ q })} /></div>

@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useWorkspace } from "@/components/workspace-context";
 import { Badge, Card, Notice, PageHeader } from "@ui/feedback";
 import { QueryState } from "@ui/query-state";
@@ -13,11 +14,12 @@ const STATUS = {
 } as const;
 
 export function Integrations() {
-  const integrations = useQuery(integrationsQuery(useWorkspace().workspace.id));
+  const { workspace, can } = useWorkspace();
+  const integrations = useQuery(integrationsQuery(workspace.id));
   return (
     <>
-      <PageHeader title="Integrations" description="Outside services Imboni is planned to work with." />
-      <div className="mb-6"><Notice>None of these connections has been built yet, so there is nothing to connect.</Notice></div>
+      <PageHeader title="Integrations" description="Outside services Imboni works with, or is planned to." />
+      <div className="mb-6"><Notice>Only the AI services can be connected so far{can("ai.manage") && <>, under <Link href={`/w/${workspace.id}/ai?view=providers`} className="font-semibold underline underline-offset-4">AI settings</Link></>}. The others haven&apos;t been built yet.</Notice></div>
       <Card>
         <QueryState query={integrations}>
           {(data) => (

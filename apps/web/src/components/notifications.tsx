@@ -1,0 +1,55 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { Bell } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { useWorkspace } from "@/components/workspace-context";
+import { Dialog } from "@ui/dialog";
+import { EmptyState } from "@ui/feedback";
+import { Button } from "@ui/button";
+import { QueryState } from "@ui/query-state";
+import { formatDateTime } from "@ui/time";
+import { useSave } from "@ui/use-save";
+import { api, unwrap } from "@/lib/api/client";
+import { notificationsQuery } from "@/lib/api/queries";
+
+export function Notifications() {
+  const { workspace } = useWorkspace();
+  const query = notificationsQuery(workspace.id);
+  const news = useQuery(query);
+  const [shown, setShown] = useState(false);
+  const read = useSave({
+    save: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/notifications/read", { params: { path: { workspace_id: workspace.id } } })),
+    message: "All marked as read", refresh: query.queryKey,
+  });
+  const unread = news.data?.unread ?? 0;
+  return (
+    <>
+      <Button variant="quiet" aria-haspopup="dialog" onClick={() => { setShown(true); news.refetch(); }}>
+        <Bell aria-hidden className="size-5" /> Notifications
+        {unread > 0 && <span className="bg-brand text-on-brand rounded-full px-2 text-xs tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
+      </Button>
+      {shown && (
+        <Dialog title="Notifications" onClose={() => setShown(false)}>
+          <QueryState query={news}>
+            {(data) => data.items.length === 0 ? <EmptyState title="Nothing yet">You hear here when AI work you asked for finishes or needs you.</EmptyState> : (
+              <>
+                <ul className="divide-line divide-y text-sm">
+                  {data.items.map((item) => (
+                    <li key={item.id}>
+                      <Link href={`/w/${workspace.id}/work/${item.execution_id}`} onClick={() => setShown(false)} className="hover:bg-sunken block py-3">
+                        <span className={`block wrap-break-word ${item.is_read ? "" : "font-semibold"}`}>{!item.is_read && <span className="sr-only">Unread: </span>}{item.title}</span>
+                        <span className="text-muted">{formatDateTime(item.created_at, workspace.timezone)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {data.unread > 0 && <Button variant="secondary" className="mt-4" busy={read.isPending} onClick={() => read.mutate()}>Mark all as read</Button>}
+              </>
+            )}
+          </QueryState>
+        </Dialog>
+      )}
+    </>
+  );
+}

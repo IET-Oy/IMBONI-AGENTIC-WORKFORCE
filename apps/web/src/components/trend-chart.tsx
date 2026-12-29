@@ -3,19 +3,23 @@ import { useState } from "react";
 import { formatDay } from "@ui/format";
 import type { Dashboard } from "@/lib/api/client";
 
-const SERIES = [
-  { key: "created", label: "Created", fill: "bg-series-1" },
-  { key: "completed", label: "Completed", fill: "bg-series-2" },
-] as const;
+type Series<Row> = { label: string; fill: string; value: (row: Row) => number };
 
-/** Tasks created and completed on each of the last 14 days. */
-export function TaskTrend({ days }: { days: Dashboard["task_trend"] }) {
+/** Whole steps of 1, 2 or 5 times a power of ten, at most four of them. */
+export function scale(highest: number) {
+  let step = 1;
+  for (let power = 1; step * 4 < highest; power *= 10) step = [1, 2, 5, 10].map((n) => n * power).find((n) => n * 4 >= highest) ?? power * 10;
+  const top = step * Math.max(1, Math.ceil(highest / step));
+  return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => top - i * step) };
+}
+
+/** Bars for each day, with exact values on hover or focus, and as a table. */
+export function DayChart<Row extends { day: string }>({ days, series, caption, format = String }: {
+  days: Row[]; series: readonly Series<Row>[]; caption: string; format?: (value: number) => string;
+}) {
   const [active, setActive] = useState<number>();
   const [table, setTable] = useState(false);
-  const highest = Math.max(...days.flatMap((day) => [day.created, day.completed]));
-  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((n) => n * 4 >= highest) ?? Math.ceil(highest / 4);
-  const top = step * Math.max(1, Math.ceil(highest / step));
-  const ticks = Array.from({ length: top / step + 1 }, (_, i) => top - i * step);
+  const { top, ticks } = scale(Math.max(...days.flatMap((day) => series.map((s) => s.value(day)))));
   const short = (day: string) =>
     new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
   const shown = active === undefined ? undefined : days[active];
@@ -23,8 +27,8 @@ export function TaskTrend({ days }: { days: Dashboard["task_trend"] }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <ul className="flex gap-4 text-sm">
-          {SERIES.map(({ key, label, fill }) => (
-            <li key={key} className="flex items-center gap-2"><span aria-hidden className={`${fill} size-2.5 rounded-sm`} />{label}</li>
+          {series.length > 1 && series.map(({ label, fill }) => (
+            <li key={label} className="flex items-center gap-2"><span aria-hidden className={`${fill} size-2.5 rounded-sm`} />{label}</li>
           ))}
         </ul>
         <button type="button" aria-pressed={table} onClick={() => setTable(!table)} className="text-brand hover:bg-brand-soft min-h-11 rounded-lg px-3 text-sm font-semibold">
@@ -33,20 +37,20 @@ export function TaskTrend({ days }: { days: Dashboard["task_trend"] }) {
       </div>
       {table ? (
         <table className="mt-2 w-full text-sm tabular-nums">
-          <caption className="sr-only">Tasks created and completed by day</caption>
+          <caption className="sr-only">{caption}</caption>
           <thead className="border-line border-b text-left">
-            <tr><th scope="col" className="py-2">Day</th><th scope="col">Created</th><th scope="col">Completed</th></tr>
+            <tr><th scope="col" className="py-2">Day</th>{series.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr>
           </thead>
           <tbody className="divide-line divide-y">
             {days.map((day) => (
-              <tr key={day.day}><th scope="row" className="py-1.5 text-left font-normal">{formatDay(day.day)}</th><td>{day.created}</td><td>{day.completed}</td></tr>
+              <tr key={day.day}><th scope="row" className="py-1.5 text-left font-normal">{formatDay(day.day)}</th>{series.map(({ label, value }) => <td key={label}>{format(value(day))}</td>)}</tr>
             ))}
           </tbody>
         </table>
       ) : (
         <div className="mt-3 grid grid-cols-[auto_1fr] gap-x-2">
           <div aria-hidden className="text-muted flex h-44 flex-col justify-between text-right text-xs leading-none tabular-nums">
-            {ticks.map((tick) => <span key={tick} className="-my-1.5">{tick}</span>)}
+            {ticks.map((tick) => <span key={tick} className="-my-1.5">{format(tick)}</span>)}
           </div>
           <div className="relative h-44" onPointerLeave={() => setActive(undefined)}>
             <div aria-hidden className="absolute inset-0 flex flex-col justify-between">
@@ -56,12 +60,12 @@ export function TaskTrend({ days }: { days: Dashboard["task_trend"] }) {
               {days.map((day, index) => (
                 <button
                   key={day.day} type="button"
-                  aria-label={`${formatDay(day.day)}: ${day.created} created, ${day.completed} completed`}
+                  aria-label={`${formatDay(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
                   onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}
-                  className={`flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
+                  className={`flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-px sm:px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
                 >
-                  {SERIES.map(({ key, fill }) => (
-                    <span key={key} className={`${fill} max-w-3 min-w-0 flex-1 rounded-t`} style={{ height: `${(day[key] / top) * 100}%` }} />
+                  {series.map(({ label, fill, value }) => (
+                    <span key={label} className={`${fill} max-w-3 min-w-0 flex-1 rounded-t`} style={{ height: `${(value(day) / top) * 100}%` }} />
                   ))}
                 </button>
               ))}
@@ -73,9 +77,9 @@ export function TaskTrend({ days }: { days: Dashboard["task_trend"] }) {
                 style={active! < days.length / 2 ? { left: `${((active! + 1) / days.length) * 100}%` } : { right: `${(1 - active! / days.length) * 100}%` }}
               >
                 <p className="text-muted text-xs whitespace-nowrap">{formatDay(shown.day)}</p>
-                {SERIES.map(({ key, label, fill }) => (
-                  <p key={key} className="flex items-center gap-2 whitespace-nowrap">
-                    <span className={`${fill} h-0.5 w-3`} /><strong className="tabular-nums">{shown[key]}</strong> {label.toLowerCase()}
+                {series.map(({ label, fill, value }) => (
+                  <p key={label} className="flex items-center gap-2 whitespace-nowrap">
+                    <span className={`${fill} h-0.5 w-3`} /><strong className="tabular-nums">{format(value(shown))}</strong> {label.toLowerCase()}
                   </p>
                 ))}
               </div>
@@ -90,3 +94,9 @@ export function TaskTrend({ days }: { days: Dashboard["task_trend"] }) {
     </div>
   );
 }
+
+const TASKS: Series<Dashboard["task_trend"][number]>[] = [
+  { label: "Created", fill: "bg-series-1", value: (day) => day.created },
+  { label: "Completed", fill: "bg-series-2", value: (day) => day.completed },
+];
+export const TaskTrend = ({ days }: { days: Dashboard["task_trend"] }) => <DayChart days={days} series={TASKS} caption="Tasks created and completed by day" />;

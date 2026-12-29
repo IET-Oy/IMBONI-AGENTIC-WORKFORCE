@@ -78,6 +78,13 @@ test("every page of the admin app is accessible and fits the screen", async ({ p
     await open(admin, name);
     await expect(admin.getByText("Loading", { exact: true })).toHaveCount(0);
     await healthy(admin);
+    // Opened but not used: pausing or closing would stop the tests running beside this one.
+    const opens = { Plans: "Add a plan", Settings: "Pause all AI…" }[name];
+    if (!opens) continue;
+    await admin.getByRole("button", { name: opens }).click();
+    await expect(admin.getByRole("dialog")).toBeVisible();
+    await healthy(admin);
+    await admin.getByRole("button", { name: "Cancel" }).click();
   }
   await admin.context().close();
 });

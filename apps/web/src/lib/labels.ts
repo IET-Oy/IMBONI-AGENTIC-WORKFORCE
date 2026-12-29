@@ -41,6 +41,18 @@ export const ACTIONS: Record<string, string> = {
   "approval.rejected": "rejected",
   "approval.withdrawn": "withdrew the request",
   "report.created": "created the report",
+  "agent.memory_added": "added a note to",
+  "agent.memory_accepted": "accepted a note of",
+  "agent.memory_removed": "deleted a note of",
+  "run.started": "asked for AI work on",
+  "run.retried": "asked again for AI work on",
+  "run.stopped": "stopped AI work on",
+  "ai_policy.updated": "changed",
+  "ai_budget.updated": "changed the AI budget of",
+  "ai_provider.updated": "changed the AI provider",
+  "ai_provider.key_saved": "saved a key for",
+  "ai_provider.key_removed": "removed the key for",
+  "document.sharing_changed": "changed AI access to",
 };
 
 // These already say everything without naming the record.

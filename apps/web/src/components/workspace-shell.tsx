@@ -1,8 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bot, Building2, ChartNoAxesColumn, FileText, KeyRound, LayoutDashboard, ListTodo, MessagesSquare, Plug, Plus,
-  ScrollText, Settings, ShieldCheck, UsersRound, type LucideIcon,
+  Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, KeyRound, LayoutDashboard, ListTodo, MessagesSquare, Plug, Plus,
+  ScrollText, Settings, ShieldCheck, SlidersHorizontal, UsersRound, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { Loading, Notice } from "@ui/feedback";
 import { SelectField } from "@ui/field";
 import { ApiError, type Me, type Permission } from "@/lib/api/client";
 import { meQuery, workspaceQuery } from "@/lib/api/queries";
+import { Notifications } from "./notifications";
 import { WorkspaceContext } from "./workspace-context";
 
 type Item = { path: string; label: string; icon: LucideIcon; needs?: Permission; primary?: boolean };
@@ -22,6 +23,7 @@ const NAV: { label: string; items: Item[] }[] = [
     items: [
       { path: "", label: "Dashboard", icon: LayoutDashboard, primary: true },
       { path: "/tasks", label: "Tasks", icon: ListTodo, needs: "tasks.read", primary: true },
+      { path: "/work", label: "AI work", icon: BriefcaseBusiness, needs: "agents.read" },
       { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
       { path: "/messages", label: "Messages", icon: MessagesSquare, needs: "messages.read", primary: true },
       { path: "/documents", label: "Documents", icon: FileText, needs: "documents.read" },
@@ -40,6 +42,7 @@ const NAV: { label: string; items: Item[] }[] = [
     label: "Company",
     items: [
       { path: "/roles", label: "Roles", icon: KeyRound },
+      { path: "/ai", label: "AI settings", icon: SlidersHorizontal, needs: "ai.manage" },
       { path: "/integrations", label: "Integrations", icon: Plug },
       { path: "/audit", label: "Audit log", icon: ScrollText, needs: "audit.read" },
       { path: "/settings", label: "Settings", icon: Settings },
@@ -108,7 +111,10 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
         )}
       >
         {/* Remounted for each company, so one never shows another's data while loading. */}
-        <div key={id}>{children}</div>
+        <div key={id}>
+          <div className="mb-2 flex justify-end"><Notifications /></div>
+          {children}
+        </div>
       </AppShell>
     </WorkspaceContext>
   );

@@ -1,7 +1,9 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+import { useToolName, Values } from "@/components/ai-bits";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
@@ -20,7 +22,7 @@ import { useDepartmentOptions } from "@/lib/options";
 
 const PAGE_SIZE = 20;
 const VIEWS = [["pending", "Pending"], ["for_me", "For me to decide"], ["all", "All"]] as const;
-const TONE = { pending: "warn", approved: "good", rejected: "bad", withdrawn: "neutral" } as const;
+const TONE = { pending: "warn", approved: "good", rejected: "bad", withdrawn: "neutral", expired: "neutral" } as const;
 type Decision = "approved" | "rejected";
 
 export function Approvals() {
@@ -39,7 +41,7 @@ export function Approvals() {
         action={can("approvals.request") && open && <Button onClick={() => setAsking(true)}><Plus aria-hidden className="size-4" /> Ask for approval</Button>}
       />
       <div className="mb-6">
-        <Notice>A decision is recorded here. It doesn&apos;t carry out the action, so someone still has to do it.</Notice>
+        <Notice>If an AI employee asked to do something, approving lets it do exactly that, once. Other decisions are only recorded, so someone still has to act on them.</Notice>
       </div>
       <Segmented
         label="View" value={view} options={can("approvals.decide") ? VIEWS : VIEWS.filter(([key]) => key !== "for_me")}
@@ -83,8 +85,9 @@ function ApprovalRow({ approval, onDecide }: { approval: Approval; onDecide: (de
         <Badge tone={TONE[approval.status]}>{words(approval.status)}</Badge>
       </div>
       {approval.details && <p className="wrap-break-word whitespace-pre-line">{approval.details}</p>}
+      {approval.execution_id && <ExactAction approval={approval} />}
       <p className="text-muted">
-        {approval.requested_by_name} · {approval.department_name ?? "Whole company"} · {formatDateTime(approval.created_at, workspace.timezone)}
+        {approval.agent_name ? `${approval.agent_name} (AI) for ${approval.requested_by_name}` : approval.requested_by_name} · {approval.department_name ?? "Whole company"} · {formatDateTime(approval.created_at, workspace.timezone)}
       </p>
       {approval.decided_by_name && approval.decided_at && (
         <p className="text-muted wrap-break-word">
@@ -107,6 +110,21 @@ function ApprovalRow({ approval, onDecide }: { approval: Approval; onDecide: (de
         </div>
       )}
     </li>
+  );
+}
+
+/** What an approval allows, word for word. Anything else needs a new request. */
+function ExactAction({ approval }: { approval: Approval }) {
+  const { workspace } = useWorkspace();
+  const toolName = useToolName();
+  return (
+    <div className="bg-sunken space-y-2 rounded-lg p-3">
+      {approval.tool && approval.arguments && <><p className="font-medium">{toolName(approval.tool)}</p><Values of={approval.arguments} /></>}
+      <p className="text-muted">
+        {approval.used_at ? `Used ${formatDateTime(approval.used_at, workspace.timezone)}. ` : approval.status === "pending" && approval.expires_at ? `Expires ${formatDateTime(approval.expires_at, workspace.timezone)}. ` : ""}
+        <Link href={`/w/${workspace.id}/work/${approval.execution_id}`} className="text-brand font-semibold underline underline-offset-4">See the work</Link>
+      </p>
+    </div>
   );
 }
 
@@ -147,6 +165,7 @@ function DecideDialog({ approval, decision, onClose }: { approval: Approval; dec
   return (
     <FormDialog title={`${verb} this request?`} submit={verb} tone={decision === "rejected" ? "danger" : undefined} saving={save} onSubmit={(values) => save.mutate(values)} onClose={onClose}>
       <p className="wrap-break-word">{approval.title}</p>
+      {approval.execution_id && <ExactAction approval={approval} />}
       <TextArea label="Note (optional)" name="note" maxLength={1000} hint="Everyone who can see approvals can read this. A decision can't be changed later." />
     </FormDialog>
   );

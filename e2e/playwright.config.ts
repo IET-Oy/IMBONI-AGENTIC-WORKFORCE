@@ -1,8 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const STAND_IN = 8200;
+const AI = {
+  IMBONI_AI_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
+  IMBONI_ANTHROPIC_API_KEY: "simulated", IMBONI_OPENAI_API_KEY: "simulated", IMBONI_GOOGLE_API_KEY: "",
+};
+
 const api = (factory: string, port: number) => ({
   command: `uv run uvicorn --factory ${factory} --port ${port} --log-level warning`,
   cwd: "../services/backend",
+  env: AI,
   url: `http://127.0.0.1:${port}/ready`,
   reuseExistingServer: !process.env.CI,
 });
@@ -21,7 +28,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:3000", trace: "off" },
+  use: { baseURL: "http://127.0.0.1:3000", trace: "off", actionTimeout: 15_000 },
   projects: [
     { name: "desktop", use: { viewport: { width: 1366, height: 850 } } },
     { name: "tablet", use: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
@@ -29,6 +36,12 @@ export default defineConfig({
     { name: "dark", grep: /every page/, use: { viewport: { width: 1366, height: 850 }, colorScheme: "dark" } },
   ],
   webServer: [
+    // Answers in place of every AI provider, so no real key is used and nothing is paid.
+    {
+      command: `uv run python -m tests.stand_in ${STAND_IN}`, cwd: "../services/backend", url: `http://127.0.0.1:${STAND_IN}`,
+      reuseExistingServer: !process.env.CI,
+    },
+    { command: "uv run python -m imboni.engine", cwd: "../services/backend", env: AI, wait: { stderr: /engine started/ } },
     api("imboni.main:create_app", 8000),
     api("imboni.platform.main:create_platform_app", 8100),
     site("web", 3000),

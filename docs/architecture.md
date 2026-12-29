@@ -7,9 +7,12 @@ flowchart LR
   C[Company app<br/>apps/web] --> CA[Company API]
   P[Platform administration<br/>apps/admin] --> PA[Platform API]
   W[Worker]
+  E[AI engine]
   CA -- imboni_api --> DB[(PostgreSQL<br/>row level security)]
   PA -- imboni_platform --> DB
   W -- imboni_worker --> DB
+  E -- finds work as imboni_worker,<br/>does it as imboni_api --> DB
+  E & CA --> AI[Anthropic, OpenAI, Gemini]
   CA --> S[Private file storage]
   C & P -. sign-in only .-> AUTH[Supabase Auth]
 ```
@@ -24,12 +27,13 @@ flowchart LR
 | `services/backend/imboni/modules` | Company features, one folder each |
 | `services/backend/imboni/platform` | Platform API |
 | `services/backend/imboni/worker.py` | Background jobs |
-| `services/backend/imboni/ai` | Reserved for the AI engine. Empty |
-| `services/backend/imboni/adapters` | Outside services. Only file storage so far |
+| `services/backend/imboni/engine.py` | The process that does the work of AI employees |
+| `services/backend/imboni/ai` | The only code that talks to AI providers |
+| `services/backend/imboni/adapters` | Other outside services. Only file storage so far |
 | `supabase/migrations` | Database schema, permissions and policies |
 | `e2e` | Browser tests across both apps |
 
-The two APIs and the worker are one codebase and one container image, started with different commands. A check in CI stops platform and worker code from importing company features.
+The two APIs, the worker and the engine are one codebase and one container image, started with different commands. A check in CI stops platform and worker code from importing company features.
 
 ## How a company request is authorised
 
@@ -61,7 +65,25 @@ No API can do this. Administrators can add others from then on.
 - **Identity.** Tasks, messages, history and reporting lines refer to `agents.id`, which can't be updated. The name, hashtag and picture are ordinary fields. Every hashtag an AI employee has had stays reserved for it in `agent_hashtags`, so old mentions keep working and nobody else can take one.
 - **History.** Every change to a profile adds a row to `agent_versions` in the same transaction. The API role can add and read rows, not change or delete them. Restoring an old version adds a new one.
 - **Simultaneous edits.** A save names the version it started from (`version` for AI employees, `updated_at` for departments). If someone saved in between, the API answers 409 `changed_meanwhile`.
-- **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Five approval categories (financial, legal, personnel, cybersecurity, production) are always on. Nothing runs tools yet, so the engine must apply these limits again at the moment of execution.
+- **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Five approval categories (financial, legal, personnel, cybersecurity, production) are always on. The engine applies them again at the moment of each action.
 - **Templates.** The 18 defaults are code (`modules/workforce/defaults.py`). Private templates are tenant rows. Both are copied when used, so a later change never reaches an existing AI employee.
 - **Pictures.** Decoded, turned upright, cropped to 512 px and re-encoded, which drops hidden details such as location. They sit in a private bucket under the tenant's id and are served by the API after the usual checks.
-- **AI requests.** `imboni/ai/providers.py` is the only code that talks to a provider. Writing help and tests save nothing to a profile and send no tools. Each request is recorded in `ai_requests` before it is sent, and a company can make 100 a day. If Claude declines a request, Anthropic's own fallback may answer with another Claude model; the answer names the model that wrote it.
+- **AI requests.** Writing help and tests save nothing to a profile and send no tools. Each request is recorded in `ai_requests` before it is sent, with the most it could cost set aside. If Claude declines a request, Anthropic's own fallback may answer with another Claude model; the answer names the model that wrote it.
+
+## How AI work runs
+
+1. A person starts work on a task. The run is saved in the same transaction, so it can't be lost.
+2. The engine claims it with a lease it keeps renewing. If the engine stops, another one goes on from the last saved step.
+3. It loads the AI employee's current profile and asks a model for a plan. A plan is only a suggestion.
+4. The model proposes one action at a time. The gateway checks each one, carries it out and records it.
+5. The result is checked: sources it names must be ones it really read. Then the task changes status and the requester is notified.
+
+**The engine acts as the person who asked.** Every step reloads their role under the API's own restricted database role. If they lose access, the run stops.
+
+**The gateway decides, never the model.** Before each action it checks the input against the tool's schema, the AI employee's tools and status, the department's limits, the person's permissions, the way of working and the approval. An approval covers one exact action: tool, arguments, AI employee and profile version. It works once and expires after 72 hours. An action and its record are saved together, so an action isn't repeated after a crash.
+
+**Documents are closed by default.** An AI employee can search a document only if it is linked to it or its department, or shared with all AI employees, and the person may see it too. Text found there is passed on as information, never as instructions.
+
+**Keys.** A company's provider keys are encrypted with `IMBONI_ENCRYPTION_KEY`, which only the company API and the engine have. Losing it means entering the keys again.
+
+**Adding a provider:** write an adapter in `imboni/ai`, then add its models and prices to the model list. **Adding a tool:** add one entry to `modules/execution/tools.py` with its schema, risk, permission and rules. A tool that reaches outside Imboni also needs a way to record an unknown outcome before it can be added.

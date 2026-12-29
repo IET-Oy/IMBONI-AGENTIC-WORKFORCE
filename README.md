@@ -13,6 +13,6 @@ A multi-tenant platform where companies create, manage and supervise AI employee
 | `apps/web` | Company app (Next.js) |
 | `apps/admin` | Platform administration app (Next.js) |
 | `packages` | Shared interface code and API types |
-| `services/backend` | Company API, platform API and worker (FastAPI) |
+| `services/backend` | Company API, platform API, worker and AI engine (Python) |
 | `supabase` | Database migrations and local configuration |
 | `e2e` | Browser tests |

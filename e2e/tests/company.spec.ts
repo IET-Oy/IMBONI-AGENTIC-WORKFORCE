@@ -48,7 +48,7 @@ test("one company cannot open another's pages by changing the address", async ({
   const stranger = await (await browser.newContext({ baseURL: new URL(page.url()).origin })).newPage();
   await newCompany(stranger, "Company Two");
   const ours = /\/w\/([^/?]+)/.exec(stranger.url())![1];
-  for (const path of ["", "/agents", "/agents/new", "/departments", "/messages", "/documents", "/reports", "/integrations", "/tasks", `/reports/${report}`]) {
+  for (const path of ["", "/agents", "/agents/new", "/departments", "/messages", "/documents", "/reports", "/integrations", "/tasks", "/work", "/ai", `/reports/${report}`]) {
     await stranger.goto(`/w/${theirs}${path}`);
     await expect(stranger.getByRole("heading", { name: "We can't open this workspace" })).toBeVisible();
   }
@@ -144,7 +144,7 @@ test("a custom role limits what someone can do", async ({ page, browser }) => {
   await guest.context().close();
 });
 
-const PAGES = ["Tasks", "Approvals", "Messages", "Documents", "Reports", "AI employees", "Departments", "People", "Roles", "Integrations", "Audit log", "Settings"];
+const PAGES = ["Tasks", "AI work", "Approvals", "Messages", "Documents", "Reports", "AI employees", "Departments", "People", "Roles", "AI settings", "Integrations", "Audit log", "Settings"];
 
 test("every page of the company app is accessible and fits the screen", async ({ page }) => {
   test.setTimeout(90_000);

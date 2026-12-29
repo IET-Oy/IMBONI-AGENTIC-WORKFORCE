@@ -212,7 +212,7 @@ function SaveStep({ profile, template, picture, onBack }: { profile: AgentProfil
       <QueryState query={preview}>
         {() => missing.length > 0
           ? <Notice tone="warn">You can save a draft now. Before activating, add {missing.join(", ")}.</Notice>
-          : <Notice>The profile is complete. An active AI employee can be given tasks, but won&apos;t carry them out until the AI engine is built.</Notice>}
+          : <Notice>The profile is complete. An active AI employee can be given tasks and asked to start.</Notice>}
       </QueryState>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="secondary" onClick={onBack}>Back</Button>
