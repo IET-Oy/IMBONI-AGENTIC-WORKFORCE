@@ -26,6 +26,8 @@ class Settings(ApiSettings):
     web_origin: str
     # Used for file storage only. Never sent to a browser.
     supabase_secret_key: SecretStr
+    # Its own name, so a developer's personal key is never used by accident.
+    imboni_anthropic_api_key: SecretStr | None = None
 
 
 class PlatformSettings(ApiSettings):

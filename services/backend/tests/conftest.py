@@ -3,6 +3,7 @@
 Start it with `supabase start`. Every test uses new accounts, so runs do not collide.
 """
 
+import io
 import os
 import secrets
 from collections.abc import Callable, Iterator
@@ -14,6 +15,7 @@ import httpx
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from psycopg.rows import dict_row
 from pydantic import SecretStr
 
@@ -87,6 +89,15 @@ def platform_client() -> Iterator[TestClient]:
         yield test_client
 
 
+def png(width: int = 60, height: int = 40, kind: str = "PNG", **save: Any) -> bytes:
+    """Red on the left half, blue on the right."""
+    image = Image.new("RGB", (width, height), "red")
+    image.paste("blue", (width // 2, 0, width, height))
+    out = io.BytesIO()
+    image.save(out, kind, **save)
+    return out.getvalue()
+
+
 @dataclass
 class Account:
     client: TestClient
@@ -124,6 +135,10 @@ class Account:
 
     def upload(self, name: str = "plan.txt", content: bytes = b"plan", **data: str) -> Any:
         return self.ws("POST", "/documents", files={"file": (name, content)}, data=data)
+
+    def picture(self, agent_id: str, content: bytes | None = None, **crop: float) -> httpx.Response:
+        files = {"file": ("me.png", png() if content is None else content)}
+        return self.ws("PUT", f"/agents/{agent_id}/portrait", files=files, data=crop)
 
     def member_id(self) -> str:
         items = self.ws("GET", "/members", params={"q": self.email}).json()["items"]

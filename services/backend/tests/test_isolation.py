@@ -7,7 +7,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from tests.conftest import PUBLISHABLE_KEY, SUPABASE_URL
+from tests.conftest import PUBLISHABLE_KEY, SUPABASE_URL, png
 
 
 @pytest.fixture
@@ -61,9 +61,23 @@ TENANT_TABLES = """
 
 def fill(account, admin_db):
     """One record of every kind a company can own. Returns their ids by path parameter."""
-    department = account.add("/departments", name="Operations")["id"]
+    department = account.add("/departments", name="Field Work")["id"]
     role = account.add("/roles", name="Auditor", permissions=["audit.read"])["id"]
     channel = account.ws("GET", "/channels").json()[0]["id"]
+    document = account.upload().json()["id"]
+    other = account.add("/agents", display_name="Bo", hashtag="bo", job_title="Clerk")
+    agent = account.add(
+        "/agents",
+        display_name="Ada",
+        hashtag="ada",
+        job_title="Secret analyst",
+        document_ids=[document],
+        collaborator_ids=[other["id"]],
+    )
+    pictured = account.picture(agent["id"]).json()
+    path = f"/departments/{department}"
+    saved = account.ws("GET", path).json()
+    account.ws("PUT", path, json={**saved, "document_ids": [document]}).raise_for_status()
     ids = {
         "member_id": account.member_id(),
         "department_id": department,
@@ -74,20 +88,28 @@ def fill(account, admin_db):
             email=f"x{uuid.uuid4().hex}@example.com",
             role_id=account.role_id("employee"),
         )["id"],
-        "agent_id": account.add("/agents", display_name="Ada", hashtag="ada", job_title="Analyst")[
-            "id"
-        ],
+        "agent_id": agent["id"],
+        "portrait_id": pictured["portrait_id"],
+        "template_id": account.add(
+            "/agent-templates", agent_id=agent["id"], name="Secret template"
+        )["id"],
+        "version": 1,
         "task_id": account.add("/tasks", title="Secret task")["id"],
         "approval_id": account.add("/approvals", title="Secret approval")["id"],
         "report_id": account.add("/reports", period_start="2026-01-01", period_end="2026-01-31")[
             "id"
         ],
-        "document_id": account.upload().json()["id"],
+        "document_id": document,
     }
-    account.add(f"/channels/{channel}/messages", body="Secret message")
+    account.add(f"/channels/{channel}/messages", body="Secret message for #ada")
     admin_db.execute(
         "insert into app.integrations (tenant_id, provider, status, connected_by)"
         " values (%s, 'n8n', 'connected', %s)",
+        (account.workspace, account.id),
+    )
+    admin_db.execute(
+        "insert into app.ai_requests (tenant_id, purpose, provider, model, requested_by)"
+        " values (%s, 'profile_test', 'anthropic', 'x', %s)",
         (account.workspace, account.id),
     )
     admin_db.execute("select app.worker_record_usage()")
@@ -185,9 +207,15 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
     outsider.create_workspace("Other")
     bodies = {
         "/members/{member_id}": {"status": "suspended"},
-        "/departments/{department_id}": {"name": "Taken"},
+        "/departments/{department_id}": {"name": "Taken", "updated_at": "2026-01-01T00:00:00Z"},
         "/roles/{role_id}": {"name": "Taken", "permissions": []},
-        "/agents/{agent_id}": {"display_name": "T", "hashtag": "taken", "job_title": "Taken"},
+        "/agents/{agent_id}": {
+            "display_name": "T",
+            "hashtag": "taken",
+            "job_title": "Taken",
+            "version": 1,
+        },
+        "/agents/{agent_id}/status": {"status": "archived"},
         "/tasks/{task_id}": {"title": "Taken"},
         "/tasks/{task_id}/status": {"status": "done"},
         "/channels/{channel_id}": {"description": "Taken", "is_archived": True},
@@ -201,7 +229,10 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         if "{" not in tail:
             continue
         body = None if method in ("GET", "DELETE") else bodies.get(tail)
-        response = outsider.ws(method, tail.format(**ids), json=body)
+        sent = {"files": {"file": ("a.png", png())}} if tail.endswith("/portrait") else {}
+        if method in ("GET", "DELETE") or not sent:
+            sent = {"json": body}
+        response = outsider.ws(method, tail.format(**ids), **sent)
         assert response.status_code == 404, (method, tail, response.text)
         assert "Secret" not in response.text
         checked += 1
@@ -220,6 +251,14 @@ def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
         ("POST", "/tasks", {"title": "Task", "assignee_member_id": ids["member_id"]}),
         ("POST", "/approvals", {"title": "Ask", **foreign}),
         ("POST", "/agents", {**agent, **foreign}),
+        ("POST", "/agents", {**agent, "manager_agent_id": ids["agent_id"]}),
+        ("POST", "/agents", {**agent, "manager_member_id": ids["member_id"]}),
+        ("POST", "/agents", {**agent, "collaborator_ids": [ids["agent_id"]]}),
+        ("POST", "/agents", {**agent, "document_ids": [ids["document_id"]]}),
+        ("POST", "/agents", {**agent, "template_id": ids["template_id"]}),
+        ("POST", "/tasks", {"title": "Task", "assignee_agent_id": ids["agent_id"]}),
+        ("POST", "/departments", {"name": "Ops", "parent_id": ids["department_id"]}),
+        ("POST", "/departments", {"name": "Ops", "document_ids": [ids["document_id"]]}),
         ("POST", "/departments", {"name": "Ops", "manager_member_id": ids["member_id"]}),
         ("POST", "/invitations", {**invitation, **foreign}),
         ("PATCH", f"/members/{outsider.member_id()}", foreign),
@@ -242,7 +281,10 @@ def test_browsers_cannot_reach_files_or_tables_directly(owner):
     document = owner.upload(content=b"private").json()["id"]
     user = {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {owner.token}"}
     key = f"documents/{owner.workspace}/{document}"
-    for path in (f"authenticated/{key}", f"public/{key}", key):
+    agent = owner.add("/agents", display_name="Ada", hashtag="ada", job_title="Analyst")
+    portrait = owner.picture(agent["id"]).json()["portrait_id"]
+    picture = f"portraits/{owner.workspace}/{portrait}"
+    for path in (f"authenticated/{key}", f"public/{key}", key, f"public/{picture}", picture):
         response = httpx.get(f"{SUPABASE_URL}/storage/v1/object/{path}", headers=user)
         assert response.status_code in (400, 403, 404)
         assert b"private" != response.content

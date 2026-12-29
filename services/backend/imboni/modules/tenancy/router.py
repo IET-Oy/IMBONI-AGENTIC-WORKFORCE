@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from imboni.core.context import UserConnection, Workspace, WorkspaceContext, require
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
+from imboni.core.security import CurrentIdentity
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.entitlements.service import UsageRecord
 from imboni.modules.tenancy import invitations, members, workspaces
@@ -34,8 +35,10 @@ CanManage = Annotated[WorkspaceContext, Depends(require(Permission.MEMBERS_MANAG
 
 
 @router.post("/workspaces", status_code=201, operation_id="createWorkspace")
-async def create_workspace(body: CreateWorkspace, conn: UserConnection) -> WorkspaceRef:
-    return WorkspaceRef(workspace_id=await workspaces.create(conn, body))
+async def create_workspace(
+    body: CreateWorkspace, identity: CurrentIdentity, conn: UserConnection
+) -> WorkspaceRef:
+    return WorkspaceRef(workspace_id=await workspaces.create(conn, identity.user_id, body))
 
 
 @router.get("/workspaces/{workspace_id}", operation_id="getWorkspace")

@@ -88,7 +88,7 @@ async def dashboard(ctx: WorkspaceContext) -> Dashboard:
           (select count(*) from app.memberships
             where tenant_id = s.tenant_id and status = 'active') as active_people,
           (select count(*) from app.departments
-            where tenant_id = s.tenant_id and not is_archived) as departments,
+            where tenant_id = s.tenant_id and status = 'active') as departments,
           (select count(*) from app.agents
             where tenant_id = s.tenant_id and status <> 'archived') as ai_employees,
           (select count(*) from app.approvals

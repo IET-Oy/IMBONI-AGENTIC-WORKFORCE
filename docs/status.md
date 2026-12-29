@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-29, after Prompt 1 (SaaS foundation).
+Updated 2026-12-29, after Prompt 2 (departments and AI employees).
 
 ## Company app
 
@@ -12,11 +12,19 @@ Updated 2026-12-29, after Prompt 1 (SaaS foundation).
 | Six default roles, custom roles, department-limited roles | Implemented |
 | Invitations | Implemented by shareable link. Sending them by email is **unavailable** (not built) |
 | Closing an account, leaving or deactivating a company | Implemented |
-| Departments | Implemented |
-| AI employee directory | Implemented as profiles. AI employees **cannot do any work**: there is no AI engine yet |
-| Tasks | Implemented, for people |
+| Departments: 16 defaults, editing, reorganising, archiving, objectives, KPIs, procedures, knowledge, limits | Implemented |
+| AI employee directory, profiles, ten-step wizard, 18 default templates, private templates, duplicating, restoring | Implemented |
+| Change history of AI employees, with restore | Implemented |
+| Pictures: upload, crop, replace, remove | Implemented |
+| Generating pictures with AI | **Unavailable**: no image provider is connected |
+| AI writing help and test conversations | **Awaiting credentials**: set `IMBONI_ANTHROPIC_API_KEY`. Tested only against a stand-in server, never the real provider |
+| OpenAI and Google models | Can be chosen and saved. **Unavailable** for use |
+| Tools of AI employees | Can be chosen and saved. **Unavailable**: nothing runs them yet |
+| Work done by AI employees | **Unavailable**. Active ones can be given tasks but don't carry them out |
+| KPI targets | Recorded. Progress **isn't measured** |
+| Tasks | Implemented, for people and active AI employees |
 | Workflows | **Unavailable** |
-| Messages in channels | Implemented, between people. The page checks for new ones every five seconds |
+| Messages in channels | Implemented, between people. #hashtags link to AI employees, which can't answer. The page checks for new ones every five seconds |
 | Documents | Implemented: upload, download, delete, up to 20 MB each. Search is by file name; AI employees can't read them |
 | Approvals | Implemented as recorded decisions. A decision doesn't carry out an action |
 | Reports | Implemented: one kind, company activity, created on request |

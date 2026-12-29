@@ -24,7 +24,7 @@ export function TextField({ label, hint, ...props }: ComponentProps<"input"> & {
   const id = useId();
   return (
     <Wrap id={id} label={label} hint={hint}>
-      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} className={CONTROL} />
+      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} className={props.type === "file" ? `${CONTROL} py-2.5` : CONTROL} />
     </Wrap>
   );
 }

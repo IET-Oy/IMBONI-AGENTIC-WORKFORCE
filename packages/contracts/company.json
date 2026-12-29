@@ -1627,7 +1627,65 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Department"
+                  "$ref": "#/components/schemas/DepartmentDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/departments/defaults": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Add Default Departments",
+        "operationId": "addDefaultDepartments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
                 }
               }
             }
@@ -1656,6 +1714,72 @@
       }
     },
     "/v1/workspaces/{workspace_id}/departments/{department_id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Get Department",
+        "operationId": "getDepartment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
       "put": {
         "tags": [
           "workforce"
@@ -1694,7 +1818,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveDepartment"
+                "$ref": "#/components/schemas/UpdateDepartment"
               }
             }
           }
@@ -1705,7 +1829,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Department"
+                  "$ref": "#/components/schemas/DepartmentDetail"
                 }
               }
             }
@@ -1798,6 +1922,8 @@
               "anyOf": [
                 {
                   "enum": [
+                    "draft",
+                    "active",
                     "inactive",
                     "archived"
                   ],
@@ -1808,6 +1934,21 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "department",
+                "updated"
+              ],
+              "type": "string",
+              "default": "name",
+              "title": "Order"
             }
           },
           {
@@ -1841,7 +1982,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_Agent_"
+                  "$ref": "#/components/schemas/Page_AgentSummary_"
                 }
               }
             }
@@ -1896,7 +2037,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveAgent"
+                "$ref": "#/components/schemas/CreateAgent"
               }
             }
           }
@@ -1908,6 +2049,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/default-team": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Add Default Team",
+        "operationId": "addDefaultTeam",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
                 }
               }
             }
@@ -2040,7 +2239,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveAgent"
+                "$ref": "#/components/schemas/UpdateAgent"
               }
             }
           }
@@ -2052,6 +2251,1048 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/status": {
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Set Agent Status",
+        "operationId": "setAgentStatus",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentStatus"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/duplicate": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Duplicate Agent",
+        "operationId": "duplicateAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/restore-default": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Restore Agent Default",
+        "operationId": "restoreAgentDefault",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/versions": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "List Agent Versions",
+        "operationId": "listAgentVersions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentVersion_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/versions/{version}/restore": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Restore Agent Version",
+        "operationId": "restoreAgentVersion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/portrait": {
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Set Agent Portrait",
+        "operationId": "setAgentPortrait",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_setAgentPortrait"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Remove Agent Portrait",
+        "operationId": "removeAgentPortrait",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/portraits/{portrait_id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Get Portrait",
+        "operationId": "getPortrait",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portrait_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portrait Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-templates": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "List Agent Templates",
+        "operationId": "listAgentTemplates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Template"
+                  },
+                  "title": "Response Listagenttemplates"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Save Agent Template",
+        "operationId": "saveAgentTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-templates/{template_id}": {
+      "delete": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Delete Agent Template",
+        "operationId": "deleteAgentTemplate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Get Agent Catalogue",
+        "operationId": "getAgentCatalogue",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalogue"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio/preview": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Preview Agent",
+        "operationId": "previewAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio/draft": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Draft Agent Profile",
+        "operationId": "draftAgentProfile",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDraft"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio/test": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Test Agent",
+        "operationId": "testAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAnswer"
                 }
               }
             }
@@ -2173,6 +3414,23 @@
                 }
               ],
               "title": "Department Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Id"
             }
           },
           {
@@ -2495,6 +3753,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/work": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Get Agent Work",
+        "operationId": "getAgentWork",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentWork"
                 }
               }
             }
@@ -2861,6 +4187,98 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/messages": {
+      "get": {
+        "tags": [
+          "communication"
+        ],
+        "summary": "List Agent Messages",
+        "operationId": "listAgentMessages",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentMessage_"
                 }
               }
             }
@@ -4130,6 +5548,19 @@
         "title": "ActivityData",
         "description": "Counts of records in this product. Nothing here is estimated."
       },
+      "Added": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added"
+        ],
+        "title": "Added"
+      },
       "Agent": {
         "properties": {
           "display_name": {
@@ -4149,13 +5580,6 @@
             "minLength": 2,
             "title": "Job Title"
           },
-          "biography": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 0,
-            "title": "Biography",
-            "default": ""
-          },
           "department_id": {
             "anyOf": [
               {
@@ -4168,19 +5592,283 @@
             ],
             "title": "Department Id"
           },
-          "status": {
+          "biography": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Biography",
+            "default": ""
+          },
+          "job_description": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "title": "Job Description",
+            "default": ""
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Responsibilities",
+            "default": []
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Skills",
+            "default": []
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "system_instructions": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 0,
+            "title": "System Instructions",
+            "default": ""
+          },
+          "tone": {
             "type": "string",
             "enum": [
-              "inactive",
-              "archived"
+              "professional",
+              "friendly",
+              "formal",
+              "empathetic",
+              "direct"
             ],
-            "title": "Status",
-            "default": "inactive"
+            "title": "Tone",
+            "default": "professional"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "brief",
+              "balanced",
+              "thorough"
+            ],
+            "title": "Detail",
+            "default": "balanced"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Language",
+            "default": ""
+          },
+          "model_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "anthropic",
+                  "openai",
+                  "google"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Provider"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[\\w.:/-]{0,100}$",
+            "title": "Model",
+            "default": ""
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Tools",
+            "default": []
+          },
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Autonomy",
+            "default": "advisory"
+          },
+          "approval_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "financial",
+                "legal",
+                "personnel",
+                "cybersecurity",
+                "production",
+                "external_communication",
+                "data_deletion"
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Approval Categories",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "manager_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Agent Id"
+          },
+          "manager_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Member Id"
+          },
+          "collaborator_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Collaborator Ids",
+            "default": []
           },
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "template_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Code"
           },
           "department_name": {
             "anyOf": [
@@ -4192,6 +5880,59 @@
               }
             ],
             "title": "Department Name"
+          },
+          "manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "collaborators": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Collaborators"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "previous_hashtags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Previous Hashtags"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "open_task_count": {
+            "type": "integer",
+            "title": "Open Task Count"
           },
           "created_at": {
             "type": "string",
@@ -4210,11 +5951,553 @@
           "hashtag",
           "job_title",
           "id",
+          "status",
+          "version",
+          "portrait_id",
+          "template_code",
           "department_name",
+          "manager_name",
+          "documents",
+          "collaborators",
+          "reports",
+          "previous_hashtags",
+          "limits",
+          "missing",
+          "open_task_count",
           "created_at",
           "updated_at"
         ],
         "title": "Agent"
+      },
+      "AgentMessage": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "author_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author User Id"
+          },
+          "author_label": {
+            "type": "string",
+            "title": "Author Label"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/Mention"
+            },
+            "type": "array",
+            "title": "Mentions",
+            "default": []
+          },
+          "channel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Channel Id"
+          },
+          "channel_name": {
+            "type": "string",
+            "title": "Channel Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "author_user_id",
+          "author_label",
+          "body",
+          "created_at",
+          "channel_id",
+          "channel_name"
+        ],
+        "title": "AgentMessage"
+      },
+      "AgentProfile": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "hashtag": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,29}$",
+            "title": "Hashtag"
+          },
+          "job_title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Job Title"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "biography": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Biography",
+            "default": ""
+          },
+          "job_description": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "title": "Job Description",
+            "default": ""
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Responsibilities",
+            "default": []
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Skills",
+            "default": []
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "system_instructions": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 0,
+            "title": "System Instructions",
+            "default": ""
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "friendly",
+              "formal",
+              "empathetic",
+              "direct"
+            ],
+            "title": "Tone",
+            "default": "professional"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "brief",
+              "balanced",
+              "thorough"
+            ],
+            "title": "Detail",
+            "default": "balanced"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Language",
+            "default": ""
+          },
+          "model_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "anthropic",
+                  "openai",
+                  "google"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Provider"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[\\w.:/-]{0,100}$",
+            "title": "Model",
+            "default": ""
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Tools",
+            "default": []
+          },
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Autonomy",
+            "default": "advisory"
+          },
+          "approval_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "financial",
+                "legal",
+                "personnel",
+                "cybersecurity",
+                "production",
+                "external_communication",
+                "data_deletion"
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Approval Categories",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "manager_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Agent Id"
+          },
+          "manager_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Member Id"
+          },
+          "collaborator_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Collaborator Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "hashtag",
+          "job_title"
+        ],
+        "title": "AgentProfile"
+      },
+      "AgentSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "hashtag": {
+            "type": "string",
+            "title": "Hashtag"
+          },
+          "job_title": {
+            "type": "string",
+            "title": "Job Title"
+          },
+          "biography": {
+            "type": "string",
+            "title": "Biography"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "open_task_count": {
+            "type": "integer",
+            "title": "Open Task Count"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "hashtag",
+          "job_title",
+          "biography",
+          "department_id",
+          "department_name",
+          "manager_name",
+          "status",
+          "portrait_id",
+          "skills",
+          "open_task_count",
+          "updated_at"
+        ],
+        "title": "AgentSummary"
+      },
+      "AgentVersion": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "created",
+              "edited",
+              "default_restored",
+              "version_restored"
+            ],
+            "title": "Reason"
+          },
+          "changed_by_label": {
+            "type": "string",
+            "title": "Changed By Label"
+          },
+          "changes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Changes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "reason",
+          "changed_by_label",
+          "changes",
+          "created_at"
+        ],
+        "title": "AgentVersion"
+      },
+      "AgentWork": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "completed_last_30_days": {
+            "type": "integer",
+            "title": "Completed Last 30 Days"
+          },
+          "completed_with_due_date": {
+            "type": "integer",
+            "title": "Completed With Due Date"
+          },
+          "completed_on_time": {
+            "type": "integer",
+            "title": "Completed On Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "open",
+          "overdue",
+          "completed",
+          "completed_last_30_days",
+          "completed_with_due_date",
+          "completed_on_time"
+        ],
+        "title": "AgentWork",
+        "description": "Counted from real tasks. Nothing here is estimated."
       },
       "Approval": {
         "properties": {
@@ -4417,6 +6700,54 @@
         ],
         "title": "AuditEntry"
       },
+      "Body_setAgentPortrait": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_setAgentPortrait"
+      },
       "Body_uploadDocument": {
         "properties": {
           "file": {
@@ -4443,6 +6774,73 @@
           "file"
         ],
         "title": "Body_uploadDocument"
+      },
+      "Catalogue": {
+        "properties": {
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/Provider"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "autonomy": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Autonomy"
+          },
+          "approval_categories": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Approval Categories"
+          },
+          "writing_help": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "simulated",
+              "awaiting_credentials",
+              "unavailable"
+            ],
+            "title": "Writing Help"
+          },
+          "portrait_generation": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "simulated",
+              "awaiting_credentials",
+              "unavailable"
+            ],
+            "title": "Portrait Generation"
+          },
+          "ai_requests_per_day": {
+            "type": "integer",
+            "title": "Ai Requests Per Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tools",
+          "providers",
+          "autonomy",
+          "approval_categories",
+          "writing_help",
+          "portrait_generation",
+          "ai_requests_per_day"
+        ],
+        "title": "Catalogue"
       },
       "Channel": {
         "properties": {
@@ -4486,6 +6884,34 @@
         ],
         "title": "Channel"
       },
+      "Choice": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "always_on": {
+            "type": "boolean",
+            "title": "Always On",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "Choice"
+      },
       "ConfirmDeactivation": {
         "properties": {
           "company_name": {
@@ -4498,6 +6924,310 @@
           "company_name"
         ],
         "title": "ConfirmDeactivation"
+      },
+      "CreateAgent": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "hashtag": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,29}$",
+            "title": "Hashtag"
+          },
+          "job_title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Job Title"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "biography": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Biography",
+            "default": ""
+          },
+          "job_description": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "title": "Job Description",
+            "default": ""
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Responsibilities",
+            "default": []
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Skills",
+            "default": []
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "system_instructions": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 0,
+            "title": "System Instructions",
+            "default": ""
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "friendly",
+              "formal",
+              "empathetic",
+              "direct"
+            ],
+            "title": "Tone",
+            "default": "professional"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "brief",
+              "balanced",
+              "thorough"
+            ],
+            "title": "Detail",
+            "default": "balanced"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Language",
+            "default": ""
+          },
+          "model_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "anthropic",
+                  "openai",
+                  "google"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Provider"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[\\w.:/-]{0,100}$",
+            "title": "Model",
+            "default": ""
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Tools",
+            "default": []
+          },
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Autonomy",
+            "default": "advisory"
+          },
+          "approval_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "financial",
+                "legal",
+                "personnel",
+                "cybersecurity",
+                "production",
+                "external_communication",
+                "data_deletion"
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Approval Categories",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "manager_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Agent Id"
+          },
+          "manager_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Member Id"
+          },
+          "collaborator_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Collaborator Ids",
+            "default": []
+          },
+          "activate": {
+            "type": "boolean",
+            "title": "Activate",
+            "default": false
+          },
+          "template_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Code"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "hashtag",
+          "job_title"
+        ],
+        "title": "CreateAgent"
       },
       "CreateChannel": {
         "properties": {
@@ -4812,18 +7542,50 @@
       },
       "Department": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "name": {
             "type": "string",
-            "maxLength": 80,
-            "minLength": 2,
             "title": "Name"
           },
           "description": {
             "type": "string",
-            "maxLength": 500,
-            "minLength": 0,
-            "title": "Description",
-            "default": ""
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
           },
           "manager_member_id": {
             "anyOf": [
@@ -4836,16 +7598,6 @@
               }
             ],
             "title": "Manager Member Id"
-          },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived",
-            "default": false
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
           },
           "manager_name": {
             "anyOf": [
@@ -4873,8 +7625,13 @@
         },
         "type": "object",
         "required": [
-          "name",
           "id",
+          "name",
+          "description",
+          "status",
+          "parent_id",
+          "parent_name",
+          "manager_member_id",
           "manager_name",
           "member_count",
           "agent_count",
@@ -4904,6 +7661,202 @@
           "tasks_completed"
         ],
         "title": "DepartmentActivity"
+      },
+      "DepartmentDetail": {
+        "properties": {
+          "objectives": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Objectives",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "procedures": {
+            "items": {
+              "$ref": "#/components/schemas/Procedure"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Procedures",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "blocked_tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Blocked Tools",
+            "default": []
+          },
+          "max_autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Max Autonomy",
+            "default": "controlled_autonomous"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status",
+            "default": "active"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "manager_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Member Id"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "member_count": {
+            "type": "integer",
+            "title": "Member Count"
+          },
+          "agent_count": {
+            "type": "integer",
+            "title": "Agent Count"
+          },
+          "open_task_count": {
+            "type": "integer",
+            "title": "Open Task Count"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "parent_name",
+          "manager_name",
+          "documents",
+          "member_count",
+          "agent_count",
+          "open_task_count",
+          "updated_at"
+        ],
+        "title": "DepartmentDetail"
       },
       "Document": {
         "properties": {
@@ -4969,6 +7922,40 @@
           "can_delete"
         ],
         "title": "Document"
+      },
+      "DraftRequest": {
+        "properties": {
+          "job_title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Job Title"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "brief": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Brief",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_title"
+        ],
+        "title": "DraftRequest"
       },
       "ErrorDetail": {
         "properties": {
@@ -5149,6 +8136,132 @@
         ],
         "title": "InvitationToken"
       },
+      "Kpi": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Target"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "yearly"
+            ],
+            "title": "Period",
+            "default": "monthly"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "target"
+        ],
+        "title": "Kpi"
+      },
+      "Limits": {
+        "properties": {
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Autonomy"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Tools"
+          },
+          "autonomy_lowered": {
+            "type": "boolean",
+            "title": "Autonomy Lowered"
+          },
+          "blocked_tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Blocked Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "autonomy",
+          "tools",
+          "autonomy_lowered",
+          "blocked_tools"
+        ],
+        "title": "Limits",
+        "description": "What the AI employee may do after its department's limits are applied."
+      },
+      "Link": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Link"
+      },
       "Me": {
         "properties": {
           "id": {
@@ -5260,6 +8373,31 @@
         ],
         "title": "Member"
       },
+      "Mention": {
+        "properties": {
+          "hashtag": {
+            "type": "string",
+            "title": "Hashtag"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hashtag",
+          "agent_id",
+          "display_name"
+        ],
+        "title": "Mention",
+        "description": "The hashtag as it was written, and who it means whatever they are called now."
+      },
       "Message": {
         "properties": {
           "id": {
@@ -5283,6 +8421,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/Mention"
+            },
+            "type": "array",
+            "title": "Mentions",
+            "default": []
           }
         },
         "type": "object",
@@ -5317,11 +8463,39 @@
         "title": "MessageList",
         "description": "Newest first. Pass the last id as `before` to read further back."
       },
-      "Page_Agent_": {
+      "Model": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "supports_temperature": {
+            "type": "boolean",
+            "title": "Supports Temperature"
+          },
+          "supports_effort": {
+            "type": "boolean",
+            "title": "Supports Effort"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "supports_temperature",
+          "supports_effort"
+        ],
+        "title": "Model"
+      },
+      "Page_AgentMessage_": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Agent"
+              "$ref": "#/components/schemas/AgentMessage"
             },
             "type": "array",
             "title": "Items"
@@ -5346,7 +8520,69 @@
           "page",
           "page_size"
         ],
-        "title": "Page[Agent]"
+        "title": "Page[AgentMessage]"
+      },
+      "Page_AgentSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[AgentSummary]"
+      },
+      "Page_AgentVersion_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentVersion"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[AgentVersion]"
       },
       "Page_Approval_": {
         "properties": {
@@ -5622,6 +8858,141 @@
         ],
         "title": "PermissionInfo"
       },
+      "Preview": {
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instructions",
+          "missing",
+          "limits"
+        ],
+        "title": "Preview",
+        "description": "What the AI employee will be told. The limits are also enforced in code."
+      },
+      "Procedure": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "Procedure"
+      },
+      "ProfileDraft": {
+        "properties": {
+          "biography": {
+            "type": "string",
+            "title": "Biography",
+            "description": "Two sentences that introduce this AI employee"
+          },
+          "job_description": {
+            "type": "string",
+            "title": "Job Description",
+            "description": "One short paragraph"
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Responsibilities",
+            "description": "Four to eight, one short line each"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills",
+            "description": "Four to eight, one to three words each"
+          },
+          "system_instructions": {
+            "type": "string",
+            "title": "System Instructions",
+            "description": "How to work, what to check and what to avoid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "biography",
+          "job_description",
+          "responsibilities",
+          "skills",
+          "system_instructions"
+        ],
+        "title": "ProfileDraft",
+        "description": "Suggestions for a person to review. Never saved by themselves."
+      },
+      "Provider": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "openai",
+              "google"
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "simulated",
+              "awaiting_credentials",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/Model"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "status",
+          "models"
+        ],
+        "title": "Provider"
+      },
       "Report": {
         "properties": {
           "id": {
@@ -5837,64 +9208,79 @@
         ],
         "title": "RoleSummary"
       },
-      "SaveAgent": {
-        "properties": {
-          "display_name": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Display Name"
-          },
-          "hashtag": {
-            "type": "string",
-            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,29}$",
-            "title": "Hashtag"
-          },
-          "job_title": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 2,
-            "title": "Job Title"
-          },
-          "biography": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 0,
-            "title": "Biography",
-            "default": ""
-          },
-          "department_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Department Id"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "inactive",
-              "archived"
-            ],
-            "title": "Status",
-            "default": "inactive"
-          }
-        },
-        "type": "object",
-        "required": [
-          "display_name",
-          "hashtag",
-          "job_title"
-        ],
-        "title": "SaveAgent"
-      },
       "SaveDepartment": {
         "properties": {
+          "objectives": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Objectives",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "procedures": {
+            "items": {
+              "$ref": "#/components/schemas/Procedure"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Procedures",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "blocked_tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Blocked Tools",
+            "default": []
+          },
+          "max_autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Max Autonomy",
+            "default": "controlled_autonomous"
+          },
           "name": {
             "type": "string",
             "maxLength": 80,
@@ -5908,6 +9294,28 @@
             "title": "Description",
             "default": ""
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status",
+            "default": "active"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
           "manager_member_id": {
             "anyOf": [
               {
@@ -5920,10 +9328,15 @@
             ],
             "title": "Manager Member Id"
           },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived",
-            "default": false
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
           }
         },
         "type": "object",
@@ -6028,6 +9441,18 @@
               }
             ],
             "title": "Assignee Member Id"
+          },
+          "assignee_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Agent Id"
           }
         },
         "type": "object",
@@ -6035,6 +9460,34 @@
           "title"
         ],
         "title": "SaveTask"
+      },
+      "SaveTemplate": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "name"
+        ],
+        "title": "SaveTemplate"
       },
       "SendMessage": {
         "properties": {
@@ -6050,6 +9503,36 @@
           "body"
         ],
         "title": "SendMessage"
+      },
+      "SetAgentStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "hand_over_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand Over To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "SetAgentStatus"
       },
       "SetTaskStatus": {
         "properties": {
@@ -6205,6 +9688,18 @@
             ],
             "title": "Assignee Member Id"
           },
+          "assignee_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Agent Id"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -6299,6 +9794,457 @@
         ],
         "title": "Task"
       },
+      "Template": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "default",
+              "private"
+            ],
+            "title": "Kind"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/AgentProfile"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "profile"
+        ],
+        "title": "Template"
+      },
+      "TestAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "model"
+        ],
+        "title": "TestAnswer"
+      },
+      "TestRequest": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/AgentProfile"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "message"
+        ],
+        "title": "TestRequest"
+      },
+      "Tool": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "documents.search",
+              "tasks.read",
+              "tasks.create",
+              "messages.post",
+              "approvals.request",
+              "reports.draft",
+              "email.draft",
+              "email.send",
+              "calendar.manage",
+              "web.research",
+              "crm.update",
+              "accounting.read",
+              "workflows.run",
+              "systems.monitor"
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "leaves_company": {
+            "type": "boolean",
+            "title": "Leaves Company"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "simulated",
+              "awaiting_credentials",
+              "unavailable"
+            ],
+            "title": "Status",
+            "default": "unavailable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "leaves_company"
+        ],
+        "title": "Tool"
+      },
+      "UpdateAgent": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "hashtag": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,29}$",
+            "title": "Hashtag"
+          },
+          "job_title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Job Title"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "biography": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Biography",
+            "default": ""
+          },
+          "job_description": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "title": "Job Description",
+            "default": ""
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Responsibilities",
+            "default": []
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Skills",
+            "default": []
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "system_instructions": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 0,
+            "title": "System Instructions",
+            "default": ""
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "friendly",
+              "formal",
+              "empathetic",
+              "direct"
+            ],
+            "title": "Tone",
+            "default": "professional"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "brief",
+              "balanced",
+              "thorough"
+            ],
+            "title": "Detail",
+            "default": "balanced"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Language",
+            "default": ""
+          },
+          "model_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "anthropic",
+                  "openai",
+                  "google"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Provider"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[\\w.:/-]{0,100}$",
+            "title": "Model",
+            "default": ""
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Tools",
+            "default": []
+          },
+          "autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Autonomy",
+            "default": "advisory"
+          },
+          "approval_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "financial",
+                "legal",
+                "personnel",
+                "cybersecurity",
+                "production",
+                "external_communication",
+                "data_deletion"
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Approval Categories",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "manager_agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Agent Id"
+          },
+          "manager_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Member Id"
+          },
+          "collaborator_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Collaborator Ids",
+            "default": []
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "hashtag",
+          "job_title",
+          "version"
+        ],
+        "title": "UpdateAgent"
+      },
       "UpdateChannel": {
         "properties": {
           "description": {
@@ -6318,6 +10264,149 @@
           "is_archived"
         ],
         "title": "UpdateChannel"
+      },
+      "UpdateDepartment": {
+        "properties": {
+          "objectives": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Objectives",
+            "default": []
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Kpis",
+            "default": []
+          },
+          "procedures": {
+            "items": {
+              "$ref": "#/components/schemas/Procedure"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Procedures",
+            "default": []
+          },
+          "knowledge_notes": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Knowledge Notes",
+            "default": ""
+          },
+          "blocked_tools": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "documents.search",
+                "tasks.read",
+                "tasks.create",
+                "messages.post",
+                "approvals.request",
+                "reports.draft",
+                "email.draft",
+                "email.send",
+                "calendar.manage",
+                "web.research",
+                "crm.update",
+                "accounting.read",
+                "workflows.run",
+                "systems.monitor"
+              ]
+            },
+            "type": "array",
+            "title": "Blocked Tools",
+            "default": []
+          },
+          "max_autonomy": {
+            "type": "string",
+            "enum": [
+              "advisory",
+              "assisted",
+              "approved_autonomous",
+              "controlled_autonomous"
+            ],
+            "title": "Max Autonomy",
+            "default": "controlled_autonomous"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "archived"
+            ],
+            "title": "Status",
+            "default": "active"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "manager_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Member Id"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "updated_at"
+        ],
+        "title": "UpdateDepartment"
       },
       "UpdateMe": {
         "properties": {

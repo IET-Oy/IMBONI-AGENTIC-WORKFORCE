@@ -1,86 +1,113 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
-import { Badge, Card, EmptyState, PageHeader } from "@ui/feedback";
-import { Checkbox, SelectField, TextArea, TextField } from "@ui/field";
+import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
+import { SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { QueryState } from "@ui/query-state";
+import { SearchField } from "@ui/search-field";
 import { useSave, type FormValues } from "@ui/use-save";
+import { useUrlState } from "@ui/use-url-state";
 import { api, unwrap, type Department } from "@/lib/api/client";
 import { departmentsQuery, workspaceKey } from "@/lib/api/queries";
-import { usePeopleOptions } from "@/lib/options";
+import { words } from "@/lib/labels";
+import { useDepartmentOptions, usePeopleOptions } from "@/lib/options";
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Each department followed by its parts. One whose parent isn't listed counts as a top one. */
+export function inOrder(departments: Department[]): { department: Department; depth: number }[] {
+  const ids = new Set(departments.map((d) => d.id));
+  const below = (parent: string | null, depth: number): { department: Department; depth: number }[] =>
+    departments
+      .filter((d) => (d.parent_id && ids.has(d.parent_id) ? d.parent_id : null) === parent)
+      .flatMap((department) => [{ department, depth }, ...below(department.id, depth + 1)]);
+  return below(null, 0);
+}
+
 export function Departments() {
   const { workspace, can, open } = useWorkspace();
-  const [editing, setEditing] = useState<Department | "new">();
+  const url = useUrlState();
+  const [adding, setAdding] = useState(false);
   const departments = useQuery(departmentsQuery(workspace.id));
   const manage = can("departments.manage") && open;
+  const archived = url.get("status") === "archived";
+  const search = url.get("q").toLowerCase();
+  const defaults = useSave({
+    save: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/departments/defaults", { params: { path: { workspace_id: workspace.id } } })),
+    message: ({ added }) => (added ? `${count(added, "department was", "departments were")} added` : "You already have every default department"),
+    refresh: workspaceKey(workspace.id),
+  });
   return (
     <>
       <PageHeader
         title="Departments" description="How your company is organised."
-        action={manage && <Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> Add a department</Button>}
+        action={manage && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" busy={defaults.isPending} onClick={() => defaults.mutate()}>Add missing defaults</Button>
+            <Button onClick={() => setAdding(true)}><Plus aria-hidden className="size-4" /> Add a department</Button>
+          </div>
+        )}
       />
+      {defaults.error && <div className="mb-4"><Notice tone="error">{defaults.error.message}</Notice></div>}
+      <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
+        <SearchField label="Search departments" value={url.get("q")} onSearch={(q) => url.set({ q })} />
+        <SelectField label="Status" value={archived ? "archived" : ""} options={[{ value: "", label: "Not archived" }, { value: "archived", label: "Archived" }]} onChange={(e) => url.set({ status: e.target.value })} />
+      </div>
       <Card>
         <QueryState query={departments}>
-          {(data) => data.length === 0 ? (
-            <EmptyState title="No departments yet">{manage && "Add the first one to group people, AI employees and work."}</EmptyState>
-          ) : (
-            <ul className="divide-line divide-y">
-              {data.map((department) => (
-                <li key={department.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 text-sm">
-                  <div className="min-w-0 flex-1 basis-60">
+          {(data) => {
+            const shown = inOrder(data.filter((d) => (d.status === "archived") === archived && `${d.name} ${d.description}`.toLowerCase().includes(search)));
+            return shown.length === 0 ? <EmptyState title="No departments here" /> : (
+              <ul className="divide-line divide-y">
+                {shown.map(({ department, depth }) => (
+                  <li key={department.id} className="px-4 py-4 text-sm" style={{ paddingLeft: `${1 + Math.min(depth, 3) * 1.5}rem` }}>
                     <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold wrap-break-word">
-                      {department.name} {department.is_archived && <Badge>Archived</Badge>}
+                      <Link href={`/w/${workspace.id}/departments/${department.id}`} className="min-w-0 underline-offset-4 hover:underline">{department.name}</Link>
+                      {department.status !== "active" && <Badge>{words(department.status)}</Badge>}
                     </h2>
+                    {department.parent_name && <p className="text-muted">Part of {department.parent_name}</p>}
                     {department.description && <p className="wrap-break-word">{department.description}</p>}
                     <p className="text-muted mt-1">
-                      {department.manager_name ? `Led by ${department.manager_name}` : "No lead yet"} · {count(department.member_count, "person", "people")} · {count(department.agent_count, "AI employee", "AI employees")} · {count(department.open_task_count, "open task", "open tasks")}
+                      {department.manager_name ? `Managed by ${department.manager_name}` : "No manager yet"} · {count(department.member_count, "person", "people")} · {count(department.agent_count, "AI employee", "AI employees")} · {count(department.open_task_count, "open task", "open tasks")}
                     </p>
-                  </div>
-                  {manage && <Button variant="quiet" aria-label={`Edit ${department.name}`} onClick={() => setEditing(department)}>Edit</Button>}
-                </li>
-              ))}
-            </ul>
-          )}
+                  </li>
+                ))}
+              </ul>
+            );
+          }}
         </QueryState>
       </Card>
-      {editing && <DepartmentDialog department={editing === "new" ? undefined : editing} onClose={() => setEditing(undefined)} />}
+      {adding && <AddDepartment onClose={() => setAdding(false)} />}
     </>
   );
 }
 
-function DepartmentDialog({ department, onClose }: { department?: Department; onClose: () => void }) {
+function AddDepartment({ onClose }: { onClose: () => void }) {
   const { workspace } = useWorkspace();
-  const people = usePeopleOptions(department && { id: department.manager_member_id ?? null, name: department.manager_name });
+  const people = usePeopleOptions();
   const save = useSave({
-    save: (values: FormValues) => {
-      const body = {
-        name: values.text("name"), description: values.text("description"),
-        manager_member_id: values.id("manager_member_id"), is_archived: values.checked("is_archived"),
-      };
-      return unwrap(department
-        ? api.PUT("/v1/workspaces/{workspace_id}/departments/{department_id}", { params: { path: { workspace_id: workspace.id, department_id: department.id } }, body })
-        : api.POST("/v1/workspaces/{workspace_id}/departments", { params: { path: { workspace_id: workspace.id } }, body }));
-    },
-    message: (saved) => `${saved.name} was ${department ? "saved" : "added"}`,
+    save: (values: FormValues) => unwrap(api.POST("/v1/workspaces/{workspace_id}/departments", {
+      params: { path: { workspace_id: workspace.id } },
+      body: { name: values.text("name"), description: values.text("description"), parent_id: values.id("parent_id"), manager_member_id: values.id("manager_member_id"),
+        status: "active", document_ids: [], objectives: [], kpis: [], procedures: [], knowledge_notes: "", blocked_tools: [], max_autonomy: "controlled_autonomous",
+      },
+    })),
+    message: (saved) => `${saved.name} was added`,
     refresh: workspaceKey(workspace.id),
     onDone: onClose,
   });
   return (
-    <FormDialog title={department?.name ?? "Add a department"} submit={department ? "Save changes" : "Add department"} saving={save} onSubmit={(values) => save.mutate(values)} onClose={onClose}>
-      <TextField label="Name" name="name" defaultValue={department?.name} minLength={2} maxLength={80} required />
-      <TextArea label="Description" name="description" defaultValue={department?.description} maxLength={500} />
-      <SelectField
-        key={people.options.length} label="Lead" name="manager_member_id" placeholder="No lead yet" options={people.options} defaultValue={department?.manager_member_id ?? ""}
-        hint={`Shown as the lead. What they can do comes from their role, which you set under People.${people.truncated ? " Shows the first 100 people." : ""}`}
-      />
-      {department && <Checkbox label="Archived" hint="Existing records stay, but nothing new can be added to it." name="is_archived" defaultChecked={department.is_archived} />}
+    <FormDialog title="Add a department" submit="Add department" saving={save} onSubmit={(values) => save.mutate(values)} onClose={onClose}>
+      <TextField label="Name" name="name" minLength={2} maxLength={80} required />
+      <TextArea label="Description" name="description" maxLength={500} />
+      <SelectField label="Part of" name="parent_id" placeholder="No other department" options={useDepartmentOptions()} />
+      <SelectField label="Manager" name="manager_member_id" placeholder="No manager yet" options={people.options} />
+      <p className="text-muted text-sm">Add objectives, KPIs and procedures on its own page afterwards.</p>
     </FormDialog>
   );
 }

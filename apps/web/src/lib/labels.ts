@@ -24,6 +24,11 @@ export const ACTIONS: Record<string, string> = {
   "department.updated": "changed the department",
   "agent.created": "created the AI employee",
   "agent.updated": "changed the AI employee",
+  "agent.status_changed": "changed the status of the AI employee",
+  "agent.default_team_added": "added",
+  "agent_template.created": "saved the template",
+  "agent_template.deleted": "deleted the template",
+  "department.defaults_added": "added",
   "task.created": "created the task",
   "task.updated": "changed the task",
   "task.status_changed": "changed the status of the task",
@@ -51,7 +56,9 @@ export function describe(entry: AuditEntry): string {
 
 const FIELDS: Record<string, string> = {
   work_start: "Day starts", work_end: "Day ends", manager_name: "Manager", department_name: "Department",
-  assignee_name: "Assigned to", due_on: "Due", is_archived: "Archived", trial_ends_at: "Trial ends",
+  assignee_name: "Assigned to", due_on: "Due", is_archived: "Archived", parent_name: "Part of", also_changed: "Also changed", max_autonomy: "Most independence allowed",
+  handed_over_to: "Handed over to", tasks_moved: "Open tasks handed over", tasks_unassigned: "Open tasks left without anyone",
+  job_title: "Job title", portrait: "Picture", kpis: "KPIs", trial_ends_at: "Trial ends",
 };
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const words = (key: string) => {
@@ -59,15 +66,18 @@ export const words = (key: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+export const fieldName = (key: string) => FIELDS[key] ?? words(key);
+
 function show(field: string, value: unknown): string {
   if (value === null || value === "") return "none";
   if (typeof value === "boolean") return value ? "yes" : "no";
   if (field === "working_days" && Array.isArray(value)) {
     return value.map((day) => WEEKDAYS[Number(day) - 1]).join(", ");
   }
+  if (field === "also_changed" && Array.isArray(value)) return value.map((key) => fieldName(String(key)).toLowerCase()).join(", ");
   if (Array.isArray(value)) return value.map((item) => String(item)).join(", ");
   if (field === "work_start" || field === "work_end") return String(value).slice(0, 5);
-  if (field === "status") return words(String(value));
+  if (field === "status" || field.endsWith("autonomy")) return words(String(value));
   return String(value);
 }
 
@@ -84,9 +94,20 @@ export function changes(entry: AuditEntry): string[] {
   return Object.entries(details)
     .filter(([, value]) => !(Array.isArray(value) && value.length === 0))
     .map(([field, value]) => {
-      const label = FIELDS[field] ?? words(field);
+      const label = fieldName(field);
       return isChange(value)
         ? `${label}: ${show(field, value.from)} → ${show(field, value.to)}`
         : `${label}: ${show(field, value)}`;
     });
+}
+
+/** A value from a profile's history, in full. */
+export function describeValue(value: unknown): string {
+  if (value === null || value === "" || (Array.isArray(value) && value.length === 0)) return "none";
+  if (Array.isArray(value)) return value.map(describeValue).join("\n");
+  if (typeof value === "object") {
+    const { name, target, period } = value as Record<string, unknown>;
+    return `${String(name)}: ${String(target)} (${String(period)})`;
+  }
+  return String(value);
 }

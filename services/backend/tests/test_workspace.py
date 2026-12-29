@@ -27,7 +27,8 @@ def test_new_workspace_starts_with_owner_trial_and_audit_record(owner):
     assert body["subscription"]["status"] == "trialing"
     assert body["subscription"]["seats_used"] == 1
     assert [e["action"] for e in owner.ws("GET", "/audit-log").json()["items"]] == [
-        "workspace.created"
+        "department.defaults_added",
+        "workspace.created",
     ]
 
 
@@ -281,9 +282,9 @@ def test_audit_log_filters_by_date(owner):
     def total(**p):
         return owner.ws("GET", "/audit-log", params=p).json()["total"]
 
-    assert total(since=entry["created_at"]) == 1
+    assert total(since=entry["created_at"]) == 2
     assert total(until=entry["created_at"]) == 0
-    assert total(q="olive") == 1
+    assert total(q="olive") == 2
 
 
 def test_profile_name_can_be_changed(owner):

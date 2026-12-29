@@ -1,6 +1,8 @@
 import { describe as group, expect, test } from "vitest";
-import { ApiError, unwrap, type AuditEntry } from "./api/client";
-import { changes, describe } from "./labels";
+import { inOrder } from "@/components/departments";
+import { cleanProfile, cropOf, EMPTY_PROFILE, splitMentions, suggestHashtag } from "./agent-profile";
+import { ApiError, unwrap, type AuditEntry, type Department } from "./api/client";
+import { changes, describe, describeValue } from "./labels";
 import { formatBytes, formatDay } from "@ui/format";
 import { safePath } from "@ui/safe-path";
 import { startOfDay } from "@ui/time";
@@ -69,4 +71,35 @@ group("formatting", () => {
     "%i bytes", (bytes, text) => expect(formatBytes(bytes)).toBe(text),
   );
   test("a due date is never shifted by a timezone", () => expect(formatDay("2026-03-01")).toBe("1 Mar 2026"));
+});
+
+group("AI employee profiles", () => {
+  test.each([["Money & Tax Bot", "money_tax_bot"], ["Élodie", "elodie"], ["7 Seas", "seas"], ["…", ""], ["x".repeat(40), "x".repeat(30)]])(
+    "%s suggests #%s", (name, tag) => expect(suggestHashtag(name)).toBe(tag),
+  );
+  test("crops a centred square, and stays inside when zoomed into a corner", () => {
+    expect(cropOf({ width: 200, height: 100 }, 1, 0.5, 0.5)).toEqual({ left: 0.25, top: 0, width: 0.5 });
+    expect(cropOf({ width: 200, height: 100 }, 2, 1, 1)).toEqual({ left: 0.75, top: 0.5, width: 0.25 });
+  });
+  test("links only the hashtags the server recognised", () => {
+    const mention = { hashtag: "nia" };
+    expect(splitMentions("Ask #Nia, not #nobody or a#nia", [mention])).toEqual(["Ask ", { text: "#Nia", mention }, ", not ", "#nobody", " or a#nia"]);
+    expect(splitMentions("plain", [])).toEqual(["plain"]);
+  });
+  test("empty lines and rows are left out when saving", () => {
+    const saved = cleanProfile({ ...EMPTY_PROFILE, hashtag: "#Nia", skills: ["Maths", " ", ""], kpis: [{ name: "", target: "", period: "monthly" }] });
+    expect([saved.hashtag, saved.skills, saved.kpis]).toEqual(["Nia", ["Maths"], []]);
+  });
+  test("history shows lists and targets in words", () => {
+    expect(describeValue([{ name: "Speed", target: "1 day", period: "weekly" }])).toBe("Speed: 1 day (weekly)");
+    expect(describeValue([])).toBe("none");
+  });
+});
+
+group("department order", () => {
+  test("parts follow their department, and an orphan stays visible", () => {
+    const make = (id: string, parent_id: string | null) => ({ id, parent_id }) as Department;
+    const order = inOrder([make("b", null), make("a1", "a"), make("a", null), make("x", "hidden")]);
+    expect(order.map(({ department, depth }) => `${department.id}${depth}`)).toEqual(["b0", "a0", "a11", "x0"]);
+  });
 });

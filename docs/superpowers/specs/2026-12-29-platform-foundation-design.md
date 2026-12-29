@@ -140,7 +140,6 @@ If a later module prompt implies another order, this table is revised rather tha
 
 | Item | Needed by |
 |---|---|
-| Names of the 16 departments and default agent profiles | Stage 2 |
 | Supabase project, in a region of your choice | First deployment; stage 1 can be built and tested locally |
 | API key for at least one AI provider | Stage 3 live execution |
 | Backend container host | First deployment |

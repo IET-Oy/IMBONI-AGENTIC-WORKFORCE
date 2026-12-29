@@ -1,8 +1,8 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from imboni.core.context import WorkspaceContext, not_allowed
 from imboni.core.db import fetch_one
@@ -11,7 +11,7 @@ from imboni.core.fields import LongText, Title
 from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
-from imboni.modules.workforce import departments
+from imboni.modules.workforce import agents, departments
 
 TaskStatus = Literal["open", "in_progress", "blocked", "done", "cancelled"]
 TaskPriority = Literal["low", "normal", "high", "urgent"]
@@ -24,11 +24,31 @@ class SaveTask(BaseModel):
     priority: TaskPriority = "normal"
     due_on: date | None = None
     department_id: UUID | None = None
+    # A person or an AI employee, not both.
     assignee_member_id: UUID | None = None
+    assignee_agent_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_assignee(self) -> Self:
+        if self.assignee_member_id and self.assignee_agent_id:
+            raise ValueError("Assign the task to a person or an AI employee, not both")
+        return self
 
 
 class SetTaskStatus(BaseModel):
     status: TaskStatus
+
+
+class AgentWork(BaseModel):
+    """Counted from real tasks. Nothing here is estimated."""
+
+    as_of: datetime
+    open: int
+    overdue: int
+    completed: int
+    completed_last_30_days: int
+    completed_with_due_date: int
+    completed_on_time: int
 
 
 class Task(SaveTask):
@@ -48,7 +68,7 @@ class Task(SaveTask):
 # Overdue is judged by the date where the company is, not where the server is.
 _SELECT = """
     select t.*, d.name as department_name,
-      coalesce(nullif(au.full_name, ''), au.email) as assignee_name,
+      coalesce(aa.display_name, nullif(au.full_name, ''), au.email) as assignee_name,
       coalesce(nullif(cu.full_name, ''), cu.email, 'Former member') as created_by_name,
       coalesce(t.due_on < (now() at time zone s.timezone)::date
         and t.status in ('open', 'in_progress', 'blocked'), false) as is_overdue
@@ -57,6 +77,7 @@ _SELECT = """
       left join app.departments d on d.id = t.department_id
       left join app.memberships am on am.id = t.assignee_member_id
       left join app.users au on au.id = am.user_id
+      left join app.agents aa on aa.id = t.assignee_agent_id
       left join app.users cu on cu.id = t.created_by
     where t.tenant_id = %(tenant)s
 """
@@ -95,6 +116,7 @@ async def search(
     view: TaskView,
     status: TaskStatus | None,
     department_id: UUID | None,
+    agent_id: UUID | None,
 ) -> Page[Task]:
     inner = (
         _SELECT
@@ -103,6 +125,7 @@ async def search(
                or strpos(lower(t.title || ' ' || t.description), lower(%(query)s)) > 0)
           and (%(status)s::text is null or t.status = %(status)s)
           and (%(department)s::uuid is null or t.department_id = %(department)s)
+          and (%(agent)s::uuid is null or t.assignee_agent_id = %(agent)s)
         """
     )
     filtered = (
@@ -123,6 +146,7 @@ async def search(
             "query": query,
             "status": status,
             "department": department_id,
+            "agent": agent_id,
             "view": view,
         },
         order="due_on nulls last, created_at desc, id",
@@ -149,7 +173,11 @@ async def _lock(ctx: WorkspaceContext, task_id: UUID) -> Task:
     return await get(ctx, task_id)
 
 
-async def _check_assignee(ctx: WorkspaceContext, member_id: UUID | None) -> None:
+async def _check_assignee(
+    ctx: WorkspaceContext, member_id: UUID | None, agent_id: UUID | None
+) -> None:
+    if agent_id:
+        await agents.get_active(ctx, agent_id)
     if member_id is None:
         return
     found = await fetch_one(
@@ -163,12 +191,13 @@ async def _check_assignee(ctx: WorkspaceContext, member_id: UUID | None) -> None
 
 async def create(ctx: WorkspaceContext, body: SaveTask) -> Task:
     await departments.require_open(ctx, body.department_id)
-    await _check_assignee(ctx, body.assignee_member_id)
+    await _check_assignee(ctx, body.assignee_member_id, body.assignee_agent_id)
     row = await fetch_one(
         ctx.conn,
         "insert into app.tasks (tenant_id, title, description, priority, due_on, department_id,"
-        " assignee_member_id, created_by) values (%(tenant)s, %(title)s, %(description)s,"
-        " %(priority)s, %(due_on)s, %(department_id)s, %(assignee_member_id)s, %(user)s)"
+        " assignee_member_id, assignee_agent_id, created_by) values (%(tenant)s, %(title)s,"
+        " %(description)s, %(priority)s, %(due_on)s, %(department_id)s, %(assignee_member_id)s,"
+        " %(assignee_agent_id)s, %(user)s)"
         " returning id",
         {**body.model_dump(), "tenant": ctx.tenant_id, "user": ctx.user_id},
     )
@@ -185,12 +214,16 @@ async def update(ctx: WorkspaceContext, task_id: UUID, body: SaveTask) -> Task:
         raise not_allowed()
     if body.department_id != before.department_id:
         await departments.require_open(ctx, body.department_id)
-    if body.assignee_member_id != before.assignee_member_id:
-        await _check_assignee(ctx, body.assignee_member_id)
+    if (body.assignee_member_id, body.assignee_agent_id) != (
+        before.assignee_member_id,
+        before.assignee_agent_id,
+    ):
+        await _check_assignee(ctx, body.assignee_member_id, body.assignee_agent_id)
     await ctx.conn.execute(
         "update app.tasks set title = %(title)s, description = %(description)s,"
         " priority = %(priority)s, due_on = %(due_on)s, department_id = %(department_id)s,"
-        " assignee_member_id = %(assignee_member_id)s where id = %(id)s and tenant_id = %(tenant)s",
+        " assignee_member_id = %(assignee_member_id)s, assignee_agent_id = %(assignee_agent_id)s"
+        " where id = %(id)s and tenant_id = %(tenant)s",
         {**body.model_dump(), "id": task_id, "tenant": ctx.tenant_id},
     )
     after = await get(ctx, task_id)
@@ -232,3 +265,28 @@ async def set_status(ctx: WorkspaceContext, task_id: UUID, status: TaskStatus) -
         details={"from": before.status, "to": status},
     )
     return await get(ctx, task_id)
+
+
+async def agent_work(ctx: WorkspaceContext, agent_id: UUID) -> AgentWork:
+    await agents.get(ctx, agent_id)
+    row = await fetch_one(
+        ctx.conn,
+        """
+        select now() as as_of,
+          count(*) filter (where t.status in ('open', 'in_progress', 'blocked')) as open,
+          count(*) filter (where t.status in ('open', 'in_progress', 'blocked')
+            and t.due_on < (now() at time zone s.timezone)::date) as overdue,
+          count(*) filter (where t.status = 'done') as completed,
+          count(*) filter (where t.status = 'done'
+            and t.completed_at > now() - interval '30 days') as completed_last_30_days,
+          count(*) filter (where t.status = 'done' and t.due_on is not null)
+            as completed_with_due_date,
+          count(*) filter (where t.status = 'done'
+            and (t.completed_at at time zone s.timezone)::date <= t.due_on) as completed_on_time
+        from app.company_settings s
+          left join app.tasks t on t.tenant_id = s.tenant_id and t.assignee_agent_id = %(agent)s
+        where s.tenant_id = %(tenant)s
+        """,
+        {"tenant": ctx.tenant_id, "agent": agent_id},
+    )
+    return AgentWork.model_validate(row)

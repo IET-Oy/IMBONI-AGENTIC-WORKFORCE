@@ -1,6 +1,7 @@
 "use client";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Plus, Send } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
@@ -11,7 +12,8 @@ import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { useUrlState } from "@ui/use-url-state";
-import { api, unwrap, type Channel } from "@/lib/api/client";
+import { api, unwrap, type Channel, type Message } from "@/lib/api/client";
+import { splitMentions } from "@/lib/agent-profile";
 import { channelsQuery, workspaceKey } from "@/lib/api/queries";
 
 export function Messages() {
@@ -107,7 +109,7 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
                 <strong className="font-semibold">{message.author_label}</strong>{message.author_user_id === me.id && " (you)"}{" "}
                 <time dateTime={message.created_at} className="text-muted">{formatDateTime(message.created_at, workspace.timezone)}</time>
               </p>
-              <p className="wrap-break-word whitespace-pre-line">{message.body}</p>
+              <MessageBody message={message} />
             </article>
           ))}
           {messages.hasNextPage && (
@@ -129,7 +131,7 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
           >
             {messages.error && messages.data && <Notice tone="warn">New messages aren&apos;t loading. {messages.error.message}</Notice>}
             {send.error && <Notice tone="error">{send.error.message}</Notice>}
-            <TextArea label={`Message # ${channel.name}`} name="body" rows={2} maxLength={8000} required />
+            <TextArea label={`Message # ${channel.name}`} name="body" rows={2} maxLength={8000} hint="Mention an AI employee with its #hashtag. It can't answer yet." required />
             <Button type="submit" busy={send.isPending}><Send aria-hidden className="size-4" /> Send</Button>
           </form>
         ) : (
@@ -137,6 +139,18 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
         )}
       </div>
     </Card>
+  );
+}
+
+/** Links each hashtag to the AI employee it meant, whatever that one is called now. */
+export function MessageBody({ message }: { message: Pick<Message, "body" | "mentions"> }) {
+  const { workspace } = useWorkspace();
+  return (
+    <p className="wrap-break-word whitespace-pre-line">
+      {splitMentions(message.body, message.mentions).map((part, i) => typeof part === "string" ? part : (
+        <Link key={i} href={`/w/${workspace.id}/agents/${part.mention.agent_id}`} title={part.mention.display_name} className="text-brand font-medium underline underline-offset-4">{part.text}</Link>
+      ))}
+    </p>
   );
 }
 

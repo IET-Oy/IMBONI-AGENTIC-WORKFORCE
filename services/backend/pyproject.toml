@@ -13,6 +13,8 @@ dependencies = [
   "python-multipart>=0.0.20",
   "tzdata",
   "uvicorn[standard]>=0.34",
+  "anthropic>=2.25,<3",
+  "pillow>=12,<13",
 ]
 
 [dependency-groups]
@@ -59,7 +61,7 @@ layers = [
   "imboni.modules.workforce | imboni.modules.identity",
   "imboni.modules.roles | imboni.modules.entitlements",
   "imboni.modules.audit",
-  "imboni.adapters",
+  "imboni.adapters | imboni.ai",
   "imboni.core",
 ]
 

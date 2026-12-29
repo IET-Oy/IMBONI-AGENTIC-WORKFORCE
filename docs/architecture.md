@@ -55,3 +55,13 @@ select app.grant_platform_administrator('person@example.com');
 ```
 
 No API can do this. Administrators can add others from then on.
+
+## AI employees
+
+- **Identity.** Tasks, messages, history and reporting lines refer to `agents.id`, which can't be updated. The name, hashtag and picture are ordinary fields. Every hashtag an AI employee has had stays reserved for it in `agent_hashtags`, so old mentions keep working and nobody else can take one.
+- **History.** Every change to a profile adds a row to `agent_versions` in the same transaction. The API role can add and read rows, not change or delete them. Restoring an old version adds a new one.
+- **Simultaneous edits.** A save names the version it started from (`version` for AI employees, `updated_at` for departments). If someone saved in between, the API answers 409 `changed_meanwhile`.
+- **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Five approval categories (financial, legal, personnel, cybersecurity, production) are always on. Nothing runs tools yet, so the engine must apply these limits again at the moment of execution.
+- **Templates.** The 18 defaults are code (`modules/workforce/defaults.py`). Private templates are tenant rows. Both are copied when used, so a later change never reaches an existing AI employee.
+- **Pictures.** Decoded, turned upright, cropped to 512 px and re-encoded, which drops hidden details such as location. They sit in a private bucket under the tenant's id and are served by the API after the usual checks.
+- **AI requests.** `imboni/ai/providers.py` is the only code that talks to a provider. Writing help and tests save nothing to a profile and send no tools. Each request is recorded in `ai_requests` before it is sent, and a company can make 100 a day. If Claude declines a request, Anthropic's own fallback may answer with another Claude model; the answer names the model that wrote it.

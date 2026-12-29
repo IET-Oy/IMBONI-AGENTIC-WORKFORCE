@@ -99,8 +99,8 @@ def test_department_role_cannot_hold_company_wide_power(owner, permission):
 
 
 def test_department_manager_only_manages_their_department(owner, join):
-    sales = owner.add("/departments", name="Sales")["id"]
-    legal = owner.add("/departments", name="Legal")["id"]
+    sales = owner.add("/departments", name="Field Sales")["id"]
+    legal = owner.add("/departments", name="Courts")["id"]
     manager = join(owner, "department_manager", sales)
     for department, status in ((sales, 200), (legal, 403), (None, 403)):
         task = owner.add("/tasks", title="Task", department_id=department)["id"]

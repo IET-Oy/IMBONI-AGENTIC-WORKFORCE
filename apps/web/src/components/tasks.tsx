@@ -17,7 +17,7 @@ import { useUrlState } from "@ui/use-url-state";
 import { api, unwrap, type Task } from "@/lib/api/client";
 import { tasksQuery, workspaceKey } from "@/lib/api/queries";
 import { words } from "@/lib/labels";
-import { useDepartmentOptions, usePeopleOptions } from "@/lib/options";
+import { useAgentOptions, useDepartmentOptions, usePeopleOptions } from "@/lib/options";
 
 const PAGE_SIZE = 20;
 const VIEWS = [["active", "Active"], ["mine", "Mine"], ["overdue", "Overdue"], ["all", "All"]] as const;
@@ -38,11 +38,11 @@ export function Tasks() {
   return (
     <>
       <PageHeader
-        title="Tasks" description="Work for the people in your company."
+        title="Tasks" description="Work for people and AI employees."
         action={can("tasks.create") && open && <Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> New task</Button>}
       />
       <div className="mb-6">
-        <Notice>Automated workflows and work by AI employees aren&apos;t available yet.</Notice>
+        <Notice>You can give tasks to active AI employees to plan ahead. They can&apos;t carry them out yet, and automated workflows aren&apos;t available either.</Notice>
       </div>
       <Segmented label="View" value={view} options={VIEWS} onChange={(next) => url.set({ view: next === "active" ? "" : next })} />
       <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
@@ -113,13 +113,22 @@ function TaskDialog({ task, onClose }: { task?: Task; onClose: () => void }) {
   const { workspace, can, open } = useWorkspace();
   const departments = useDepartmentOptions(task && { id: task.department_id ?? null, name: task.department_name });
   const people = usePeopleOptions(task && { id: task.assignee_member_id ?? null, name: task.assignee_name });
+  const agents = useAgentOptions({
+    activeOnly: true, current: task?.assignee_agent_id ? [{ id: task.assignee_agent_id, name: task.assignee_name ?? "Current AI employee" }] : [],
+  });
+  const assignees = [
+    ...people.options.map((o) => ({ ...o, value: `member:${o.value}` })),
+    ...agents.map((o) => ({ value: `agent:${o.value}`, label: `AI: ${o.label}` })),
+  ];
+  const assigned = task?.assignee_agent_id ? `agent:${task.assignee_agent_id}` : task?.assignee_member_id ? `member:${task.assignee_member_id}` : "";
   const editable = open && (task ? task.can_edit : true);
   const save = useSave({
     save: (values: FormValues) => {
+      const [kind, id = null] = values.text("assignee").split(":");
       const body = {
         title: values.text("title"), description: values.text("description"), due_on: values.id("due_on"),
         priority: values.text("priority") as Task["priority"], department_id: values.id("department_id"),
-        assignee_member_id: values.id("assignee_member_id"),
+        assignee_member_id: kind === "member" ? id : null, assignee_agent_id: kind === "agent" ? id : null,
       };
       return unwrap(task
         ? api.PUT("/v1/workspaces/{workspace_id}/tasks/{task_id}", { params: { path: { workspace_id: workspace.id, task_id: task.id } }, body })
@@ -141,10 +150,10 @@ function TaskDialog({ task, onClose }: { task?: Task; onClose: () => void }) {
         <TextField label="Due date" name="due_on" type="date" defaultValue={task?.due_on ?? ""} />
       </div>
       <SelectField key={`d${departments.length}`} label="Department" name="department_id" placeholder="Whole company" options={departments} defaultValue={task?.department_id ?? ""} />
-      {(can("members.read") || people.options.length > 0) && (
+      {(can("members.read") || assignees.length > 0) && (
         <SelectField
-          key={`p${people.options.length}`} label="Assign to" name="assignee_member_id" placeholder="Nobody yet" options={people.options}
-          defaultValue={task?.assignee_member_id ?? ""} hint={people.truncated ? "Shows the first 100 people" : undefined}
+          key={`a${assignees.length}`} label="Assign to" name="assignee" placeholder="Nobody yet" options={assignees} defaultValue={assigned}
+          hint={people.truncated ? "Shows the first 100 people" : undefined}
         />
       )}
       {task && <p className="text-muted text-sm">Created by {task.created_by_name}</p>}

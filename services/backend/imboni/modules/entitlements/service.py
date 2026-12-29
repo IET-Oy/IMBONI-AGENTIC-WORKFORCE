@@ -43,7 +43,8 @@ async def get_subscription(ctx: WorkspaceContext) -> Subscription:
           (select count(*) from app.agents a
             where a.tenant_id = s.tenant_id and a.status <> 'archived') as agents_used,
           (select coalesce(sum(d.size_bytes), 0)::bigint from app.documents d
-            where d.tenant_id = s.tenant_id) as storage_used_bytes
+            where d.tenant_id = s.tenant_id) + (select coalesce(sum(g.size_bytes), 0)::bigint
+            from app.agent_portraits g where g.tenant_id = s.tenant_id) as storage_used_bytes
         from app.subscriptions s join app.plans p on p.code = s.plan_code
         where s.tenant_id = %s
         """,
@@ -76,6 +77,26 @@ async def require_free_agent(ctx: WorkspaceContext) -> None:
     current = await get_subscription(ctx)
     if current.agents_used >= current.agents_limit:
         raise AppError(409, "agent_limit_reached", "Your plan's limit for AI employees is reached.")
+
+
+# Provisional, like the plan limits, until commercial plans are defined.
+AI_REQUESTS_PER_DAY = 100
+
+
+async def require_ai_request(ctx: WorkspaceContext) -> None:
+    """Counts requests in progress and failed ones too: the provider may charge for them."""
+    row = await fetch_one(
+        ctx.conn,
+        "select count(*) as used from app.ai_requests where tenant_id = %s"
+        " and created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC'",
+        (ctx.tenant_id,),
+    )
+    if row and row["used"] >= AI_REQUESTS_PER_DAY:
+        raise AppError(
+            429,
+            "ai_limit_reached",
+            f"Your company has used today's {AI_REQUESTS_PER_DAY} AI requests. Try again tomorrow.",
+        )
 
 
 async def require_storage(ctx: WorkspaceContext, size: int) -> None:

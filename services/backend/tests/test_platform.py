@@ -12,14 +12,23 @@ from tests.conftest import role_url
 from tests.test_workspace import code
 
 CONTENT = [
+    "agent_collaborators",
+    "agent_documents",
+    "agent_hashtags",
+    "agent_portraits",
+    "agent_templates",
+    "agent_versions",
     "agents",
+    "ai_requests",
     "approvals",
     "audit_log",
     "channels",
+    "department_documents",
     "departments",
     "documents",
     "integrations",
     "invitations",
+    "message_mentions",
     "messages",
     "reports",
     "tasks",

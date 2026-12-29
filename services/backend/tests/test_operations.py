@@ -12,31 +12,16 @@ AGENT = {"display_name": "Ada", "hashtag": "ada", "job_title": "Analyst"}
 
 
 def test_department_lifecycle(owner):
-    department = owner.add("/departments", name="Sales", manager_member_id=owner.member_id())
+    department = owner.add("/departments", name="Field Work", manager_member_id=owner.member_id())
     assert department["manager_name"] == "Olive Owner"
-    assert code(owner.ws("POST", "/departments", json={"name": "SALES"})) == (409, "name_taken")
+    assert code(owner.ws("POST", "/departments", json={"name": "FIELD WORK"})) == (
+        409,
+        "name_taken",
+    )
     path = f"/departments/{department['id']}"
-    assert owner.ws("PUT", path, json={"name": "Sales", "is_archived": True}).status_code == 200
+    assert owner.ws("PUT", path, json={**department, "status": "archived"}).status_code == 200
     late = {"title": "Late", "department_id": department["id"]}
     assert code(owner.ws("POST", "/tasks", json=late)) == (422, "department_archived")
-
-
-def test_agent_keeps_its_id_when_everything_else_changes(owner):
-    agent = owner.add("/agents", **AGENT)
-    changed = {**AGENT, "display_name": "Zed", "hashtag": "ZED", "job_title": "Closer"}
-    saved = owner.ws("PUT", f"/agents/{agent['id']}", json=changed).json()
-    assert (saved["id"], saved["display_name"], saved["hashtag"]) == (agent["id"], "Zed", "zed")
-    owner.add("/agents", **AGENT)
-    assert code(owner.ws("POST", "/agents", json={**AGENT, "hashtag": "zed"})) == (
-        409,
-        "hashtag_taken",
-    )
-    assert owner.ws("GET", "/agents", params={"q": "#zed"}).json()["total"] == 1
-
-
-@pytest.mark.parametrize("change", [{"status": "active"}, {"hashtag": "no spaces"}])
-def test_agent_cannot_be_activated_or_misnamed(owner, change):
-    assert owner.ws("POST", "/agents", json={**AGENT, **change}).status_code == 422
 
 
 def test_agent_limit_holds_under_concurrency_and_archiving_frees_a_place(owner, admin_db):
@@ -58,11 +43,18 @@ def test_agent_limit_holds_under_concurrency_and_archiving_frees_a_place(owner, 
         )
     assert sorted(r.status_code for r in results) == [201, 201, 409, 409, 409]
     first = next(r.json() for r in results if r.status_code == 201)
-    owner.ws("PUT", f"/agents/{first['id']}", json={**first, "status": "archived"})
+    status = f"/agents/{first['id']}/status"
+    assert owner.ws("PUT", status, json={"status": "archived"}).status_code == 200
     owner.add("/agents", **AGENT)
-    assert code(
-        owner.ws("PUT", f"/agents/{first['id']}", json={**first, "status": "inactive"})
-    ) == (409, "agent_limit_reached")
+    assert code(owner.ws("PUT", status, json={"status": "inactive"})) == (
+        409,
+        "agent_limit_reached",
+    )
+    assert code(owner.ws("POST", f"/agents/{first['id']}/duplicate")) == (
+        409,
+        "agent_limit_reached",
+    )
+    assert code(owner.ws("POST", "/agents/default-team")) == (409, "agent_limit_reached")
 
 
 def test_task_rights(owner, join):
@@ -202,7 +194,7 @@ def test_only_one_of_two_simultaneous_decisions_counts(owner, join):
 
 def test_report_is_a_snapshot_of_real_records(owner):
     day = str((datetime.now(UTC) + timedelta(hours=3)).date())  # Nairobi
-    department = owner.add("/departments", name="Sales")["id"]
+    department = owner.add("/departments", name="Field Work")["id"]
     task = owner.add("/tasks", title="One", department_id=department)["id"]
     owner.ws("PUT", f"/tasks/{task}/status", json={"status": "done"})
     owner.add("/tasks", title="Two")
@@ -210,7 +202,7 @@ def test_report_is_a_snapshot_of_real_records(owner):
     data = report["data"]
     assert (data["tasks_created"], data["tasks_completed"], data["messages_sent"]) == (2, 1, 0)
     assert data["departments"] == [
-        {"name": "Sales", "tasks_created": 1, "tasks_completed": 1},
+        {"name": "Field Work", "tasks_created": 1, "tasks_completed": 1},
         {"name": "Whole company", "tasks_created": 1, "tasks_completed": 0},
     ]
     owner.add("/tasks", title="Three")

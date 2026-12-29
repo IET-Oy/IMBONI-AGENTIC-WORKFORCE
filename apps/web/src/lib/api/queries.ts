@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap } from "./client";
+import { api, unwrap, type AgentProfile } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -83,4 +83,57 @@ export const reportQuery = (id: string, reportId: string) =>
     queryKey: [...workspaceKey(id), "report", reportId],
     queryFn: () =>
       unwrap(api.GET("/v1/workspaces/{workspace_id}/reports/{report_id}", { params: { path: { ...at(id), report_id: reportId } } })),
+  });
+
+const one = <T>(id: string, name: string, key: string, queryFn: () => Promise<T>) =>
+  queryOptions({ queryKey: [...workspaceKey(id), name, key], queryFn });
+
+export const departmentQuery = (id: string, departmentId: string) =>
+  one(id, "department", departmentId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/departments/{department_id}", { params: { path: { ...at(id), department_id: departmentId } } })));
+
+export const agentQuery = (id: string, agentId: string) =>
+  one(id, "agent", agentId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agents/{agent_id}", { params: { path: { ...at(id), agent_id: agentId } } })));
+
+export const agentWorkQuery = (id: string, agentId: string) =>
+  one(id, "agent-work", agentId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agents/{agent_id}/work", { params: { path: { ...at(id), agent_id: agentId } } })));
+
+export const agentVersionsQuery = (id: string, agentId: string, query: QueryOf<"listAgentVersions">) =>
+  list(id, "agent-versions", { agentId, ...query }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agents/{agent_id}/versions", { params: { path: { ...at(id), agent_id: agentId }, query } })));
+
+export const agentMessagesQuery = (id: string, agentId: string, query: QueryOf<"listAgentMessages">) =>
+  list(id, "agent-messages", { agentId, ...query }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agents/{agent_id}/messages", { params: { path: { ...at(id), agent_id: agentId }, query } })));
+
+export const templatesQuery = (id: string) =>
+  list(id, "templates", {}, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agent-templates", { params: { path: at(id) } })));
+
+export const catalogueQuery = (id: string) =>
+  list(id, "catalogue", {}, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/agent-studio", { params: { path: at(id) } })));
+
+export const previewQuery = (id: string, profile: AgentProfile) =>
+  list(id, "preview", profile, () =>
+    unwrap(api.POST("/v1/workspaces/{workspace_id}/agent-studio/preview", { params: { path: at(id) }, body: profile })));
+
+/** A picture never changes under the same id, so it is fetched once and kept outside the workspace key. */
+export const portraitQuery = (id: string, portraitId: string) =>
+  queryOptions({
+    queryKey: ["portrait", id, portraitId],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const blob = await unwrap(api.GET("/v1/workspaces/{workspace_id}/portraits/{portrait_id}", {
+        params: { path: { ...at(id), portrait_id: portraitId } }, parseAs: "blob",
+      }));
+      return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("The picture can't be read."));
+        reader.readAsDataURL(blob as Blob);
+      });
+    },
   });

@@ -2,16 +2,17 @@ from uuid import UUID
 
 from psycopg.errors import CheckViolation
 
-from imboni.core.context import WorkspaceContext, lock_workspace
-from imboni.core.db import Connection, fetch_one
+from imboni.core.context import WorkspaceContext, load_context, lock_workspace
+from imboni.core.db import Connection, fetch_one, set_tenant
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.tenancy.schemas import CreateWorkspace, WorkspaceDetail, WorkspaceSettings
+from imboni.modules.workforce import departments
 
 
-async def create(conn: Connection, body: CreateWorkspace) -> UUID:
+async def create(conn: Connection, user_id: UUID, body: CreateWorkspace) -> UUID:
     try:
         row = await fetch_one(
             conn,
@@ -21,7 +22,11 @@ async def create(conn: Connection, body: CreateWorkspace) -> UUID:
     except CheckViolation as exc:
         raise AppError(422, "invalid_request", "Check the workspace details.") from exc
     assert row is not None  # noqa: S101 - a scalar select always returns a row
-    return UUID(str(row["id"]))
+    workspace_id = UUID(str(row["id"]))
+    # The person just became this company's owner.
+    await set_tenant(conn, workspace_id)
+    await departments.add_defaults(await load_context(conn, workspace_id, user_id))
+    return workspace_id
 
 
 async def detail(ctx: WorkspaceContext) -> WorkspaceDetail:

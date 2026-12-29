@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
@@ -9,7 +10,9 @@ from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import text
+from imboni.core.pagination import Page, PageParams, paginate
 from imboni.modules.audit import service as audit
+from imboni.modules.workforce import agents
 
 MESSAGE_PAGE = 50
 
@@ -41,12 +44,26 @@ class SendMessage(BaseModel):
     body: Annotated[str, text(8000, 1)]
 
 
+class Mention(BaseModel):
+    """The hashtag as it was written, and who it means whatever they are called now."""
+
+    hashtag: str
+    agent_id: UUID
+    display_name: str
+
+
 class Message(BaseModel):
     id: int
     author_user_id: UUID
     author_label: str
     body: str
     created_at: datetime
+    mentions: list[Mention] = []
+
+
+class AgentMessage(Message):
+    channel_id: UUID
+    channel_name: str
 
 
 class MessageList(BaseModel):
@@ -62,6 +79,18 @@ _SELECT = """
         where m.tenant_id = c.tenant_id and m.channel_id = c.id) as last_message_at
     from app.channels c where c.tenant_id = %(tenant)s
 """
+
+
+_MESSAGE = """
+    select m.id, m.author_user_id, m.author_label, m.body, m.created_at, m.channel_id,
+      coalesce((select jsonb_agg(jsonb_build_object('hashtag', x.hashtag, 'agent_id', a.id,
+          'display_name', a.display_name))
+        from app.message_mentions x join app.agents a on a.id = x.agent_id
+        where x.tenant_id = m.tenant_id and x.message_id = m.id), '[]') as mentions
+    from app.messages m where m.tenant_id = %(tenant)s
+"""
+# Not inside a word, a link or another tag.
+_HASHTAG = re.compile(r"(?<![\w#/&])#([a-z][a-z0-9_]{1,29})\b", re.IGNORECASE)
 
 
 async def list_channels(ctx: WorkspaceContext) -> list[Channel]:
@@ -126,9 +155,8 @@ async def list_messages(ctx: WorkspaceContext, channel_id: UUID, before: int | N
     await _get(ctx, channel_id)
     rows = await fetch_all(
         ctx.conn,
-        "select id, author_user_id, author_label, body, created_at from app.messages"
-        " where tenant_id = %(tenant)s and channel_id = %(channel)s"
-        " and (%(before)s::bigint is null or id < %(before)s) order by id desc limit %(limit)s",
+        _MESSAGE + " and m.channel_id = %(channel)s"
+        " and (%(before)s::bigint is null or m.id < %(before)s) order by m.id desc limit %(limit)s",
         {
             "tenant": ctx.tenant_id,
             "channel": channel_id,
@@ -151,7 +179,36 @@ async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessag
         "insert into app.messages (tenant_id, channel_id, author_user_id, author_label, body)"
         " select %s, %s, id, coalesce(nullif(full_name, ''), email), %s"
         " from app.users where id = %s"
-        " returning id, author_user_id, author_label, body, created_at",
+        " returning id",
         (ctx.tenant_id, channel_id, body.body, ctx.user_id),
     )
-    return Message.model_validate(row)
+    assert row is not None  # noqa: S101 - insert returning always returns a row
+    # Saved by id, so the mention still works after the AI employee is renamed.
+    await ctx.conn.execute(
+        "insert into app.message_mentions (tenant_id, message_id, agent_id, hashtag)"
+        " select tenant_id, %s, agent_id, hashtag from app.agent_hashtags"
+        " where tenant_id = %s and hashtag = any(%s)",
+        (row["id"], ctx.tenant_id, [h.lower() for h in _HASHTAG.findall(body.body)]),
+    )
+    saved = await fetch_one(
+        ctx.conn, _MESSAGE + " and m.id = %(id)s", {"tenant": ctx.tenant_id, "id": row["id"]}
+    )
+    return Message.model_validate(saved)
+
+
+async def agent_messages(
+    ctx: WorkspaceContext, agent_id: UUID, paging: PageParams
+) -> Page[AgentMessage]:
+    """Messages that mention an AI employee, by any hashtag it has had."""
+    await agents.get(ctx, agent_id)
+    return await paginate(
+        ctx.conn,
+        AgentMessage,
+        f"select x.*, c.name as channel_name from ({_MESSAGE}) x"  # noqa: S608 - a constant
+        " join app.channels c on c.id = x.channel_id"
+        " where exists (select from app.message_mentions n where n.tenant_id = %(tenant)s"
+        " and n.message_id = x.id and n.agent_id = %(agent)s)",
+        {"tenant": ctx.tenant_id, "agent": agent_id},
+        order="id desc",
+        paging=paging,
+    )

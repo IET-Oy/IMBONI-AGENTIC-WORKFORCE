@@ -48,7 +48,7 @@ test("one company cannot open another's pages by changing the address", async ({
   const stranger = await (await browser.newContext({ baseURL: new URL(page.url()).origin })).newPage();
   await newCompany(stranger, "Company Two");
   const ours = /\/w\/([^/?]+)/.exec(stranger.url())![1];
-  for (const path of ["", "/agents", "/messages", "/documents", "/reports", "/integrations", "/tasks", `/reports/${report}`]) {
+  for (const path of ["", "/agents", "/agents/new", "/departments", "/messages", "/documents", "/reports", "/integrations", "/tasks", `/reports/${report}`]) {
     await stranger.goto(`/w/${theirs}${path}`);
     await expect(stranger.getByRole("heading", { name: "We can't open this workspace" })).toBeVisible();
   }
@@ -59,27 +59,10 @@ test("one company cannot open another's pages by changing the address", async ({
   await stranger.context().close();
 });
 
-test("a team runs its work: departments, tasks, messages, documents, approvals and a report", async ({ page, browser }) => {
+test("a team runs its work: tasks, messages, documents, approvals and a report", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await newCompany(page, "Savanna Works");
   const dialog = page.getByRole("dialog");
-
-  await open(page, "Departments");
-  await page.getByRole("button", { name: "Add a department" }).click();
-  await dialog.getByLabel("Name").fill("Operations");
-  await dialog.getByRole("button", { name: "Add department" }).click();
-  await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
-
-  await open(page, "AI employees");
-  await expect(page.getByText("can't do any work until the AI engine is built")).toBeVisible();
-  await page.getByRole("button", { name: "Add an AI employee" }).click();
-  await dialog.getByLabel("Name").fill("Nia");
-  await dialog.getByLabel("Hashtag").fill("#nia_ops");
-  await dialog.getByLabel("Job title").fill("Operations Coordinator");
-  await dialog.getByLabel("Department").selectOption({ label: "Operations" });
-  await dialog.getByRole("button", { name: "Add AI employee" }).click();
-  await expect(page.getByRole("heading", { name: "Nia" })).toBeVisible();
-  await expect(page.getByText("Not active", { exact: true })).toBeVisible();
 
   const { guest } = await join(browser, page, "Savanna Works", "Lindiwe Staff", "Employee");
 
