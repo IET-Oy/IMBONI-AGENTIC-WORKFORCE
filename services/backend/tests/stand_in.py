@@ -1,0 +1,277 @@
+"""A stand-in for every AI provider, for tests only. No AI is involved: a script decides.
+
+It speaks each provider's own format, so the real adapters and SDKs are used. It proves what
+we send and how we handle answers. It does not prove that the real services accept it.
+
+Run by itself for browser tests: python -m tests.stand_in <port>
+"""
+
+import json
+import re
+import sys
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import count
+from typing import Any
+
+_ids = count(1)
+
+
+@dataclass
+class Asked:
+    """A request to a provider, in one shape."""
+
+    provider: str
+    model: str
+    system: str
+    prompt: str
+    tools: list[str]
+    schema: dict[str, Any] | None
+    # Every tool result so far: (tool, content).
+    results: list[tuple[str, str]]
+    body: dict[str, Any]
+    headers: Any
+
+    @property
+    def planning(self) -> bool:
+        return self.schema is not None and "steps" in self.schema["properties"]
+
+
+@dataclass
+class Say:
+    text: str = ""
+    calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    status: int = 200
+    stop: str = ""  # refusal or max_tokens
+
+
+def result(summary: str = "Done.", refs: list[str] | None = None, **more: Any) -> Say:
+    body = {"outcome": "completed", "summary": summary, "answer": "", "open_questions": []}
+    return Say(calls=[("submit_result", body | {"source_refs": refs or []} | more)])
+
+
+def plan(*tools: str) -> Say:
+    steps = [{"what": f"Use {t}", "tool": t} for t in tools] or [{"what": "Think", "tool": None}]
+    return Say(json.dumps({"steps": steps, "missing": []}))
+
+
+def refs(asked: Asked) -> list[str]:
+    return [r for _, text in asked.results for r in re.findall(r'"ref": "([^"]+)"', text)]
+
+
+def helpful(asked: Asked) -> Say:
+    """The script for browser tests: search, draft, post if there is a channel to post in."""
+    time.sleep(0.2)
+    if asked.schema and "biography" in asked.schema["properties"]:
+        draft = {"biography": "A simulated biography.", "job_description": "A simulated job."}
+        lists = {"responsibilities": ["Simulated work"], "skills": ["Simulation"]}
+        return Say(json.dumps(draft | lists | {"system_instructions": "Check every figure."}))
+    usable = ["documents_search", "reports_draft", "messages_post"]
+    if asked.planning:
+        named = asked.prompt.rsplit("Tools you can plan with:", 1)[1]
+        return plan(*[t for t in usable if t in named])
+    if not asked.tools:
+        return Say("This is a simulated answer.")
+    done = [name for name, _ in asked.results]
+    title = (re.search(r"Task: (.*)", asked.prompt) or [""] * 2)[1]
+    arguments: dict[str, dict[str, Any]] = {
+        "documents_search": {"query": title},
+        "reports_draft": {
+            "title": f"Report: {title}",
+            "body": "# Simulated report\n\nNo AI wrote this.",
+        },
+        "messages_post": {"channel": "general", "body": f"Simulated update: {title}"},
+    }
+    for tool in usable:
+        if tool in asked.tools and tool not in done:
+            return Say(calls=[(tool, arguments[tool])])
+    return result(f"Simulated result for: {title}", refs(asked)[:2])
+
+
+class StandIn:
+    def __init__(self, port: int = 0) -> None:
+        self.script: Callable[[Asked], Say] = helpful
+        self.requests: list[Asked] = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self._send(200, {"data": [], "models": [], "has_more": False, "object": "list"})
+
+            def do_POST(self) -> None:
+                body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+                provider = self.path.split("/")[1]
+                asked = _READ[provider](self.path, body, self.headers)
+                outer.requests.append(asked)
+                said = outer.script(asked)
+                if said.status != 200:
+                    error = {"type": "x", "message": "account secret", "code": said.status}
+                    self._send(said.status, {"type": "error", "error": error})
+                else:
+                    self._send(200, _WRITE[provider](asked, said))
+
+            def _send(self, status: int, value: Any) -> None:
+                content = json.dumps(value).encode()
+                self.send_response(status)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-length", str(len(content)))
+                self.end_headers()
+                try:
+                    self.wfile.write(content)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # the caller stopped waiting, as some tests intend
+
+            def log_message(self, *_: Any) -> None:
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server.daemon_threads = True
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+
+    def start(self) -> None:
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+
+# Reading each provider's format -----------------------------------------------------------
+
+
+def _read_anthropic(_: str, body: dict[str, Any], headers: Any) -> Asked:
+    names, results = {}, []
+    for message in body["messages"]:
+        for block in message["content"] if isinstance(message["content"], list) else []:
+            if block["type"] == "tool_use":
+                names[block["id"]] = block["name"]
+            elif block["type"] == "tool_result":
+                results.append((names[block["tool_use_id"]], block["content"]))
+    shape = body.get("output_config", {}).get("format")
+    return Asked(
+        "anthropic",
+        body["model"],
+        body["system"],
+        body["messages"][0]["content"],
+        [t["name"] for t in body.get("tools", [])],
+        shape and shape["schema"],
+        results,
+        body,
+        headers,
+    )
+
+
+def _read_openai(_: str, body: dict[str, Any], headers: Any) -> Asked:
+    names, results = {}, []
+    for item in body["input"]:
+        if item.get("type") == "function_call":
+            names[item["call_id"]] = item["name"]
+        elif item.get("type") == "function_call_output":
+            results.append((names[item["call_id"]], item["output"]))
+    shape = body.get("text", {}).get("format")
+    return Asked(
+        "openai",
+        body["model"],
+        body["instructions"],
+        body["input"][0]["content"],
+        [t["name"] for t in body.get("tools", [])],
+        shape and shape["schema"],
+        results,
+        body,
+        headers,
+    )
+
+
+def _read_google(path: str, body: dict[str, Any], headers: Any) -> Asked:
+    results = []
+    for content in body["contents"]:
+        for part in content["parts"]:
+            if answer := part.get("functionResponse"):
+                results.append((answer["name"], next(iter(answer["response"].values()))))
+    config = body["generationConfig"]
+    return Asked(
+        "google",
+        path.split("/models/")[1].split(":")[0],
+        body["systemInstruction"]["parts"][0]["text"],
+        body["contents"][0]["parts"][0]["text"],
+        [f["name"] for t in body.get("tools", []) for f in t["functionDeclarations"]],
+        config.get("responseJsonSchema"),
+        results,
+        body,
+        headers,
+    )
+
+
+# Writing each provider's format -------------------------------------------------------------
+
+
+def _write_anthropic(asked: Asked, said: Say) -> dict[str, Any]:
+    content: list[Any] = [{"type": "text", "text": said.text}] if said.text else []
+    content += [
+        {"type": "tool_use", "id": f"toolu_{next(_ids)}", "name": n, "input": a}
+        for n, a in said.calls
+    ]
+    return {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": asked.model,
+        "content": content,
+        "stop_reason": said.stop or ("tool_use" if said.calls else "end_turn"),
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1200, "output_tokens": 300},
+    }
+
+
+def _write_openai(asked: Asked, said: Say) -> dict[str, Any]:
+    output: list[Any] = []
+    if said.text:
+        part = {"type": "output_text", "text": said.text, "annotations": []}
+        output.append(
+            {"type": "message", "id": "msg_1", "role": "assistant", "status": "completed"}
+            | {"content": [part]}
+        )
+    output += [
+        {"type": "function_call", "id": f"fc_{(i := next(_ids))}", "call_id": f"call_{i}"}
+        | {"name": n, "arguments": json.dumps(a), "status": "completed"}
+        for n, a in said.calls
+    ]
+    return {
+        "id": "resp_1",
+        "object": "response",
+        "created_at": 0,
+        "model": asked.model,
+        "status": "completed",
+        "output": output,
+        "parallel_tool_calls": True,
+        "tool_choice": "auto",
+        "tools": [],
+        "usage": {
+            "input_tokens": 1200,
+            "input_tokens_details": {"cached_tokens": 200},
+            "output_tokens": 300,
+            "output_tokens_details": {"reasoning_tokens": 0},
+            "total_tokens": 1500,
+        },
+    }
+
+
+def _write_google(asked: Asked, said: Say) -> dict[str, Any]:
+    parts: list[Any] = [{"text": said.text}] if said.text else []
+    parts += [
+        {"functionCall": {"name": n, "args": a}, "thoughtSignature": "c2lnbmVk"}
+        for n, a in said.calls
+    ]
+    return {
+        "candidates": [{"content": {"role": "model", "parts": parts}, "finishReason": "STOP"}],
+        "modelVersion": asked.model,
+        "usageMetadata": {"promptTokenCount": 1200, "candidatesTokenCount": 300},
+    }
+
+
+_READ = {"anthropic": _read_anthropic, "openai": _read_openai, "google": _read_google}
+_WRITE = {"anthropic": _write_anthropic, "openai": _write_openai, "google": _write_google}
+
+if __name__ == "__main__":
+    stand_in = StandIn(int(sys.argv[1]))
+    print(f"Stand-in for AI providers on {stand_in.url}", flush=True)
+    stand_in.server.serve_forever()

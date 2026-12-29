@@ -1,17 +1,20 @@
 """Help with writing and trying out a profile before it is used. Nothing here acts."""
 
-from collections.abc import Awaitable, Callable
-from typing import Annotated, Literal
+from dataclasses import dataclass
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from imboni.ai.providers import DEFAULT_MODEL, Answer, Anthropic
-from imboni.core.context import WorkspaceContext, WorkspaceSession, lock_workspace
+from imboni.ai.models import DEFAULT_MODEL
+from imboni.ai.types import Reply, Request
+from imboni.core.context import WorkspaceContext, WorkspaceSession
 from imboni.core.db import fetch_one
-from imboni.core.errors import AppError
 from imboni.core.fields import text
-from imboni.modules.entitlements import service as entitlements
+from imboni.modules.intelligence import metering
+from imboni.modules.intelligence.connections import AI
+from imboni.modules.intelligence.metering import Work
+from imboni.modules.intelligence.routing import Need
 from imboni.modules.workforce import agents
 from imboni.modules.workforce.catalogue import TOOLS
 from imboni.modules.workforce.profile import AgentProfile, check_model, missing_for_activation
@@ -49,11 +52,13 @@ class TestRequest(BaseModel):
 class TestAnswer(BaseModel):
     answer: str
     model: str
+    # From the stand-in for testing, not from a real AI model.
+    simulated: bool
 
 
 _AUTONOMY = {
     "advisory": "You give advice. People do the work.",
-    "assisted": "You prepare work. A person carries it out.",
+    "assisted": "You prepare work and drafts. A person carries it out.",
     "approved_autonomous": "You may carry out an action only after a person approves it.",
     "controlled_autonomous": "You may carry out routine work with the tools you are given.",
 }
@@ -70,26 +75,34 @@ async def preview(ctx: WorkspaceContext, profile: AgentProfile) -> Preview:
     assert row is not None  # noqa: S101 - the workspace was just checked
     limits = agents.limits_for(profile, row["config"])
     return Preview(
-        instructions=_compile(profile, limits, row["company"], row["department"]),
+        instructions=compile_instructions(
+            Place(row["company"], row["department"]), profile, limits
+        ),
         missing=missing_for_activation(profile),
         limits=limits,
     )
 
 
-def _compile(
-    profile: AgentProfile, limits: agents.Limits, company: str, department: str | None
-) -> str:
+@dataclass(frozen=True)
+class Place:
+    company: str
+    department: str | None
+
+
+def compile_instructions(place: Place, profile: AgentProfile, limits: agents.Limits) -> str:
+    """The same text for the preview, a test conversation and real work."""
+
     def lines(values: list[str]) -> str:
         return "\n".join(f"- {value}" for value in values)
 
     style = [f"Write in a {profile.tone} tone.", _DETAIL[profile.detail]]
     if profile.language:
         style.append(f"Answer in {profile.language} unless asked otherwise.")
-    tools = [t.name for t in TOOLS if t.code in limits.tools]
-    place = f" in {department}" if department else ""
+    tools = [t.name for t in TOOLS if t.code in limits.tools and t.status == "implemented"]
+    department = f" in {place.department}" if place.department else ""
     parts = [
-        f"You are {profile.display_name}, {profile.job_title}{place} at {company}. You are an AI"
-        " employee, and you say so if someone asks.",
+        f"You are {profile.display_name}, {profile.job_title}{department} at {place.company}."
+        " You are an AI employee, and you say so if someone asks.",
         profile.job_description,
         profile.responsibilities and "Your responsibilities:\n" + lines(profile.responsibilities),
         profile.skills and "Your skills: " + ", ".join(profile.skills),
@@ -107,44 +120,15 @@ def _compile(
     return "\n\n".join(part for part in parts if part)
 
 
-async def _ask[T](
-    session: WorkspaceSession,
-    purpose: Literal["profile_draft", "profile_test"],
-    model: str,
-    call: Callable[[], Awaitable[Answer[T]]],
-) -> Answer[T]:
-    """Reserve a request, wait for the model with no database connection open, then record it."""
-    async with session.open() as ctx:
-        ctx = await lock_workspace(ctx)
-        await entitlements.require_ai_request(ctx)
-        row = await fetch_one(
-            ctx.conn,
-            "insert into app.ai_requests (tenant_id, purpose, provider, model, requested_by)"
-            " values (%s, %s, 'anthropic', %s, %s) returning id",
-            (ctx.tenant_id, purpose, model, ctx.user_id),
-        )
-        assert row is not None  # noqa: S101 - insert returning always returns a row
-    answer: Answer[T] | None = None
+def _fits(reply: Reply) -> bool:
     try:
-        answer = await call()
-        return answer
-    finally:
-        async with session.open() as ctx:
-            await ctx.conn.execute(
-                "update app.ai_requests set status = %s, input_tokens = %s, output_tokens = %s,"
-                " finished_at = now() where id = %s and tenant_id = %s",
-                (
-                    "succeeded" if answer else "failed",
-                    answer.input_tokens if answer else None,
-                    answer.output_tokens if answer else None,
-                    row["id"],
-                    ctx.tenant_id,
-                ),
-            )
+        ProfileDraft.model_validate_json(reply.text)
+    except ValidationError:
+        return False
+    return True
 
 
-async def draft(session: WorkspaceSession, ai: Anthropic, body: DraftRequest) -> ProfileDraft:
-    ai.require_ready()
+async def draft(session: WorkspaceSession, ai: AI, body: DraftRequest) -> ProfileDraft:
     async with session.open() as ctx:
         row = await fetch_one(
             ctx.conn,
@@ -156,21 +140,22 @@ async def draft(session: WorkspaceSession, ai: Anthropic, body: DraftRequest) ->
         prompt += f"Department: {row['name']}. {row['description']}\n"
     if body.brief:
         prompt += f"What the company wants from this role:\n{body.brief}\n"
-    answer = await _ask(
+    answer = await metering.ask(
         session,
-        "profile_draft",
-        DEFAULT_MODEL,
-        lambda: ai.fill_in(
-            ProfileDraft,
-            model=DEFAULT_MODEL,
+        ai,
+        Work("profile_draft"),
+        Need(DEFAULT_MODEL, "medium", "standard"),
+        Request(
             system="You write profiles for AI employees that work inside a company. Write plainly"
             " and specifically for the role. The instructions must tell the AI employee to leave"
             " sensitive decisions to people, never to invent facts and to say when it is unsure."
             " Don't promise abilities, results or tools.",
-            prompt=prompt,
+            turns=[{"role": "user", "text": prompt}],
+            answer_schema=ProfileDraft.model_json_schema(),
         ),
+        _fits,
     )
-    value = answer.value
+    value = ProfileDraft.model_validate_json(answer.reply.text)
     # Cut to what a profile can hold, so the person can save it straight away.
     return ProfileDraft(
         biography=value.biography[:2000],
@@ -181,28 +166,25 @@ async def draft(session: WorkspaceSession, ai: Anthropic, body: DraftRequest) ->
     )
 
 
-async def test(session: WorkspaceSession, ai: Anthropic, body: TestRequest) -> TestAnswer:
+async def test(session: WorkspaceSession, ai: AI, body: TestRequest) -> TestAnswer:
     profile = body.profile
     check_model(profile)
-    if profile.model_provider is None:
-        raise AppError(422, "no_model", "Choose a model first.")
-    if profile.model_provider != "anthropic":
-        raise AppError(
-            409, "ai_provider_unavailable", "Only Anthropic models can be tested at the moment."
-        )
-    ai.require_ready()
     async with session.open() as ctx:
         compiled = await preview(ctx, profile)
-    answer = await _ask(
+    answer = await metering.ask(
         session,
-        "profile_test",
-        profile.model,
-        lambda: ai.write(
-            model=profile.model,
+        ai,
+        Work("profile_test"),
+        Need(profile.model or None, profile.effort, "standard"),
+        Request(
             system=compiled.instructions
             + "\n\nThis is a test conversation. You have no tools and can't take any action.",
-            prompt=body.message,
-            effort=profile.effort or "medium",
+            turns=[{"role": "user", "text": body.message}],
         ),
+        lambda reply: bool(reply.text),
     )
-    return TestAnswer(answer=answer.value, model=answer.model)
+    return TestAnswer(
+        answer=answer.reply.text,
+        model=answer.reply.model,
+        simulated=ai.providers.simulated,
+    )

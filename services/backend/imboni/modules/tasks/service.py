@@ -57,6 +57,8 @@ class Task(SaveTask):
     department_name: str | None
     assignee_name: str | None
     created_by_name: str
+    # Set when an AI employee added the task while working for that person.
+    created_by_agent_name: str | None
     is_overdue: bool
     completed_at: datetime | None
     created_at: datetime
@@ -70,6 +72,7 @@ _SELECT = """
     select t.*, d.name as department_name,
       coalesce(aa.display_name, nullif(au.full_name, ''), au.email) as assignee_name,
       coalesce(nullif(cu.full_name, ''), cu.email, 'Former member') as created_by_name,
+      ca.display_name as created_by_agent_name,
       coalesce(t.due_on < (now() at time zone s.timezone)::date
         and t.status in ('open', 'in_progress', 'blocked'), false) as is_overdue
     from app.tasks t
@@ -79,6 +82,7 @@ _SELECT = """
       left join app.users au on au.id = am.user_id
       left join app.agents aa on aa.id = t.assignee_agent_id
       left join app.users cu on cu.id = t.created_by
+      left join app.agents ca on ca.id = t.created_by_agent_id
     where t.tenant_id = %(tenant)s
 """
 # Who may change a task: its creator, its assignee (status only), or a manager in reach.
@@ -195,11 +199,17 @@ async def create(ctx: WorkspaceContext, body: SaveTask) -> Task:
     row = await fetch_one(
         ctx.conn,
         "insert into app.tasks (tenant_id, title, description, priority, due_on, department_id,"
-        " assignee_member_id, assignee_agent_id, created_by) values (%(tenant)s, %(title)s,"
+        " assignee_member_id, assignee_agent_id, created_by, created_by_agent_id)"
+        " values (%(tenant)s, %(title)s,"
         " %(description)s, %(priority)s, %(due_on)s, %(department_id)s, %(assignee_member_id)s,"
-        " %(assignee_agent_id)s, %(user)s)"
+        " %(assignee_agent_id)s, %(user)s, %(agent)s)"
         " returning id",
-        {**body.model_dump(), "tenant": ctx.tenant_id, "user": ctx.user_id},
+        {
+            **body.model_dump(),
+            "tenant": ctx.tenant_id,
+            "user": ctx.user_id,
+            "agent": ctx.agent and ctx.agent.id,
+        },
     )
     assert row is not None  # noqa: S101 - insert returning always returns a row
     await audit.record(

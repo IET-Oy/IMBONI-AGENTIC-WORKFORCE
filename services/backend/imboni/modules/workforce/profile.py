@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from imboni.ai.providers import MODELS, ProviderCode
+from imboni.ai.models import MODELS, ProviderCode
 from imboni.core.errors import AppError
 from imboni.core.fields import text
 from imboni.modules.workforce.catalogue import (
@@ -64,7 +64,7 @@ class AgentProfile(BaseModel):
     tone: Tone = "professional"
     detail: Detail = "balanced"
     language: Annotated[str, text(60)] = ""
-    # Model
+    # Model. None: one that suits each piece of work is chosen when it starts.
     model_provider: ProviderCode | None = None
     model: Annotated[
         str, StringConstraints(strip_whitespace=True, pattern=r"^[\w.:/-]{0,100}$")
@@ -131,13 +131,15 @@ FROM_TEMPLATE = (
 def check_model(profile: AgentProfile) -> None:
     """Checked when saving, not when reading: a saved profile must outlive a retired model."""
     problem = None
-    if profile.model_provider == "anthropic":
-        if profile.model not in MODELS["anthropic"]:
-            problem = "Choose one of the listed Anthropic models."
-        elif profile.temperature is not None:
-            problem = "This model doesn't support a temperature setting."
-    elif profile.effort is not None:
-        problem = "Only Anthropic models have an effort setting."
+    model = MODELS.get(profile.model)
+    if (profile.model or profile.model_provider) and (
+        model is None or model.provider != profile.model_provider
+    ):
+        problem = "Choose one of the listed models."
+    elif profile.temperature is not None:
+        problem = "These models don't support a temperature setting."
+    elif profile.effort is not None and model is None:
+        problem = "Effort goes with a chosen model. Otherwise it follows the work."
     if problem:
         raise AppError(422, "invalid_model", problem)
 
@@ -152,6 +154,5 @@ def missing_for_activation(profile: AgentProfile) -> list[str]:
         (profile.job_description, "a job description"),
         (profile.responsibilities, "at least one responsibility"),
         (profile.system_instructions, "instructions"),
-        (profile.model, "a model"),
     )
     return [name for value, name in checks if not value]

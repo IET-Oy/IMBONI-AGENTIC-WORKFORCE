@@ -56,7 +56,7 @@ jobs:
         working-directory: services/backend
         run: |
           uv sync --frozen
-          uv run --env-file .env.test pytest -n auto -m "not serial"
+          uv run --env-file .env.test pytest -n auto --dist loadgroup -m "not serial"
           uv run --env-file .env.test pytest -m serial
       - name: Browser tests
         run: |

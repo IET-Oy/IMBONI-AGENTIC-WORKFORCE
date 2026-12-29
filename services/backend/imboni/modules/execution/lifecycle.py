@@ -1,0 +1,250 @@
+"""How a run starts, waits, is tried again and ends. The only code that changes a run's status."""
+
+import logging
+from typing import Any, Literal
+from uuid import UUID, uuid4
+
+from psycopg.types.json import Jsonb
+
+from imboni.core.context import Scope, WorkspaceContext
+from imboni.core.db import fetch_all, fetch_one
+from imboni.modules.audit import service as audit
+from imboni.modules.notifications.service import notify
+
+log = logging.getLogger("imboni.engine")
+Origin = Literal["system", "model", "person"]
+LIVE = "('queued', 'running', 'waiting_approval', 'waiting_colleague')"
+_CLEAR = "lease_token = null, lease_until = null"
+
+
+async def event(
+    scope: Scope,
+    execution_id: UUID,
+    kind: str,
+    message: str,
+    *,
+    origin: Origin = "system",
+    details: dict[str, Any] | None = None,
+) -> None:
+    await scope.conn.execute(
+        "insert into app.execution_events (tenant_id, execution_id, kind, origin, message, details)"
+        " values (%s, %s, %s, %s, %s, %s)",
+        (scope.tenant_id, execution_id, kind, origin, message[:2000], Jsonb(details or {})),
+    )
+
+
+async def insert(
+    ctx: WorkspaceContext,
+    *,
+    task_id: UUID,
+    agent_id: UUID,
+    department_id: UUID | None,
+    instruction: str,
+    category: str,
+    complexity: str,
+    parent: dict[str, Any] | None = None,
+) -> UUID:
+    """Call with the company locked and the plan's limit checked."""
+    execution_id = uuid4()
+    await ctx.conn.execute(
+        "insert into app.executions (id, tenant_id, task_id, agent_id, department_id, parent_id,"
+        " root_id, depth, requested_by, instruction, category, complexity)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        (
+            execution_id,
+            ctx.tenant_id,
+            task_id,
+            agent_id,
+            department_id,
+            parent and parent["id"],
+            parent["root_id"] if parent else execution_id,
+            parent["depth"] + 1 if parent else 0,
+            ctx.user_id,
+            instruction,
+            category,
+            complexity,
+        ),
+    )
+    return execution_id
+
+
+async def _task(scope: Scope, execution_id: UUID) -> dict[str, Any]:
+    row = await fetch_one(
+        scope.conn,
+        "select e.parent_id, e.requested_by, e.task_id, t.title, t.status, a.display_name"
+        " from app.executions e join app.tasks t on t.id = e.task_id"
+        " join app.agents a on a.id = e.agent_id where e.id = %s and e.tenant_id = %s",
+        (execution_id, scope.tenant_id),
+    )
+    assert row is not None  # noqa: S101 - the caller holds this run
+    return dict(row)
+
+
+async def _forget_steps(scope: Scope, execution_id: UUID) -> None:
+    for table in ("execution_checkpoint_writes", "execution_checkpoints"):
+        await scope.conn.execute(
+            f"delete from app.{table} where execution_id = %s and tenant_id = %s",  # noqa: S608
+            (execution_id, scope.tenant_id),
+        )
+
+
+async def _close_open_parts(scope: Scope, execution_id: UUID) -> None:
+    """Withdraws questions nobody needs to answer now, and stops work passed to colleagues."""
+    await scope.conn.execute(
+        "update app.approvals set status = 'withdrawn', decided_at = now()"
+        " where tenant_id = %s and execution_id = %s and status = 'pending'",
+        (scope.tenant_id, execution_id),
+    )
+    await scope.conn.execute(
+        "update app.tool_calls set status = 'refused', finished_at = now(),"
+        ' output = \'{"message": "The work ended before this happened."}\''
+        " where tenant_id = %s and execution_id = %s"
+        " and status in ('waiting_approval', 'waiting_colleague')",
+        (scope.tenant_id, execution_id),
+    )
+    children = await fetch_all(
+        scope.conn,
+        "select id from app.executions where tenant_id = %s and parent_id = %s"  # noqa: S608
+        f" and status in {LIVE}",
+        (scope.tenant_id, execution_id),
+    )
+    for child in children:
+        await request_cancel(scope, child["id"])
+
+
+async def request_cancel(scope: Scope, execution_id: UUID) -> None:
+    """Call with the company locked. Running work stops at its engine's next check."""
+    row = await fetch_one(
+        scope.conn,
+        "update app.executions set cancel_requested_at = coalesce(cancel_requested_at, now())"
+        " where id = %s and tenant_id = %s returning status",
+        (execution_id, scope.tenant_id),
+    )
+    if row and row["status"] in ("queued", "waiting_approval", "waiting_colleague"):
+        await cancelled(scope, execution_id)
+
+
+async def cancelled(scope: Scope, execution_id: UUID) -> None:
+    await scope.conn.execute(
+        f"update app.executions set status = 'cancelled', finished_at = now(), {_CLEAR}"  # noqa: S608
+        " where id = %s and tenant_id = %s",
+        (execution_id, scope.tenant_id),
+    )
+    await event(scope, execution_id, "cancelled", "Stopped by a person")
+    await _close_open_parts(scope, execution_id)
+    await _forget_steps(scope, execution_id)
+
+
+async def failed(scope: Scope, execution_id: UUID, code: str, message: str) -> None:
+    """Ends the run and passes it to a person: the task is marked blocked and they are told."""
+    await scope.conn.execute(
+        "update app.executions set status = 'failed', finished_at = now(), error_code = %s,"  # noqa: S608
+        f" error_message = %s, {_CLEAR} where id = %s and tenant_id = %s",
+        (code, message, execution_id, scope.tenant_id),
+    )
+    await event(scope, execution_id, "failed", message, details={"code": code})
+    await _close_open_parts(scope, execution_id)
+    task = await _task(scope, execution_id)
+    if task["parent_id"]:
+        return  # the colleague that asked decides what to do next
+    if task["status"] in ("open", "in_progress"):
+        await scope.conn.execute(
+            "update app.tasks set status = 'blocked' where id = %s and tenant_id = %s",
+            (task["task_id"], scope.tenant_id),
+        )
+        await audit.record_system(
+            scope,
+            "task.status_changed",
+            target_type="task",
+            target_id=task["task_id"],
+            target_label=task["title"],
+            details={"from": task["status"], "to": "blocked"},
+        )
+    await notify(
+        scope,
+        task["requested_by"],
+        "run_failed",
+        f"{task['display_name']} couldn't finish: {task['title']}",
+        execution_id,
+    )
+
+
+async def try_again(
+    scope: Scope, execution_id: UUID, code: str, message: str, first_wait: float
+) -> None:
+    """After a temporary failure. Saved steps stay, so nothing done is done twice."""
+    row = await fetch_one(
+        scope.conn,
+        "select attempt, max_attempts from app.executions where id = %s and tenant_id = %s",
+        (execution_id, scope.tenant_id),
+    )
+    assert row is not None  # noqa: S101 - the caller holds this run
+    if row["attempt"] + 1 >= row["max_attempts"]:
+        await failed(scope, execution_id, code, message)
+        return
+    wait = first_wait * 4 ** row["attempt"]
+    await scope.conn.execute(
+        "update app.executions set status = 'queued', attempt = attempt + 1,"  # noqa: S608
+        f" available_at = now() + make_interval(secs => %s), {_CLEAR}"
+        " where id = %s and tenant_id = %s",
+        (wait, execution_id, scope.tenant_id),
+    )
+    await event(
+        scope,
+        execution_id,
+        "retrying",
+        f"{message} It will be tried again.",
+        details={"code": code, "in_seconds": round(wait), "attempt": row["attempt"] + 2},
+    )
+
+
+async def release(scope: Scope, execution_id: UUID) -> None:
+    """Puts the run back unchanged: the engine is stopping, or AI work is paused."""
+    await scope.conn.execute(
+        f"update app.executions set status = 'queued', {_CLEAR} where id = %s and tenant_id = %s",  # noqa: S608
+        (execution_id, scope.tenant_id),
+    )
+
+
+async def wait(scope: Scope, execution_id: UUID) -> None:
+    """Call with the run locked. If the answer came meanwhile, the run goes straight on."""
+    row = await fetch_one(
+        scope.conn,
+        "select exists (select from app.tool_calls c join app.approvals a on a.id = c.approval_id"  # noqa: S608
+        " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
+        " and c.status = 'waiting_approval' and a.status = 'pending') as person,"
+        " exists (select from app.tool_calls c join app.executions e on e.id = c.child_execution_id"
+        " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
+        f" and c.status = 'waiting_colleague' and e.status in {LIVE}) as colleague",
+        {"run": execution_id, "tenant": scope.tenant_id},
+    )
+    assert row is not None  # noqa: S101 - a select without a table returns a row
+    status = "queued"
+    if row["person"] or row["colleague"]:
+        status = "waiting_approval" if row["person"] else "waiting_colleague"
+    await scope.conn.execute(
+        f"update app.executions set status = %s, {_CLEAR} where id = %s and tenant_id = %s",  # noqa: S608
+        (status, execution_id, scope.tenant_id),
+    )
+
+
+async def succeeded(ctx: WorkspaceContext, execution_id: UUID, result: dict[str, Any]) -> None:
+    await ctx.conn.execute(
+        "update app.executions set status = 'succeeded', finished_at = now(), result = %s,"  # noqa: S608
+        f" error_code = null, error_message = null, {_CLEAR} where id = %s and tenant_id = %s",
+        (Jsonb(result), execution_id, ctx.tenant_id),
+    )
+    await event(ctx, execution_id, "finished", "Finished and checked the result")
+    await _close_open_parts(ctx, execution_id)
+    await _forget_steps(ctx, execution_id)
+    task = await _task(ctx, execution_id)
+    if task["parent_id"]:
+        return
+    done = result["outcome"] == "completed"
+    await notify(
+        ctx,
+        task["requested_by"],
+        "run_succeeded" if done else "run_needs_person",
+        f"{task['display_name']} {'finished' if done else 'needs you for'}: {task['title']}",
+        execution_id,
+    )

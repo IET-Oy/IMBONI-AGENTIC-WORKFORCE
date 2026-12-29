@@ -166,7 +166,7 @@ def test_sensitive_approvals_cannot_be_removed(owner):
 
 def test_activation_needs_a_complete_profile(owner):
     draft = owner.add("/agents", **NEW)
-    assert (draft["status"], len(draft["missing"])) == ("draft", 4)
+    assert (draft["status"], len(draft["missing"])) == ("draft", 3)
     assert code(status(owner, draft, "active")) == (422, "profile_incomplete")
     task = {"title": "Too early", "assignee_agent_id": draft["id"]}
     assert code(owner.ws("POST", "/tasks", json=task)) == (422, "agent_not_active")

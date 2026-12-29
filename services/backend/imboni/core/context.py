@@ -6,8 +6,8 @@ never follow a success message.
 
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
-from typing import Annotated
+from dataclasses import dataclass, replace
+from typing import Annotated, Protocol
 from uuid import UUID
 
 from fastapi import Depends, Request
@@ -41,6 +41,23 @@ async def _user_connection(
 UserConnection = Annotated[Connection, Depends(_user_connection, scope="function")]
 
 
+class Scope(Protocol):
+    """One company's data in one transaction, without anyone's rights."""
+
+    @property
+    def conn(self) -> Connection: ...
+    @property
+    def tenant_id(self) -> UUID: ...
+
+
+@dataclass(frozen=True)
+class ActingAgent:
+    """An AI employee that works for the person in the context, with no more than their rights."""
+
+    id: UUID
+    name: str
+
+
 @dataclass(frozen=True)
 class WorkspaceContext:
     conn: Connection
@@ -52,6 +69,7 @@ class WorkspaceContext:
     is_owner: bool
     department_scoped: bool
     permissions: frozenset[Permission]
+    agent: ActingAgent | None = None
 
     def can(self, permission: Permission) -> bool:
         return permission in self.permissions
@@ -153,6 +171,8 @@ class WorkspaceSession:
             ctx.require(self._permission)
             yield ctx
 
+    settle = open
+
 
 def session(permission: Permission) -> Callable[..., Awaitable[WorkspaceSession]]:
     async def check(
@@ -171,6 +191,7 @@ async def lock_workspace(
     """Serialise changes that depend on limits or authority, and recheck on current data."""
     await ctx.conn.execute("select 1 from app.tenants where id = %s for update", (ctx.tenant_id,))
     current = await load_context(ctx.conn, ctx.tenant_id, ctx.user_id)
+    current = replace(current, agent=ctx.agent)
     if permission:
         current.require(permission)
     return current

@@ -81,21 +81,56 @@ async def require_free_agent(ctx: WorkspaceContext) -> None:
 
 # Provisional, like the plan limits, until commercial plans are defined.
 AI_REQUESTS_PER_DAY = 100
+TODAY = "created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC'"
+
+
+class AIPlan(BaseModel):
+    """What the plan includes. A company's own limits come on top."""
+
+    max_ai_runs_per_day: int
+    ai_runs_today: int
+    monthly_ai_credit_usd: int
+    max_model_tier: Literal["economy", "standard", "advanced"]
+
+
+async def ai_plan(ctx: WorkspaceContext) -> AIPlan:
+    row = await fetch_one(
+        ctx.conn,
+        "select p.max_ai_runs_per_day, p.monthly_ai_credit_usd, p.max_model_tier,"  # noqa: S608
+        f" (select count(*) from app.executions where tenant_id = s.tenant_id and {TODAY})"
+        " as ai_runs_today"
+        " from app.subscriptions s join app.plans p on p.code = s.plan_code"
+        " where s.tenant_id = %s",
+        (ctx.tenant_id,),
+    )
+    return AIPlan.model_validate(row)
+
+
+async def require_ai_run(ctx: WorkspaceContext) -> None:
+    plan = await ai_plan(ctx)
+    if plan.ai_runs_today >= plan.max_ai_runs_per_day:
+        raise AppError(
+            429,
+            "ai_run_limit_reached",
+            f"Your plan includes {plan.max_ai_runs_per_day} pieces of AI work a day, and today's"
+            " are used.",
+        )
 
 
 async def require_ai_request(ctx: WorkspaceContext) -> None:
-    """Counts requests in progress and failed ones too: the provider may charge for them."""
+    """For writing help and test conversations. Failed ones count: they may be charged for."""
     row = await fetch_one(
         ctx.conn,
-        "select count(*) as used from app.ai_requests where tenant_id = %s"
-        " and created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC'",
+        "select count(*) as used from app.ai_requests where tenant_id = %s"  # noqa: S608
+        f" and purpose in ('profile_draft', 'profile_test') and {TODAY}",
         (ctx.tenant_id,),
     )
     if row and row["used"] >= AI_REQUESTS_PER_DAY:
         raise AppError(
             429,
             "ai_limit_reached",
-            f"Your company has used today's {AI_REQUESTS_PER_DAY} AI requests. Try again tomorrow.",
+            f"Your company has used today's {AI_REQUESTS_PER_DAY} requests for writing help and"
+            " tests. Try again tomorrow.",
         )
 
 

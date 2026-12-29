@@ -1,0 +1,428 @@
+"""Every action of an AI employee passes through here. A model can only propose.
+
+Each time, on current data: is the tool registered, chosen in the profile and allowed by the
+department; does the input fit; may the person who asked do this; does the way of working
+allow it; does a person have to approve, and did they approve exactly this. The effect and
+its record are saved in one transaction, so an action happens once or not at all.
+"""
+
+import asyncio
+import json
+import logging
+from dataclasses import dataclass
+from typing import Any, Literal
+from uuid import UUID
+
+from psycopg.types.json import Jsonb
+from pydantic import ValidationError
+
+from imboni.ai.types import Call
+from imboni.core.context import WorkspaceContext
+from imboni.core.db import fetch_all, fetch_one
+from imboni.core.errors import AppError
+from imboni.modules.entitlements import service as entitlements
+from imboni.modules.execution import lifecycle
+from imboni.modules.execution.session import RunSession, RunStopped
+from imboni.modules.execution.tools import (
+    BY_MODEL_NAME,
+    REGISTRY,
+    Decision,
+    Delegate,
+    Delegated,
+    Evidence,
+    Job,
+    Output,
+    Tool,
+    colleagues,
+)
+from imboni.modules.governance import service as governance
+from imboni.modules.governance.service import Action
+from imboni.modules.notifications.service import notify
+from imboni.modules.workforce import agents
+from imboni.modules.workforce.agents import Agent
+from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, ApprovalCategory, Autonomy
+
+log = logging.getLogger("imboni.engine")
+Rule = Literal["allowed", "needs_approval", "not_allowed"]
+# As much of a tool's answer as a model is shown.
+_LONGEST = 30_000
+MAX_DEPTH = 2
+
+
+@dataclass(frozen=True)
+class Run:
+    id: UUID
+    tenant_id: UUID
+    task_id: UUID
+    root_id: UUID
+    parent_id: UUID | None
+    depth: int
+    requested_by: UUID
+    instruction: str
+    category: Any
+    complexity: Any
+
+
+@dataclass(frozen=True)
+class Rights:
+    """What this AI employee may do in this run, right now."""
+
+    agent: Agent
+    autonomy: Autonomy
+    tools: frozenset[str]
+    approval_categories: frozenset[ApprovalCategory]
+
+
+@dataclass(frozen=True)
+class Outcome:
+    content: str
+    is_error: bool = False
+    # A person or a colleague has to answer first.
+    waiting: bool = False
+
+
+async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
+    row = await fetch_one(
+        ctx.conn,
+        "select id, tenant_id, task_id, root_id, parent_id, depth, requested_by, instruction,"
+        " category, complexity from app.executions where id = %s and tenant_id = %s",
+        (execution_id, ctx.tenant_id),
+    )
+    assert row is not None  # noqa: S101 - the session just checked the lease
+    return Run(**row)
+
+
+async def _own_rights(ctx: WorkspaceContext, agent_id: UUID) -> Rights:
+    agent = await agents.get(ctx, agent_id)
+    if agent.status != "active":
+        raise RunStopped("agent_not_active", f"{agent.display_name} is no longer active.")
+    built_in = {t.code for t in REGISTRY.values() if t.built_in}
+    return Rights(
+        agent,
+        agent.limits.autonomy,
+        frozenset(t for t in agent.limits.tools if t in REGISTRY) | built_in,
+        frozenset(agent.approval_categories),
+    )
+
+
+async def rights(ctx: WorkspaceContext, run: Run) -> Rights:
+    """Passed-on work has no more freedom than the work it came from."""
+    assert ctx.agent is not None  # noqa: S101 - set by RunSession
+    own = await _own_rights(ctx, ctx.agent.id)
+    above = await fetch_all(
+        ctx.conn,
+        "with recursive up as (select parent_id from app.executions where id = %s"
+        " union all select e.parent_id from app.executions e join up on e.id = up.parent_id)"
+        " select e.agent_id from up join app.executions e on e.id = up.parent_id",
+        (run.id,),
+    )
+    for row in above:
+        higher = await _own_rights(ctx, row["agent_id"])
+        own = Rights(
+            own.agent,
+            min(own.autonomy, higher.autonomy, key=AUTONOMY_ORDER.index),
+            frozenset(t for t in own.tools if REGISTRY[t].kind != "act" or t in higher.tools),
+            own.approval_categories | higher.approval_categories,
+        )
+    return own
+
+
+def rule_for(tool: Tool[Any], holder: Rights, depth: int = 0) -> Rule:
+    if tool.code not in holder.tools:
+        return "not_allowed"
+    if tool.kind == "delegate" and depth >= MAX_DEPTH:
+        return "not_allowed"
+    if tool.kind in ("read", "ask", "note"):
+        return "allowed"
+    if holder.autonomy == "advisory":
+        return "not_allowed"
+    if tool.kind in ("draft", "delegate"):
+        return "allowed"
+    if holder.autonomy == "assisted":
+        return "not_allowed"
+    if holder.autonomy == "approved_autonomous" or tool.category in holder.approval_categories:
+        return "needs_approval"
+    return "allowed"
+
+
+def offered(ctx: WorkspaceContext, holder: Rights, depth: int) -> list[Tool[Any]]:
+    """What a model is told about. Being told is not permission: carry_out() checks again."""
+    return [
+        tool
+        for tool in REGISTRY.values()
+        if rule_for(tool, holder, depth) != "not_allowed"
+        and (tool.permission is None or ctx.can(tool.permission))
+        and (tool.kind != "delegate" or colleagues(holder.agent))
+    ]
+
+
+def _shown(output: dict[str, Any]) -> str:
+    text = json.dumps({k: v for k, v in output.items() if k != "evidence"}, ensure_ascii=False)
+    return text if len(text) <= _LONGEST else text[:_LONGEST] + " … (cut)"
+
+
+class _Refused(Exception):
+    pass
+
+
+async def carry_out(session: RunSession, call: Call) -> Outcome:
+    """Safe to repeat: the same call finds its earlier result."""
+    tool = BY_MODEL_NAME.get(call["name"])
+    if tool is None:
+        return Outcome("There is no such tool.", is_error=True)
+    # Reading only adds a record, so it doesn't hold up the rest of the company.
+    async with session.open("share" if tool.kind == "read" else "update") as ctx:
+        run = await load_run(ctx, session.claim.execution_id)
+        earlier = await fetch_one(
+            ctx.conn,
+            "select * from app.tool_calls where execution_id = %s and call_ref = %s"
+            " and tenant_id = %s",
+            (run.id, call["id"], ctx.tenant_id),
+        )
+        if earlier and not earlier["status"].startswith("waiting"):
+            return Outcome(_shown(earlier["output"]), is_error=earlier["status"] != "succeeded")
+        try:
+            holder = await rights(ctx, run)
+            if rule_for(tool, holder, run.depth) == "not_allowed":
+                raise _Refused("You are not allowed to use this tool.")
+            if tool.permission and not ctx.can(tool.permission):
+                raise _Refused("The person you work for is not allowed to do this.")
+            body = tool.input.model_validate(earlier["arguments"] if earlier else call["arguments"])
+        except ValidationError as exc:
+            problems = "; ".join(
+                f"{'.'.join(map(str, e['loc'])) or 'input'}: {e['msg']}" for e in exc.errors()
+            )
+            return await _end(
+                ctx, run, tool, call, earlier, "refused", f"The input is wrong. {problems}"
+            )
+        except _Refused as exc:
+            return await _end(ctx, run, tool, call, earlier, "refused", str(exc))
+        arguments = body.model_dump(mode="json")
+        job = Job(ctx, run.id, run.task_id, holder.agent)
+        try:
+            if tool.kind == "delegate":
+                return await _delegate(job, run, tool, call, earlier, body, arguments)
+            message = ""
+            if tool.kind == "ask" or rule_for(tool, holder, run.depth) == "needs_approval":
+                action = Action(
+                    ctx.tenant_id,
+                    run.id,
+                    holder.agent.id,
+                    holder.agent.version,
+                    tool.code,
+                    tool.version,
+                    arguments,
+                )
+                if earlier is None:
+                    return await _ask_first(job, run, tool, call, action)
+                verdict = await governance.use(ctx, earlier["approval_id"], action)
+                if verdict.outcome == "waiting":
+                    return Outcome("", waiting=True)
+                if verdict.outcome == "refused":
+                    raise _Refused(verdict.message)
+                message = verdict.message
+            output: Output = (
+                Decision(
+                    decision=message,
+                    evidence=[
+                        Evidence(
+                            type="approval",
+                            id=str(earlier and earlier["approval_id"]),
+                            label=arguments["title"],
+                            did="answered",
+                        )
+                    ],
+                )
+                if tool.run is None
+                else await _run(tool, job, body)
+            )
+        except _Refused as exc:
+            return await _end(ctx, run, tool, call, earlier, "refused", str(exc), arguments)
+        except AppError as exc:
+            return await _end(ctx, run, tool, call, earlier, "failed", exc.message, arguments)
+        except TimeoutError:
+            return await _end(
+                ctx, run, tool, call, earlier, "failed", "The tool took too long.", arguments
+            )
+        return await _succeed(ctx, run, tool, call, earlier, output, arguments)
+
+
+async def _run(tool: Tool[Any], job: Job, body: Any) -> Output:
+    assert tool.run is not None  # noqa: S101 - checked by the caller
+    for attempt in range(1, tool.attempts + 1):
+        try:
+            # A savepoint: if the tool fails, its changes go and the record of it stays.
+            async with asyncio.timeout(tool.timeout_seconds), job.ctx.conn.transaction():
+                result = await tool.run(job, body)
+            return tool.output.model_validate(result)
+        except TimeoutError:
+            if attempt == tool.attempts:
+                raise
+    raise AssertionError("unreachable")
+
+
+async def _save(
+    ctx: WorkspaceContext,
+    run: Run,
+    tool: Tool[Any],
+    call: Call,
+    earlier: Any,
+    status: str,
+    output: dict[str, Any] | None,
+    arguments: dict[str, Any] | None = None,
+    approval_id: UUID | None = None,
+    child_id: UUID | None = None,
+) -> None:
+    done = not status.startswith("waiting")
+    if earlier:
+        await ctx.conn.execute(
+            "update app.tool_calls set status = %s, output = %s, finished_at = now()"
+            " where id = %s and tenant_id = %s",
+            (status, Jsonb(output), earlier["id"], ctx.tenant_id),
+        )
+        return
+    raw = json.dumps(call["arguments"], default=str)
+    await ctx.conn.execute(
+        "insert into app.tool_calls (tenant_id, execution_id, call_ref, tool, arguments, risk,"
+        " status, output, approval_id, child_execution_id, finished_at)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, case when %s then now() end)",
+        (
+            ctx.tenant_id,
+            run.id,
+            call["id"],
+            tool.code,
+            Jsonb(arguments if arguments is not None else {"as_sent": raw[:5000]}),
+            tool.risk,
+            status,
+            Jsonb(output) if output is not None else None,
+            approval_id,
+            child_id,
+            done,
+        ),
+    )
+
+
+async def _end(
+    ctx: WorkspaceContext,
+    run: Run,
+    tool: Tool[Any],
+    call: Call,
+    earlier: Any,
+    status: Literal["refused", "failed"],
+    message: str,
+    arguments: dict[str, Any] | None = None,
+) -> Outcome:
+    await _save(ctx, run, tool, call, earlier, status, {"message": message}, arguments)
+    word = "was refused" if status == "refused" else "failed"
+    await lifecycle.event(ctx, run.id, f"tool_{status}", f"{tool.name} {word}: {message}")
+    return Outcome(_shown({"message": message}), is_error=True)
+
+
+async def _succeed(
+    ctx: WorkspaceContext,
+    run: Run,
+    tool: Tool[Any],
+    call: Call,
+    earlier: Any,
+    output: Output,
+    arguments: dict[str, Any],
+) -> Outcome:
+    saved = output.model_dump(mode="json") | {"evidence": [e.model_dump() for e in output.evidence]}
+    await _save(ctx, run, tool, call, earlier, "succeeded", saved, arguments)
+    await lifecycle.event(
+        ctx, run.id, "tool_succeeded", f"{tool.name}: done", details={"tool": tool.code}
+    )
+    return Outcome(_shown(saved))
+
+
+async def _ask_first(job: Job, run: Run, tool: Tool[Any], call: Call, action: Action) -> Outcome:
+    ctx, agent = job.ctx, job.agent
+    if tool.kind == "ask":
+        title, details = action.arguments["title"], action.arguments["details"]
+    else:
+        about = action.arguments.get("title") or action.arguments.get("channel") or ""
+        title = f"{agent.display_name} wants to: {tool.name.lower()}"
+        title += f" ({about})" if about else ""
+        details = "This is carried out exactly as shown if you approve it."
+    approval_id = await governance.ask_for_action(
+        ctx, action, title=title, details=details, department_id=agent.department_id
+    )
+    await _save(ctx, run, tool, call, None, "waiting_approval", None, action.arguments, approval_id)
+    await lifecycle.event(
+        ctx,
+        run.id,
+        "waiting_approval",
+        f"Waiting for a person: {title}",
+        details={"approval_id": str(approval_id)},
+    )
+    await notify(ctx, run.requested_by, "run_waiting", f"Decision needed: {title}", run.id)
+    return Outcome("", waiting=True)
+
+
+async def _delegate(
+    job: Job,
+    run: Run,
+    tool: Tool[Any],
+    call: Call,
+    earlier: Any,
+    body: Delegate,
+    arguments: dict[str, Any],
+) -> Outcome:
+    ctx = job.ctx
+    if earlier:
+        child = await fetch_one(
+            ctx.conn,
+            "select e.id, e.status, e.result, e.error_message, a.display_name"
+            " from app.executions e join app.agents a on a.id = e.agent_id"
+            " where e.id = %s and e.tenant_id = %s",
+            (earlier["child_execution_id"], ctx.tenant_id),
+        )
+        assert child is not None  # noqa: S101 - a foreign key keeps it
+        if child["status"] == "failed" or child["status"] == "cancelled":
+            why = child["error_message"] or "The work was stopped."
+            return await _end(ctx, run, tool, call, earlier, "failed", why)
+        if child["status"] != "succeeded":
+            return Outcome("", waiting=True)
+        answer = {k: v for k, v in child["result"].items() if k != "evidence"}
+        output = Delegated(
+            answer=answer,
+            evidence=[
+                Evidence(
+                    type="run", id=str(child["id"]), label=child["display_name"], did="answered"
+                )
+            ],
+        )
+        return await _succeed(ctx, run, tool, call, earlier, output, arguments)
+
+    if body.agent_id not in colleagues(job.agent):
+        raise _Refused("That isn't one of your colleagues.")
+    above = await fetch_all(
+        ctx.conn,
+        "with recursive up as (select agent_id, parent_id from app.executions where id = %s"
+        " union all select e.agent_id, e.parent_id from app.executions e"
+        " join up on e.id = up.parent_id) select agent_id from up",
+        (run.id,),
+    )
+    if body.agent_id in [row["agent_id"] for row in above]:
+        raise _Refused("That colleague is waiting for this work already.")
+    colleague = await agents.get_active(ctx, body.agent_id)
+    await entitlements.require_ai_run(ctx)
+    child_id = await lifecycle.insert(
+        ctx,
+        task_id=run.task_id,
+        agent_id=colleague.id,
+        department_id=colleague.department_id,
+        instruction=body.work,
+        category="general",
+        complexity="standard",
+        parent={"id": run.id, "root_id": run.root_id, "depth": run.depth},
+    )
+    await _save(ctx, run, tool, call, None, "waiting_colleague", None, arguments, child_id=child_id)
+    await lifecycle.event(
+        ctx,
+        run.id,
+        "waiting_colleague",
+        f"Passed work to {colleague.display_name}",
+        details={"execution_id": str(child_id)},
+    )
+    return Outcome("", waiting=True)

@@ -5,7 +5,7 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from imboni.core.context import WorkspaceContext
+from imboni.core.context import Scope, WorkspaceContext
 from imboni.core.pagination import Page, PageParams, paginate
 
 
@@ -40,17 +40,38 @@ async def record(
     await ctx.conn.execute(
         "insert into app.audit_log (tenant_id, actor_type, actor_id, actor_label, action,"
         " target_type, target_id, target_label, details)"
-        " select %s, 'user', id, coalesce(nullif(full_name, ''), email), %s, %s, %s, %s, %s"
-        " from app.users where id = %s",
-        (
-            ctx.tenant_id,
-            action,
-            target_type,
-            str(target_id),
-            target_label,
-            Jsonb(details or {}),
-            ctx.user_id,
-        ),
+        " select %(tenant)s, case when %(agent)s::uuid is null then 'user' else 'agent' end,"
+        " coalesce(%(agent)s, id),"
+        " concat(%(agent_name)s::text || ' (AI) for ', coalesce(nullif(full_name, ''), email)),"
+        " %(action)s, %(type)s, %(id)s, %(label)s, %(details)s from app.users where id = %(user)s",
+        {
+            "tenant": ctx.tenant_id,
+            "agent": ctx.agent and ctx.agent.id,
+            "agent_name": ctx.agent and ctx.agent.name,
+            "action": action,
+            "type": target_type,
+            "id": str(target_id),
+            "label": target_label,
+            "details": Jsonb(details or {}),
+            "user": ctx.user_id,
+        },
+    )
+
+
+async def record_system(
+    scope: Scope,
+    action: str,
+    *,
+    target_type: str,
+    target_id: UUID,
+    target_label: str,
+    details: dict[str, Any] | None = None,
+) -> None:
+    """For what the platform does by itself, such as stopping work that failed."""
+    await scope.conn.execute(
+        "insert into app.audit_log (tenant_id, actor_type, actor_label, action, target_type,"
+        " target_id, target_label, details) values (%s, 'system', 'Imboni', %s, %s, %s, %s, %s)",
+        (scope.tenant_id, action, target_type, str(target_id), target_label, Jsonb(details or {})),
     )
 
 

@@ -3,6 +3,7 @@
 Start it with `supabase start`. Every test uses new accounts, so runs do not collide.
 """
 
+import asyncio
 import io
 import os
 import secrets
@@ -19,9 +20,14 @@ from PIL import Image
 from psycopg.rows import dict_row
 from pydantic import SecretStr
 
-from imboni.core.config import PlatformSettings, Settings
+from imboni.ai.providers import Providers
+from imboni.core.config import EngineSettings, PlatformSettings, Settings
+from imboni.engine import Engine
 from imboni.main import create_app
+from imboni.modules.intelligence.connections import AI
+from imboni.modules.intelligence.vault import Vault
 from imboni.platform.main import create_platform_app
+from tests.stand_in import StandIn
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "http://127.0.0.1:54321")
 ADMIN_DB_URL = os.environ.get(
@@ -29,6 +35,9 @@ ADMIN_DB_URL = os.environ.get(
 )
 PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
 SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "")
+# Not a secret: it only opens keys that tests make up.
+ENCRYPTION_KEY = "bGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGw="
+KEYS = {"anthropic": "test-anthropic", "openai": "test-openai", "google": "test-google"}
 ROLE_PASSWORD = "local-only-password"
 ROLE_NAMES = {
     "owner": "Company Owner/CEO",
@@ -69,6 +78,12 @@ def api_settings(database_url: str) -> Settings:
         supabase_url=SUPABASE_URL,
         supabase_secret_key=SecretStr(SECRET_KEY),
         web_origin="http://127.0.0.1:3000",
+        imboni_encryption_key=SecretStr(ENCRYPTION_KEY),
+        # A developer's own keys must never be used by tests.
+        imboni_anthropic_api_key=None,
+        imboni_openai_api_key=None,
+        imboni_google_api_key=None,
+        imboni_ai_test_server=None,
     )
 
 
@@ -205,3 +220,55 @@ def staff(sign_up: Callable[..., Account], platform_client: TestClient, admin_db
     account = sign_up("Pia Platform")
     admin_db.execute("select app.grant_platform_administrator(%s)", (account.email,))
     return Account(platform_client, account.id, account.email, account.token)
+
+
+@pytest.fixture
+def stand_in(client: TestClient) -> Iterator[StandIn]:
+    """The app, connected to the stand-in for every provider. Set .script to change answers."""
+    server = StandIn()
+    server.start()
+    before = client.app.state.ai  # type: ignore[attr-defined]
+    client.app.state.ai = AI(Providers(KEYS, server.url), Vault(ENCRYPTION_KEY))  # type: ignore[attr-defined,arg-type]
+    yield server
+    client.app.state.ai = before  # type: ignore[attr-defined]
+    server.server.shutdown()
+
+
+@pytest.fixture
+def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
+    """Runs a real engine process's work until nothing is left. Returns how many pieces it did.
+    Tests that use it share one queue, so mark them with the 'engine' group."""
+    admin_db.execute(
+        "update app.executions set status = 'failed', lease_token = null, finished_at = now()"
+        " where finished_at is null"
+    )
+    admin_db.execute(
+        "update app.documents set text_status = 'failed' where text_status = 'pending'"
+    )
+
+    def run(most: int = 50) -> int:
+        async def work() -> int:
+            worker = make_engine(stand_in.url)
+            done = 0
+            async with worker.open():
+                while await worker.read_once():
+                    pass
+                await worker.housekeeping()
+                while done < most and await worker.work_once():
+                    done += 1
+            return done
+
+        return asyncio.run(work())
+
+    return run
+
+
+def make_engine(url: str) -> Engine:
+    settings = api_settings(role_url("imboni_api")).model_dump()
+    settings |= {
+        "worker_database_url": role_url("imboni_worker"),
+        "engine_retry_seconds": 0,
+        "imboni_ai_test_server": url,
+        **{f"imboni_{name}_api_key": SecretStr(key) for name, key in KEYS.items()},
+    }
+    return Engine(EngineSettings(**settings))

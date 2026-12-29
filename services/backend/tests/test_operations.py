@@ -212,4 +212,7 @@ def test_report_is_a_snapshot_of_real_records(owner):
 
 
 def test_integrations_are_not_claimed_to_work(owner):
-    assert {i["status"] for i in owner.ws("GET", "/integrations").json()} == {"unavailable"}
+    found = {i["provider"]: i["status"] for i in owner.ws("GET", "/integrations").json()}
+    assert (found["n8n"], found["email"]) == ("unavailable", "unavailable")
+    # Built, but nobody has given a key.
+    assert (found["anthropic"], found["openai"]) == ("disconnected", "disconnected")

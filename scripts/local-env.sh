@@ -16,6 +16,8 @@ for role in imboni_api imboni_platform imboni_worker; do
     psql -q -U postgres -c "alter role $role password '$password'"
 done
 
+# Provider keys of your own, if you added any, survive this script.
+kept=$(grep -E '^IMBONI_(ANTHROPIC|OPENAI|GOOGLE)_API_KEY=.' services/backend/.env 2>/dev/null || true)
 cat > services/backend/.env <<ENV
 DATABASE_URL=${DB_URL/postgres:postgres@/imboni_api:$password@}
 SUPABASE_URL=$API_URL
@@ -24,6 +26,8 @@ SUPABASE_SECRET_KEY=$SECRET_KEY
 PLATFORM_DATABASE_URL=${DB_URL/postgres:postgres@/imboni_platform:$password@}
 ADMIN_ORIGIN=http://127.0.0.1:3100
 WORKER_DATABASE_URL=${DB_URL/postgres:postgres@/imboni_worker:$password@}
+IMBONI_ENCRYPTION_KEY=aW1ib25pLWxvY2FsLW9ubHktbm90LWEtc2VjcmV0ISE=
+$kept
 ENV
 cat > services/backend/.env.test <<ENV
 SUPABASE_URL=$API_URL

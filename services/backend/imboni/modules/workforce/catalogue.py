@@ -4,7 +4,9 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel
 
-from imboni.ai.providers import MODELS, ProviderCode
+from imboni.ai.models import ProviderCode
+from imboni.ai.types import Tier
+from imboni.modules.intelligence.connections import AIProvider
 
 # The product owner's labels. "unavailable" means nothing in this product can do it yet.
 Availability = Literal["implemented", "simulated", "awaiting_credentials", "unavailable"]
@@ -19,6 +21,7 @@ ToolCode = Literal[
     "approvals.request",
     "reports.draft",
     "email.draft",
+    "work.delegate",
     "email.send",
     "calendar.manage",
     "web.research",
@@ -68,14 +71,15 @@ class Choice(BaseModel):
 class Model(BaseModel):
     code: str
     name: str
-    supports_temperature: bool
-    supports_effort: bool
+    tier: Tier
 
 
 class Provider(BaseModel):
     code: ProviderCode
     name: str
     status: Availability
+    # Whether the company allows it.
+    enabled: bool
     models: list[Model]
 
 
@@ -89,14 +93,38 @@ class Catalogue(BaseModel):
     ai_requests_per_day: int
 
 
+# The rest are named so a company can plan for them. Nothing in this product can run them yet.
+IMPLEMENTED: frozenset[ToolCode] = frozenset(
+    {
+        "documents.search",
+        "tasks.read",
+        "tasks.create",
+        "messages.post",
+        "approvals.request",
+        "reports.draft",
+        "email.draft",
+        "work.delegate",
+    }
+)
 _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
     ("documents.search", "Search documents", "Find facts in its knowledge sources", False),
-    ("tasks.read", "Read tasks", "See the tasks it may work on", False),
-    ("tasks.create", "Create tasks", "Hand work to people or other AI employees", False),
+    ("tasks.read", "Read tasks", "See its own tasks and its department's", False),
+    ("tasks.create", "Create tasks", "Add a task for people or other AI employees", False),
     ("messages.post", "Post messages", "Write in the company's channels", False),
-    ("approvals.request", "Ask for approval", "Send a request to a person", False),
+    (
+        "approvals.request",
+        "Ask for approval",
+        "Ask a person to decide, and wait for the answer",
+        False,
+    ),
     ("reports.draft", "Draft reports", "Prepare a report for someone to check", False),
     ("email.draft", "Draft emails", "Write an email without sending it", False),
+    (
+        "work.delegate",
+        "Delegate work",
+        "Give part of its work to a colleague and use the result",
+        False,
+    ),
     ("email.send", "Send emails", "Send an email outside the company", True),
     ("calendar.manage", "Manage calendars", "Propose, book and move meetings", True),
     ("web.research", "Research the web", "Look things up on public websites", True),
@@ -106,7 +134,13 @@ _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
     ("systems.monitor", "Monitor systems", "Watch systems the company has authorised", True),
 )
 TOOLS = [
-    Tool(code=code, name=name, description=description, leaves_company=outside)
+    Tool(
+        code=code,
+        name=name,
+        description=description,
+        leaves_company=outside,
+        status="implemented" if code in IMPLEMENTED else "unavailable",
+    )
     for code, name, description, outside in _TOOLS
 ]
 AUTONOMY = [
@@ -137,26 +171,23 @@ APPROVALS = [
 ]
 
 
-def catalogue(*, anthropic_ready: bool, ai_requests_per_day: int) -> Catalogue:
-    anthropic: Availability = "implemented" if anthropic_ready else "awaiting_credentials"
+def catalogue(providers: list[AIProvider], *, ai_requests_per_day: int) -> Catalogue:
+    usable = [p for p in providers if p.enabled and p.status != "awaiting_credentials"]
     return Catalogue(
         tools=TOOLS,
         providers=[
             Provider(
-                code="anthropic",
-                name="Anthropic",
-                status=anthropic,
-                models=[
-                    Model(code=c, name=n, supports_temperature=False, supports_effort=True)
-                    for c, n in MODELS["anthropic"].items()
-                ],
-            ),
-            Provider(code="openai", name="OpenAI", status="unavailable", models=[]),
-            Provider(code="google", name="Google Gemini", status="unavailable", models=[]),
+                code=p.code,
+                name=p.name,
+                status=p.status,
+                enabled=p.enabled,
+                models=[Model(code=m.code, name=m.name, tier=m.tier) for m in p.models],
+            )
+            for p in providers
         ],
         autonomy=AUTONOMY,
         approval_categories=APPROVALS,
-        writing_help=anthropic,
+        writing_help=usable[0].status if usable else "awaiting_credentials",
         portrait_generation="unavailable",
         ai_requests_per_day=ai_requests_per_day,
     )

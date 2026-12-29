@@ -10,10 +10,11 @@ from imboni.core.errors import AppError
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
 from imboni.modules.knowledge import service
-from imboni.modules.knowledge.service import MAX_BYTES, Document
+from imboni.modules.knowledge.service import MAX_BYTES, Document, SetSharing
 
 router = APIRouter(prefix="/v1/workspaces/{workspace_id}/documents", tags=["knowledge"])
 Reads = Annotated[WorkspaceContext, Depends(require(Permission.DOCUMENTS_READ))]
+Manages = Annotated[WorkspaceContext, Depends(require(Permission.DOCUMENTS_MANAGE))]
 Uploads = Annotated[WorkspaceContext, Depends(require(Permission.DOCUMENTS_UPLOAD))]
 
 
@@ -74,3 +75,8 @@ async def download_document(document_id: UUID, ctx: Reads, storage: Files) -> Re
 @router.delete("/{document_id}", status_code=204, operation_id="deleteDocument")
 async def delete_document(document_id: UUID, ctx: Reads, storage: Files) -> None:
     await service.delete(ctx, storage, document_id)
+
+
+@router.put("/{document_id}/sharing", operation_id="setDocumentSharing")
+async def set_document_sharing(document_id: UUID, body: SetSharing, ctx: Manages) -> Document:
+    return await service.set_sharing(ctx, document_id, body)

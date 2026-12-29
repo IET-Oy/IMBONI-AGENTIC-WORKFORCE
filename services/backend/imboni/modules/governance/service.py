@@ -1,13 +1,17 @@
-"""Approval requests between people.
+"""Approvals: people asking people, and AI employees asking before they act.
 
-A decision is recorded; it does not make anything happen yet. When agents can act,
-their approvals will also be bound to one exact action.
+Between people, a decision is only recorded. For an AI employee it is bound to one exact
+action, works once and expires. The person it works for may decide; the AI employee never can.
 """
 
+import hashlib
+import json
+from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from imboni.core.context import WorkspaceContext, lock_workspace, not_allowed
@@ -19,7 +23,8 @@ from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.workforce import departments
 
-ApprovalStatus = Literal["pending", "approved", "rejected", "withdrawn"]
+ApprovalStatus = Literal["pending", "approved", "rejected", "withdrawn", "expired"]
+EXPIRES_AFTER = "72 hours"
 
 
 class RequestApproval(BaseModel):
@@ -43,16 +48,26 @@ class Approval(RequestApproval):
     decided_at: datetime | None
     created_at: datetime
     can_decide: bool
+    # For an AI employee's action only: exactly what will be carried out.
+    agent_id: UUID | None
+    agent_name: str | None
+    execution_id: UUID | None
+    tool: str | None
+    arguments: dict[str, Any] | None
+    expires_at: datetime | None
+    used_at: datetime | None
     can_withdraw: bool
 
 
 _SELECT = """
     select a.id, a.title, a.details, a.department_id, a.status, a.decision_note, a.decided_at,
-      a.created_at, d.name as department_name,
+      a.created_at, d.name as department_name, a.agent_id, g.display_name as agent_name,
+      a.execution_id, a.tool, a.arguments, a.expires_at, a.used_at,
       coalesce(nullif(r.full_name, ''), r.email, 'Former member') as requested_by_name,
       case when a.decided_by is not null
         then coalesce(nullif(b.full_name, ''), b.email, 'Former member') end as decided_by_name,
-      a.status = 'pending' and a.requested_by <> %(user)s and %(decide)s
+      a.status = 'pending' and (a.requested_by <> %(user)s or a.agent_id is not null)
+        and coalesce(a.expires_at > now(), true) and %(decide)s
         and (not %(scoped)s
           or (a.department_id is not null and a.department_id = %(my_department)s)) is true
         as can_decide,
@@ -60,6 +75,7 @@ _SELECT = """
     from app.approvals a
       left join app.departments d on d.id = a.department_id
       left join app.users r on r.id = a.requested_by
+      left join app.agents g on g.id = a.agent_id
       left join app.users b on b.id = a.decided_by
     where a.tenant_id = %(tenant)s
 """
@@ -132,9 +148,11 @@ async def decide(ctx: WorkspaceContext, approval_id: UUID, body: DecideApproval)
     # Locking reloads the decider's authority, so a role removed a moment ago counts.
     ctx = await lock_workspace(ctx, Permission.APPROVALS_DECIDE)
     approval = await _pending(ctx, approval_id)
-    if approval.can_withdraw:
+    if approval.can_withdraw and approval.agent_id is None:
         raise not_allowed("Someone else has to decide on your own request.")
     ctx.require_in(Permission.APPROVALS_DECIDE, approval.department_id)
+    if not approval.can_decide:
+        raise AppError(409, "approval_expired", "This request has expired.")
     await ctx.conn.execute(
         "update app.approvals set status = %s, decided_by = %s, decision_note = %s,"
         " decided_at = now() where id = %s and tenant_id = %s",
@@ -169,3 +187,102 @@ async def withdraw(ctx: WorkspaceContext, approval_id: UUID) -> Approval:
         target_label=approval.title,
     )
     return await get(ctx, approval_id)
+
+
+@dataclass(frozen=True)
+class Action:
+    """One exact action of an AI employee. Any change to it needs a new approval."""
+
+    tenant_id: UUID
+    execution_id: UUID
+    agent_id: UUID
+    # The profile's version: an approval given to an older profile no longer counts.
+    agent_version: int
+    tool: str
+    tool_version: int
+    arguments: dict[str, Any]
+
+    @property
+    def fingerprint(self) -> bytes:
+        return hashlib.sha256(
+            json.dumps(asdict(self), sort_keys=True, default=str).encode()
+        ).digest()
+
+
+async def ask_for_action(
+    ctx: WorkspaceContext, action: Action, *, title: str, details: str, department_id: UUID | None
+) -> UUID:
+    row = await fetch_one(
+        ctx.conn,
+        "insert into app.approvals (tenant_id, department_id, title, details, requested_by,"
+        " agent_id, execution_id, tool, arguments, action_hash, expires_at)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now() + %s::interval) returning id",
+        (
+            ctx.tenant_id,
+            department_id,
+            title[:200],
+            details[:5000],
+            ctx.user_id,
+            action.agent_id,
+            action.execution_id,
+            action.tool,
+            Jsonb(action.arguments),
+            action.fingerprint,
+            EXPIRES_AFTER,
+        ),
+    )
+    assert row is not None  # noqa: S101 - insert returning always returns a row
+    await audit.record(
+        ctx,
+        "approval.requested",
+        target_type="approval",
+        target_id=row["id"],
+        target_label=title,
+    )
+    approval_id: UUID = row["id"]
+    return approval_id
+
+
+@dataclass(frozen=True)
+class Verdict:
+    outcome: Literal["waiting", "approved", "refused"]
+    message: str = ""
+
+
+async def use(ctx: WorkspaceContext, approval_id: UUID, action: Action) -> Verdict:
+    """Checked at the moment of the action. Uses the approval up, in the action's transaction."""
+    row = await fetch_one(
+        ctx.conn,
+        """
+        select a.status, a.action_hash, a.used_at, a.decision_note, a.expires_at <= now() as late,
+          exists (select from app.memberships m join app.roles r on r.id = m.role_id
+            where m.tenant_id = a.tenant_id and m.user_id = a.decided_by and m.status = 'active'
+              and (r.key = 'owner' or exists (select from app.role_permissions p
+                where p.role_id = r.id and p.permission_code = 'approvals.decide'))
+              and (not r.department_scoped or m.department_id = a.department_id)) as authorised
+        from app.approvals a where a.id = %s and a.tenant_id = %s for update of a
+        """,
+        (approval_id, ctx.tenant_id),
+    )
+    if row is None:
+        return Verdict("refused", "The approval no longer exists.")
+    note = f" They wrote: {row['decision_note']}" if row["decision_note"] else ""
+    if row["status"] == "pending" and not row["late"]:
+        return Verdict("waiting")
+    if row["status"] == "rejected":
+        return Verdict("refused", f"A person said no.{note}")
+    if row["status"] != "approved" or row["late"]:
+        return Verdict("refused", "Nobody approved this in time, or the request was withdrawn.")
+    if row["used_at"] is not None:
+        return Verdict("refused", "This approval was already used.")
+    if not row["authorised"]:
+        return Verdict("refused", "The person who approved this may no longer approve it.")
+    if bytes(row["action_hash"]) != action.fingerprint:
+        return Verdict(
+            "refused", "The action or your profile changed after the approval. Ask again."
+        )
+    await ctx.conn.execute(
+        "update app.approvals set used_at = now() where id = %s and tenant_id = %s",
+        (approval_id, ctx.tenant_id),
+    )
+    return Verdict("approved", f"A person said yes.{note}")

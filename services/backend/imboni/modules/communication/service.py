@@ -54,7 +54,9 @@ class Mention(BaseModel):
 
 class Message(BaseModel):
     id: int
+    # The person, or the person an AI employee was working for.
     author_user_id: UUID
+    author_agent_id: UUID | None
     author_label: str
     body: str
     created_at: datetime
@@ -82,7 +84,8 @@ _SELECT = """
 
 
 _MESSAGE = """
-    select m.id, m.author_user_id, m.author_label, m.body, m.created_at, m.channel_id,
+    select m.id, m.author_user_id, m.author_agent_id, m.author_label, m.body,
+      m.created_at, m.channel_id,
       coalesce((select jsonb_agg(jsonb_build_object('hashtag', x.hashtag, 'agent_id', a.id,
           'display_name', a.display_name))
         from app.message_mentions x join app.agents a on a.id = x.agent_id
@@ -176,11 +179,19 @@ async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessag
         raise AppError(409, "channel_archived", "This channel is archived.")
     row = await fetch_one(
         ctx.conn,
-        "insert into app.messages (tenant_id, channel_id, author_user_id, author_label, body)"
-        " select %s, %s, id, coalesce(nullif(full_name, ''), email), %s"
+        "insert into app.messages (tenant_id, channel_id, author_user_id, author_agent_id,"
+        " author_label, body) select %s, %s, id, %s,"
+        " concat(%s::text || ' (AI) for ', coalesce(nullif(full_name, ''), email)), %s"
         " from app.users where id = %s"
         " returning id",
-        (ctx.tenant_id, channel_id, body.body, ctx.user_id),
+        (
+            ctx.tenant_id,
+            channel_id,
+            ctx.agent and ctx.agent.id,
+            ctx.agent and ctx.agent.name,
+            body.body,
+            ctx.user_id,
+        ),
     )
     assert row is not None  # noqa: S101 - insert returning always returns a row
     # Saved by id, so the mention still works after the AI employee is renamed.

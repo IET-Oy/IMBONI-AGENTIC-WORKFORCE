@@ -100,7 +100,9 @@ def fill(account, admin_db):
             "id"
         ],
         "document_id": document,
+        "provider": "openai",
     }
+    ids |= fill_ai(account, admin_db, ids)
     account.add(f"/channels/{channel}/messages", body="Secret message for #ada")
     admin_db.execute(
         "insert into app.integrations (tenant_id, provider, status, connected_by)"
@@ -114,6 +116,39 @@ def fill(account, admin_db):
     )
     admin_db.execute("select app.worker_record_usage()")
     return ids
+
+
+def fill_ai(account, admin_db, ids):
+    """AI work, as the engine would leave it."""
+    account.ws("PUT", "/ai/providers/openai/key", json={"key": "sk-made-up-1234567890"})
+    account.ws("PUT", f"/ai/budgets/agents/{ids['agent_id']}", json={"monthly_micros": 1})
+    run, call, memory = (str(uuid.uuid4()) for _ in range(3))
+    names = {"t": account.workspace, "u": account.id, "run": run, "call": call, "memory": memory}
+    names |= {"agent": ids["agent_id"], "task": ids["task_id"], "document": ids["document_id"]}
+    for statement in (
+        "insert into app.executions (id, tenant_id, task_id, agent_id, root_id, requested_by,"
+        " complexity, status, finished_at) values (%(run)s, %(t)s, %(task)s, %(agent)s, %(run)s,"
+        " %(u)s, 'simple', 'succeeded', now())",
+        "insert into app.execution_events (tenant_id, execution_id, kind, origin, message)"
+        " values (%(t)s, %(run)s, 'note', 'model', 'Secret thought')",
+        "insert into app.execution_checkpoints (tenant_id, execution_id, checkpoint_id, type,"
+        " checkpoint, metadata_type, metadata) values (%(t)s, %(run)s, '1', 'x', '', 'x', '')",
+        "insert into app.execution_checkpoint_writes (tenant_id, execution_id, checkpoint_id,"
+        " graph_task_id, position, channel, type, value)"
+        " values (%(t)s, %(run)s, '1', 'x', 0, 'x', 'x', '')",
+        "insert into app.tool_calls (id, tenant_id, execution_id, call_ref, tool, arguments, risk,"
+        " status) values (%(call)s, %(t)s, %(run)s, 'c1', 'tasks.read', '{}', 'low', 'succeeded')",
+        "insert into app.drafts (tenant_id, execution_id, agent_id, kind, title, body)"
+        " values (%(t)s, %(run)s, %(agent)s, 'report', 'Secret draft', 'x')",
+        "insert into app.agent_memories (id, tenant_id, agent_id, content, status, written_by)"
+        " values (%(memory)s, %(t)s, %(agent)s, 'Secret note', 'suggested', 'x')",
+        "insert into app.notifications (tenant_id, user_id, kind, title, execution_id)"
+        " values (%(t)s, %(u)s, 'run_succeeded', 'Secret title', %(run)s)",
+        "insert into app.document_chunks (tenant_id, document_id, position, content)"
+        " values (%(t)s, %(document)s, 1000, 'Secret text')",
+    ):
+        admin_db.execute(statement, names)
+    return {"execution_id": run, "memory_id": memory}
 
 
 def test_database_shows_only_the_current_tenant_in_every_table(
@@ -221,12 +256,18 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/channels/{channel_id}": {"description": "Taken", "is_archived": True},
         "/channels/{channel_id}/messages": {"body": "Taken"},
         "/approvals/{approval_id}/decision": {"decision": "approved"},
+        "/documents/{document_id}/sharing": {"ai_shared": True},
+        "/ai/budgets/departments/{department_id}": {"monthly_micros": 1},
+        "/ai/budgets/agents/{agent_id}": {"monthly_micros": 1},
+        "/tasks/{task_id}/executions": {},
+        "/agents/{agent_id}/memories": {"content": "Taken"},
     }
     prefix = "/v1/workspaces/{workspace_id}"
     checked = 0
     for method, path in company_routes(client):
         tail = path.removeprefix(prefix)
-        if "{" not in tail:
+        # A provider is the same for every company, so its routes carry no record of one.
+        if "{" not in tail.replace("{provider}", ""):
             continue
         body = None if method in ("GET", "DELETE") else bodies.get(tail)
         sent = {"files": {"file": ("a.png", png())}} if tail.endswith("/portrait") else {}

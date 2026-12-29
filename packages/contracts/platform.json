@@ -1492,6 +1492,30 @@
             "minimum": 0.0,
             "title": "Trial Days"
           },
+          "max_ai_runs_per_day": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Ai Runs Per Day",
+            "default": 50
+          },
+          "monthly_ai_credit_usd": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Monthly Ai Credit Usd",
+            "default": 20
+          },
+          "max_model_tier": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "standard",
+              "advanced"
+            ],
+            "title": "Max Model Tier",
+            "default": "advanced"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1782,6 +1806,30 @@
             "minimum": 0.0,
             "title": "Trial Days"
           },
+          "max_ai_runs_per_day": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Ai Runs Per Day",
+            "default": 50
+          },
+          "monthly_ai_credit_usd": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Monthly Ai Credit Usd",
+            "default": 20
+          },
+          "max_model_tier": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "standard",
+              "advanced"
+            ],
+            "title": "Max Model Tier",
+            "default": "advanced"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1886,6 +1934,30 @@
             "minimum": 0.0,
             "title": "Trial Days"
           },
+          "max_ai_runs_per_day": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Ai Runs Per Day",
+            "default": 50
+          },
+          "monthly_ai_credit_usd": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Monthly Ai Credit Usd",
+            "default": 20
+          },
+          "max_model_tier": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "standard",
+              "advanced"
+            ],
+            "title": "Max Model Tier",
+            "default": "advanced"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1907,6 +1979,11 @@
           "registrations_open": {
             "type": "boolean",
             "title": "Registrations Open"
+          },
+          "ai_paused": {
+            "type": "boolean",
+            "title": "Ai Paused",
+            "default": false
           }
         },
         "type": "object",

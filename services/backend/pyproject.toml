@@ -15,6 +15,11 @@ dependencies = [
   "uvicorn[standard]>=0.34",
   "anthropic>=2.25,<3",
   "pillow>=12,<13",
+  "openai>=3.76.1",
+  "google-genai>=3.12.0",
+  "langgraph>=1.3.6",
+  "pypdf>=7.4.2",
+  "cryptography>=51.0.1",
 ]
 
 [dependency-groups]
@@ -54,13 +59,15 @@ root_package = "imboni"
 name = "Modules depend downwards only"
 type = "layers"
 layers = [
-  "imboni.main",
+  "imboni.main | imboni.engine",
+  "imboni.modules.execution",
   "imboni.modules.reporting",
   "imboni.modules.tasks | imboni.modules.communication | imboni.modules.knowledge | imboni.modules.governance | imboni.modules.integrations",
   "imboni.modules.tenancy",
   "imboni.modules.workforce | imboni.modules.identity",
+  "imboni.modules.intelligence",
   "imboni.modules.roles | imboni.modules.entitlements",
-  "imboni.modules.audit",
+  "imboni.modules.audit | imboni.modules.notifications",
   "imboni.adapters | imboni.ai",
   "imboni.core",
 ]

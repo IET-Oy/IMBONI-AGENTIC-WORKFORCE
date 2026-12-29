@@ -104,6 +104,10 @@ class SavePlan(BaseModel):
     max_agents: Annotated[int, Field(ge=0, le=100_000)]
     max_storage_mb: Annotated[int, Field(ge=0, le=10_000_000)]
     trial_days: Annotated[int, Field(ge=0, le=365)]
+    max_ai_runs_per_day: Annotated[int, Field(ge=0, le=100_000)] = 50
+    # What a company may spend each month on the platform's own provider keys.
+    monthly_ai_credit_usd: Annotated[int, Field(ge=0, le=1_000_000)] = 20
+    max_model_tier: Literal["economy", "standard", "advanced"] = "advanced"
     is_active: bool = True
 
 
@@ -117,6 +121,8 @@ class Plan(CreatePlan):
 
 class ServiceSettings(BaseModel):
     registrations_open: bool
+    # Stops all AI work, in every company, until it is turned off.
+    ai_paused: bool = False
 
 
 class StaffMember(BaseModel):
@@ -333,6 +339,7 @@ async def set_account_status(
 
 _PLAN = """
     select p.code, p.name, p.max_users, p.max_agents, p.max_storage_mb, p.trial_days, p.is_active,
+      p.max_ai_runs_per_day, p.monthly_ai_credit_usd, p.max_model_tier,
       (select count(*) from app.subscriptions s where s.plan_code = p.code) as company_count
     from app.plans p
 """
@@ -354,9 +361,11 @@ async def create_plan(staff: StaffContext, body: CreatePlan) -> Plan:
     try:
         await staff.conn.execute(
             "insert into app.plans"
-            " (code, name, max_users, max_agents, max_storage_mb, trial_days, is_active)"
+            " (code, name, max_users, max_agents, max_storage_mb, trial_days, is_active,"
+            " max_ai_runs_per_day, monthly_ai_credit_usd, max_model_tier)"
             " values (%(code)s, %(name)s, %(max_users)s, %(max_agents)s, %(max_storage_mb)s,"
-            " %(trial_days)s, %(is_active)s)",
+            " %(trial_days)s, %(is_active)s, %(max_ai_runs_per_day)s, %(monthly_ai_credit_usd)s,"
+            " %(max_model_tier)s)",
             body.model_dump(),
         )
     except UniqueViolation as exc:
@@ -378,7 +387,10 @@ async def update_plan(staff: StaffContext, code: str, body: SavePlan) -> Plan:
     await staff.conn.execute(
         "update app.plans set name = %(name)s, max_users = %(max_users)s,"
         " max_agents = %(max_agents)s, max_storage_mb = %(max_storage_mb)s,"
-        " trial_days = %(trial_days)s, is_active = %(is_active)s where code = %(code)s",
+        " trial_days = %(trial_days)s, is_active = %(is_active)s,"
+        " max_ai_runs_per_day = %(max_ai_runs_per_day)s,"
+        " monthly_ai_credit_usd = %(monthly_ai_credit_usd)s, max_model_tier = %(max_model_tier)s"
+        " where code = %(code)s",
         {**body.model_dump(), "code": code},
     )
     old, new = before.model_dump(), body.model_dump()
@@ -395,7 +407,9 @@ async def update_plan(staff: StaffContext, code: str, body: SavePlan) -> Plan:
 
 
 async def get_settings(staff: StaffContext) -> ServiceSettings:
-    row = await fetch_one(staff.conn, "select registrations_open from app.platform_settings")
+    row = await fetch_one(
+        staff.conn, "select registrations_open, ai_paused from app.platform_settings"
+    )
     return ServiceSettings.model_validate(row)
 
 
@@ -403,8 +417,17 @@ async def update_settings(staff: StaffContext, body: ServiceSettings) -> Service
     before = await get_settings(staff)
     if before != body:
         await staff.conn.execute(
-            "update app.platform_settings set registrations_open = %s", (body.registrations_open,)
+            "update app.platform_settings set registrations_open = %s, ai_paused = %s",
+            (body.registrations_open, body.ai_paused),
         )
+    if before.ai_paused != body.ai_paused:
+        await staff.record(
+            "ai.paused" if body.ai_paused else "ai.resumed",
+            target_type="settings",
+            target_id="ai",
+            target_label="AI work in every company",
+        )
+    if before.registrations_open != body.registrations_open:
         await staff.record(
             "registrations.opened" if body.registrations_open else "registrations.closed",
             target_type="settings",

@@ -333,6 +333,7 @@ AGENTS = (
         " decide. Lead every briefing with what needs a decision today. Never make a commitment on"
         " behalf of a department that has not agreed to it.",
         (
+            "work.delegate",
             "tasks.read",
             "tasks.create",
             "messages.post",

@@ -12,6 +12,18 @@ from tests.conftest import role_url
 from tests.test_workspace import code
 
 CONTENT = [
+    "agent_memories",
+    "ai_budgets",
+    "ai_connections",
+    "ai_policies",
+    "document_chunks",
+    "drafts",
+    "execution_checkpoint_writes",
+    "execution_checkpoints",
+    "execution_events",
+    "executions",
+    "notifications",
+    "tool_calls",
     "agent_collaborators",
     "agent_documents",
     "agent_hashtags",
@@ -203,8 +215,8 @@ def test_worker_expires_invitations_and_records_usage(owner, staff, admin_db):
     usage = {u["metric"]: u["quantity"] for u in owner.ws("GET", "/usage").json()}
     assert usage == {"active_users": 1, "ai_employees": 0, "storage_bytes": 5}
     jobs = {j["name"]: j for j in staff.call("GET", "/v1/overview").json()["jobs"]}
-    assert set(jobs) == set(worker.JOBS)
-    assert all(j["last_success_at"] for j in jobs.values())
+    assert set(jobs) >= set(worker.JOBS)
+    assert all(jobs[name]["last_success_at"] for name in worker.JOBS)
 
 
 def test_worker_role_can_only_call_its_functions():
@@ -230,3 +242,18 @@ def test_worker_runs_as_a_process():
         timeout=30,
     )
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.serial
+def test_staff_can_stop_all_ai_work_and_set_ai_limits(owner, staff, admin_db):
+    settings = staff.call("GET", "/v1/settings").json()
+    try:
+        saved = staff.call("PUT", "/v1/settings", json={**settings, "ai_paused": True})
+        assert saved.json()["ai_paused"] is True
+        assert owner.ws("GET", "/ai/policy").json()["platform_paused"] is True
+        with psycopg.connect(role_url("imboni_worker"), row_factory=dict_row) as conn:
+            assert conn.execute("select * from app.engine_claim(60)").fetchall() == []
+    finally:
+        staff.call("PUT", "/v1/settings", json=settings).raise_for_status()
+    actions = [e["action"] for e in staff.call("GET", "/v1/audit").json()["items"]]
+    assert actions[:2] == ["ai.resumed", "ai.paused"]

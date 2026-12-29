@@ -411,6 +411,22 @@ export interface components {
             /** Trial Days */
             trial_days: number;
             /**
+             * Max Ai Runs Per Day
+             * @default 50
+             */
+            max_ai_runs_per_day: number;
+            /**
+             * Monthly Ai Credit Usd
+             * @default 20
+             */
+            monthly_ai_credit_usd: number;
+            /**
+             * Max Model Tier
+             * @default advanced
+             * @enum {string}
+             */
+            max_model_tier: "economy" | "standard" | "advanced";
+            /**
              * Is Active
              * @default true
              */
@@ -512,6 +528,22 @@ export interface components {
             /** Trial Days */
             trial_days: number;
             /**
+             * Max Ai Runs Per Day
+             * @default 50
+             */
+            max_ai_runs_per_day: number;
+            /**
+             * Monthly Ai Credit Usd
+             * @default 20
+             */
+            monthly_ai_credit_usd: number;
+            /**
+             * Max Model Tier
+             * @default advanced
+             * @enum {string}
+             */
+            max_model_tier: "economy" | "standard" | "advanced";
+            /**
              * Is Active
              * @default true
              */
@@ -556,6 +588,22 @@ export interface components {
             /** Trial Days */
             trial_days: number;
             /**
+             * Max Ai Runs Per Day
+             * @default 50
+             */
+            max_ai_runs_per_day: number;
+            /**
+             * Monthly Ai Credit Usd
+             * @default 20
+             */
+            monthly_ai_credit_usd: number;
+            /**
+             * Max Model Tier
+             * @default advanced
+             * @enum {string}
+             */
+            max_model_tier: "economy" | "standard" | "advanced";
+            /**
              * Is Active
              * @default true
              */
@@ -565,6 +613,11 @@ export interface components {
         ServiceSettings: {
             /** Registrations Open */
             registrations_open: boolean;
+            /**
+             * Ai Paused
+             * @default false
+             */
+            ai_paused: boolean;
         };
         /** Session */
         Session: {

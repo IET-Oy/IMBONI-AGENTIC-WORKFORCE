@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from imboni.adapters.storage import Storage
-from imboni.ai.providers import DEFAULT_MODEL
+from imboni.ai.models import DEFAULT_MODEL
 from imboni.core.context import WorkspaceContext, lock_workspace
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError

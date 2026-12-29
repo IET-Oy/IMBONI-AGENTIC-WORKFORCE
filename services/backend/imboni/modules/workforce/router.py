@@ -4,12 +4,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Form, Query, Request, Response, UploadFile
 
 from imboni.adapters.storage import Storage
-from imboni.ai.providers import Anthropic
 from imboni.core.context import Workspace, WorkspaceContext, WorkspaceSession, require, session
 from imboni.core.errors import AppError
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
 from imboni.modules.entitlements.service import AI_REQUESTS_PER_DAY
+from imboni.modules.intelligence import connections
+from imboni.modules.intelligence.router import UsesAI
 from imboni.modules.workforce import agents, departments, portraits, studio, templates
 from imboni.modules.workforce.agents import (
     Agent,
@@ -53,13 +54,7 @@ def _portraits(request: Request) -> Storage:
     return storage
 
 
-def _anthropic(request: Request) -> Anthropic:
-    provider: Anthropic = request.app.state.anthropic
-    return provider
-
-
 Pictures = Annotated[Storage, Depends(_portraits)]
-AI = Annotated[Anthropic, Depends(_anthropic)]
 
 
 @router.get("/departments", operation_id="listDepartments")
@@ -208,8 +203,10 @@ async def delete_agent_template(template_id: UUID, ctx: ManagesAgents, storage: 
 
 
 @router.get("/agent-studio", operation_id="getAgentCatalogue")
-async def get_agent_catalogue(ctx: ReadsAgents, ai: AI) -> Catalogue:
-    return catalogue(anthropic_ready=ai.ready, ai_requests_per_day=AI_REQUESTS_PER_DAY)
+async def get_agent_catalogue(ctx: ReadsAgents, ai: UsesAI) -> Catalogue:
+    return catalogue(
+        await connections.list_providers(ctx, ai), ai_requests_per_day=AI_REQUESTS_PER_DAY
+    )
 
 
 @router.post("/agent-studio/preview", operation_id="previewAgent")
@@ -218,10 +215,12 @@ async def preview_agent(body: AgentProfile, ctx: ManagesAgents) -> Preview:
 
 
 @router.post("/agent-studio/draft", operation_id="draftAgentProfile")
-async def draft_agent_profile(body: DraftRequest, session: AgentSession, ai: AI) -> ProfileDraft:
+async def draft_agent_profile(
+    body: DraftRequest, session: AgentSession, ai: UsesAI
+) -> ProfileDraft:
     return await studio.draft(session, ai, body)
 
 
 @router.post("/agent-studio/test", operation_id="testAgent")
-async def test_agent(body: TestRequest, session: AgentSession, ai: AI) -> TestAnswer:
+async def test_agent(body: TestRequest, session: AgentSession, ai: UsesAI) -> TestAnswer:
     return await studio.test(session, ai, body)
