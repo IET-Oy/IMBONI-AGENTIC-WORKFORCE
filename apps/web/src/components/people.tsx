@@ -1,29 +1,30 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ArrowUpDown, Copy, UserPlus } from "lucide-react";
+import { Copy, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Badge, Card, EmptyState, ErrorState, Loading, Notice, PageHeader } from "@/components/ui/feedback";
-import { SelectField, TextField } from "@/components/ui/field";
-import { Pagination } from "@/components/ui/pagination";
-import { SearchField } from "@/components/ui/search-field";
-import { useToast } from "@/components/ui/toast";
-import { api, unwrap, type CreatedInvitation, type Invitation, type Member, type Role } from "@/lib/api/client";
+import { Button } from "@ui/button";
+import { Dialog } from "@ui/dialog";
+import { Badge, Card, EmptyState, ErrorState, Loading, Notice, PageHeader } from "@ui/feedback";
+import { SelectField, TextField } from "@ui/field";
+import { Pagination } from "@ui/pagination";
+import { SearchField } from "@ui/search-field";
+import { Segmented } from "@ui/segmented";
+import { SortHeader } from "@ui/sort-header";
+import { useToast } from "@ui/toast";
+import { api, unwrap, type CreatedInvitation, type Invitation, type Member, type Role as RoleOption } from "@/lib/api/client";
 import { invitationsQuery, membersQuery, workspaceKey } from "@/lib/api/queries";
-import { INVITABLE_ROLES, ROLE_ORDER, ROLES } from "@/lib/labels";
-import { formatDate } from "@/lib/time";
-import { useUrlState } from "@/lib/use-url-state";
+import { useDepartmentOptions, useRoles } from "@/lib/options";
+import { formatDate } from "@ui/time";
+import { useUrlState } from "@ui/use-url-state";
 
 const PAGE_SIZE = 20;
 const SORTS = ["name", "-name", "role", "-role", "joined", "-joined"] as const;
 const oneOf = <T extends string>(value: string, allowed: readonly T[]) => allowed.find((item) => item === value);
-const roleOptions = (roles: readonly Role[]) => roles.map((value) => ({ value, label: ROLES[value].label }));
 const cell = "px-4 py-3 text-left align-middle";
 
 export function People() {
-  const { can } = useWorkspace();
+  const { can, open } = useWorkspace();
   const url = useUrlState();
   const [inviting, setInviting] = useState(false);
   const manage = can("members.manage");
@@ -33,22 +34,15 @@ export function People() {
       <PageHeader
         title="People"
         description="Who can use this workspace, and what they can do."
-        action={manage && (
+        action={manage && open && (
           <Button onClick={() => setInviting(true)}><UserPlus aria-hidden className="size-4" /> Invite someone</Button>
         )}
       />
       {manage && (
-        <div role="group" aria-label="View" className="bg-sunken mb-4 inline-flex rounded-lg p-1">
-          {[["", "Members"], ["invitations", "Invitations"]].map(([view, label]) => (
-            <button
-              key={label} type="button" aria-pressed={showInvitations === (view === "invitations")}
-              onClick={() => url.set({ view, q: "", role: "", status: "", sort: "" })}
-              className="text-muted aria-pressed:bg-surface aria-pressed:text-ink min-h-11 rounded-md px-4 text-sm font-semibold aria-pressed:shadow-sm"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="View" value={showInvitations ? "invitations" : "members"} options={[["members", "Members"], ["invitations", "Invitations"]]}
+          onChange={(view) => url.set({ view: view === "members" ? "" : view, q: "", role: "", department: "", status: "", sort: "" })}
+        />
       )}
       {showInvitations ? <Invitations /> : <Members />}
       {inviting && <InviteDialog onClose={() => setInviting(false)} />}
@@ -56,46 +50,29 @@ export function People() {
   );
 }
 
-function SortHeader({ field, label, sort, onSort, className = "" }: {
-  field: string;
-  label: string;
-  sort: string;
-  onSort: (sort: string) => void;
-  className?: string;
-}) {
-  const direction = sort === field ? "ascending" : sort === `-${field}` ? "descending" : "none";
-  const Icon = { ascending: ArrowUp, descending: ArrowDown, none: ArrowUpDown }[direction];
-  return (
-    <th scope="col" aria-sort={direction} className={`px-1 ${className}`}>
-      <button
-        type="button" onClick={() => onSort(direction === "ascending" ? `-${field}` : field)}
-        className="hover:bg-sunken flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold"
-      >
-        {label} <Icon aria-hidden className="size-3.5" />
-      </button>
-    </th>
-  );
-}
-
 function Members() {
-  const { workspace, me, can } = useWorkspace();
+  const { workspace, me, can, open } = useWorkspace();
   const url = useUrlState();
+  const roles = useRoles();
+  const departments = useDepartmentOptions();
   const [managing, setManaging] = useState<Member>();
   const sort = oneOf(url.get("sort"), SORTS) ?? "name";
   const filters = {
     q: url.get("q") || undefined,
-    role: oneOf(url.get("role"), ROLE_ORDER),
+    role_id: url.get("role") || undefined,
+    department_id: url.get("department") || undefined,
     status: oneOf(url.get("status"), ["active", "suspended"] as const),
   };
   const members = useQuery(membersQuery(workspace.id, { ...filters, sort, page: url.page, page_size: PAGE_SIZE }));
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-        <div className="max-sm:col-span-2">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="max-lg:col-span-2">
           <SearchField label="Search by name or email" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         </div>
-        <SelectField label="Role" placeholder="All roles" options={roleOptions(ROLE_ORDER)} value={filters.role ?? ""} onChange={(e) => url.set({ role: e.target.value })} />
+        <SelectField label="Role" placeholder="All roles" options={roles.map((r) => ({ value: r.id, label: r.name }))} value={url.get("role")} onChange={(e) => url.set({ role: e.target.value })} />
+        <SelectField label="Department" placeholder="All departments" options={departments} value={url.get("department")} onChange={(e) => url.set({ department: e.target.value })} />
         <SelectField
           label="Status" placeholder="Any status" value={filters.status ?? ""} onChange={(e) => url.set({ status: e.target.value })}
           options={[{ value: "active", label: "Active" }, { value: "suspended", label: "Suspended" }]}
@@ -115,7 +92,7 @@ function Members() {
               <thead className="border-line border-b">
                 <tr>
                   <SortHeader sort={sort} onSort={(next) => url.set({ sort: next })} field="name" label="Name" />
-                  <SortHeader sort={sort} onSort={(next) => url.set({ sort: next })} field="role" label="Role" className="w-28 sm:w-36" />
+                  <SortHeader sort={sort} onSort={(next) => url.set({ sort: next })} field="role" label="Role" className="w-32 sm:w-52" />
                   <SortHeader sort={sort} onSort={(next) => url.set({ sort: next })} field="joined" label="Joined" className="hidden w-40 md:table-cell" />
                   {can("members.manage") && <th scope="col" className="w-24 sm:w-28"><span className="sr-only">Actions</span></th>}
                 </tr>
@@ -130,11 +107,14 @@ function Members() {
                       {member.full_name && <p className="text-muted wrap-break-word">{member.email}</p>}
                       {member.status === "suspended" && <Badge tone="bad">Suspended</Badge>}
                     </td>
-                    <td className={cell}>{ROLES[member.role].label}</td>
+                    <td className={`${cell} wrap-break-word`}>
+                      {member.role.name}
+                      {member.department_name && <span className="text-muted block">{member.department_name}</span>}
+                    </td>
                     <td className={`${cell} hidden md:table-cell`}>{formatDate(member.joined_at, workspace.timezone)}</td>
                     {can("members.manage") && (
                       <td className="px-2 text-right">
-                        {(member.role !== "owner" || can("owners.manage")) && (
+                        {member.can_manage && open && (
                           <Button variant="quiet" className="px-3!" onClick={() => setManaging(member)} aria-label={`Manage ${member.full_name || member.email}`}>
                             Manage
                           </Button>
@@ -154,24 +134,47 @@ function Members() {
   );
 }
 
+function RoleFields({ roles, role, setRole, department, setDepartment, departments }: {
+  roles: RoleOption[];
+  role: string;
+  setRole: (id: string) => void;
+  department: string;
+  setDepartment: (id: string) => void;
+  departments: { value: string; label: string }[];
+}) {
+  const chosen = roles.find((r) => r.id === role);
+  return (
+    <>
+      <SelectField label="Role" value={role} hint={chosen?.description} onChange={(e) => setRole(e.target.value)} options={roles.map((r) => ({ value: r.id, label: r.name }))} required />
+      <SelectField label="Department" placeholder="No department" value={department} onChange={(e) => setDepartment(e.target.value)} options={departments} />
+      {chosen?.department_scoped && !department && (
+        <Notice tone="warn">This role works within one department. Without one, they can&apos;t manage anything.</Notice>
+      )}
+    </>
+  );
+}
+
 function ManageDialog({ member, onClose }: { member: Member; onClose: () => void }) {
-  const { workspace, me, can } = useWorkspace();
+  const { workspace, me } = useWorkspace();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [role, setRole] = useState<Role>(member.role);
+  const roles = useRoles().filter((r) => r.can_assign);
+  const departments = useDepartmentOptions({ id: member.department_id, name: member.department_name });
+  const [role, setRole] = useState(member.role.id);
+  const [department, setDepartment] = useState(member.department_id ?? "");
   const [removing, setRemoving] = useState(false);
   const name = member.full_name || member.email;
   const params = { path: { workspace_id: workspace.id, member_id: member.id } };
   const isMe = member.user_id === me.id;
 
   const change = useMutation({
-    mutationFn: async (action: { role?: Role; status?: "active" | "suspended" } | "remove") => {
+    mutationFn: async (action: { role_id: string; department_id: string | null } | { status: "active" | "suspended" } | "remove") => {
       if (action === "remove") {
         await unwrap(api.DELETE("/v1/workspaces/{workspace_id}/members/{member_id}", { params }));
         return `${name} was removed`;
       }
       const saved = await unwrap(api.PATCH("/v1/workspaces/{workspace_id}/members/{member_id}", { params, body: action }));
-      if (action.role) return `${name} is now ${ROLES[saved.role].label}`;
+      if ("role_id" in action) return `${name} is now ${saved.role.name}${saved.department_name ? `, ${saved.department_name}` : ""}`;
       return saved.status === "active" ? `${name} was reactivated` : `${name} was suspended`;
     },
     onSuccess: async (message) => {
@@ -195,11 +198,13 @@ function ManageDialog({ member, onClose }: { member: Member; onClose: () => void
           </>
         ) : (
           <>
-            <SelectField
-              label="Role" value={role} hint={ROLES[role].description} onChange={(e) => setRole(e.target.value as Role)}
-              options={roleOptions(can("owners.manage") ? ROLE_ORDER : INVITABLE_ROLES)}
-            />
-            <Button busy={change.isPending} disabled={role === member.role} onClick={() => change.mutate({ role })}>Save role</Button>
+            <RoleFields roles={roles} role={role} setRole={setRole} department={department} setDepartment={setDepartment} departments={departments} />
+            <Button
+              busy={change.isPending} disabled={role === member.role.id && department === (member.department_id ?? "")}
+              onClick={() => change.mutate({ role_id: role, department_id: department || null })}
+            >
+              Save role
+            </Button>
             {isMe ? (
               <p className="text-muted text-sm">To leave this workspace, go to Settings.</p>
             ) : (
@@ -266,7 +271,7 @@ function Invitations() {
                   <div className="min-w-0 flex-1 basis-60">
                     <p className="font-medium wrap-break-word">{invitation.email}</p>
                     <p className="text-muted">
-                      {ROLES[invitation.role].label} · invited by {invitation.invited_by_name ?? "a former member"}
+                      {invitation.role_name}{invitation.department_name && `, ${invitation.department_name}`} · invited by {invitation.invited_by_name ?? "a former member"}
                       {invitation.status === "pending" && ` · expires ${formatDate(invitation.expires_at, workspace.timezone)}`}
                     </p>
                   </div>
@@ -293,12 +298,16 @@ function Invitations() {
 function InviteDialog({ onClose }: { onClose: () => void }) {
   const { workspace } = useWorkspace();
   const queryClient = useQueryClient();
-  const [role, setRole] = useState<(typeof INVITABLE_ROLES)[number]>("member");
+  const roles = useRoles().filter((r) => r.can_assign && !r.is_owner);
+  const departments = useDepartmentOptions();
+  const [choice, setRole] = useState("");
+  const [department, setDepartment] = useState("");
+  const role = choice || (roles.find((r) => r.name === "Employee") ?? roles[0])?.id || "";
   const [created, setCreated] = useState<CreatedInvitation>();
   const invite = useMutation({
     mutationFn: (email: string) =>
       unwrap(api.POST("/v1/workspaces/{workspace_id}/invitations", {
-        params: { path: { workspace_id: workspace.id } }, body: { email, role },
+        params: { path: { workspace_id: workspace.id } }, body: { email, role_id: role, department_id: department || null },
       })),
     onSuccess: async (invitation) => {
       setCreated(invitation);
@@ -317,11 +326,8 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
       >
         {invite.error && <Notice tone="error">{invite.error.message}</Notice>}
         <TextField label="Email" name="email" type="email" autoComplete="off" maxLength={254} required />
-        <SelectField
-          label="Role" options={roleOptions(INVITABLE_ROLES)} value={role} hint={ROLES[role].description}
-          onChange={(e) => setRole(e.target.value as typeof role)}
-        />
-        <Button type="submit" busy={invite.isPending} className="w-full">Create invitation</Button>
+        <RoleFields roles={roles} role={role} setRole={setRole} department={department} setDepartment={setDepartment} departments={departments} />
+        <Button type="submit" busy={invite.isPending} disabled={!role} className="w-full">Create invitation</Button>
       </form>
     </Dialog>
   );

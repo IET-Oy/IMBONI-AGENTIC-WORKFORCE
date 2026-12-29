@@ -192,7 +192,7 @@ def test_member_can_leave(owner, join):
 def test_invitation_works_once_and_only_for_the_invited_person(owner, sign_up):
     invited, thief = sign_up("Ina Invited"), sign_up()
     response = invite(owner, invited.email.upper(), "supervisor")
-    assert response.json()["email_delivery"] == "awaiting_credentials"
+    assert response.json()["email_delivery"] == "unavailable"
     body = {"json": {"token": token_of(response)}}
     for path in ("/v1/invitations/preview", "/v1/invitations/accept"):
         assert code(thief.call("POST", path, **body)) == (404, "invitation_invalid")

@@ -1,12 +1,11 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { SignOutButton } from "@/components/sign-out";
-import { Button } from "@/components/ui/button";
-import { Loading, Notice } from "@/components/ui/feedback";
+import { SignOutButton } from "@ui/sign-out";
+import { Button } from "@ui/button";
+import { Loading, Notice } from "@ui/feedback";
 import { api, unwrap } from "@/lib/api/client";
 import { meQuery } from "@/lib/api/queries";
-import { ROLES } from "@/lib/labels";
 
 export function AcceptInvitation({ token }: { token: string }) {
   const router = useRouter();
@@ -41,12 +40,12 @@ export function AcceptInvitation({ token }: { token: string }) {
     );
   }
   if (!preview.data) return <Loading rows={2} />;
-  const { workspace_name, role } = preview.data;
+  const { workspace_name, role_name, role_description } = preview.data;
   return (
     <div className="space-y-5">
       <p>
-        You&apos;re invited to <strong>{workspace_name}</strong> as {ROLES[role].label}.{" "}
-        {ROLES[role].description}.
+        You&apos;re invited to <strong>{workspace_name}</strong> as <strong>{role_name}</strong>.{" "}
+        {role_description}
       </p>
       {signedInAs}
       {accept.error && <Notice tone="error">{accept.error.message}</Notice>}

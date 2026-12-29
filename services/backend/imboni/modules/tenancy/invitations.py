@@ -108,7 +108,7 @@ async def create(
     return CreatedInvitation(
         **invitation.model_dump(),
         accept_url=f"{web_origin.rstrip('/')}/invite?token={token}",
-        email_delivery="awaiting_credentials",
+        email_delivery="unavailable",
     )
 
 

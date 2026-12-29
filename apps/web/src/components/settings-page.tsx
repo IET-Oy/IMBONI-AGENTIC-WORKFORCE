@@ -1,15 +1,17 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Card, Notice, PageHeader } from "@/components/ui/feedback";
-import { TextField } from "@/components/ui/field";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@ui/button";
+import { Dialog } from "@ui/dialog";
+import { Card, Notice, PageHeader } from "@ui/feedback";
+import { TextArea, TextField } from "@ui/field";
+import { FormDialog } from "@ui/form-dialog";
+import { useToast } from "@ui/toast";
 import WorkspaceFields from "@/components/workspace-fields";
+import { supabase } from "@ui/supabase";
 import { api, unwrap } from "@/lib/api/client";
-import { membersQuery, workspaceKey } from "@/lib/api/queries";
+import { workspaceKey } from "@/lib/api/queries";
 import { WEEKDAYS } from "@/lib/labels";
 
 export function SettingsPage() {
@@ -20,16 +22,18 @@ export function SettingsPage() {
         <CompanySettings />
         <Profile />
         <Leave />
+        <CloseAccount />
+        <DeactivateCompany />
       </div>
     </>
   );
 }
 
 function CompanySettings() {
-  const { workspace, can } = useWorkspace();
+  const { workspace, can, open } = useWorkspace();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const editable = can("workspace.update");
+  const editable = can("workspace.update") && open;
   const [error, setError] = useState("");
   const save = useMutation({
     mutationFn: (form: FormData) => {
@@ -39,6 +43,8 @@ function CompanySettings() {
         body: {
           name: text("name"), country: text("country"), currency: text("currency"), timezone: text("timezone"),
           working_days: form.getAll("working_days").map(Number), work_start: text("work_start"), work_end: text("work_end"),
+          legal_name: text("legal_name"), registration_number: text("registration_number"), industry: text("industry"),
+          website: text("website"), about: text("about"),
         },
       }));
     },
@@ -53,7 +59,7 @@ function CompanySettings() {
   return (
     <Card className="p-5">
       <h2 className="text-lg font-semibold">Company</h2>
-      {!editable && <p className="text-muted mt-1 text-sm">Only owners and admins can change these.</p>}
+      {!editable && <p className="text-muted mt-1 text-sm">You can see these, but not change them.</p>}
       <form
         className="mt-5"
         onSubmit={(event) => {
@@ -68,6 +74,13 @@ function CompanySettings() {
           <legend className="sr-only">Company settings</legend>
           {(error || save.error) && <Notice tone="error">{error || save.error?.message}</Notice>}
           <WorkspaceFields values={workspace} />
+          <TextField label="Legal name" name="legal_name" defaultValue={workspace.legal_name} maxLength={200} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Registration number" name="registration_number" defaultValue={workspace.registration_number} maxLength={60} />
+            <TextField label="Industry" name="industry" defaultValue={workspace.industry} maxLength={100} />
+          </div>
+          <TextField label="Website" name="website" type="url" placeholder="https://" defaultValue={workspace.website} maxLength={200} />
+          <TextArea label="About the company" name="about" defaultValue={workspace.about} maxLength={2000} />
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Working days</legend>
             <div className="flex flex-wrap gap-2">
@@ -118,10 +131,9 @@ function Profile() {
 }
 
 function Leave() {
-  const { workspace, me } = useWorkspace();
+  const { workspace, open } = useWorkspace();
   const [confirming, setConfirming] = useState(false);
-  const own = useQuery(membersQuery(workspace.id, { q: me.email, page_size: 100 }));
-  const memberId = own.data?.items.find((member) => member.user_id === me.id)?.id;
+  const memberId = workspace.my_member_id;
   const leave = useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE("/v1/workspaces/{workspace_id}/members/{member_id}", {
@@ -133,8 +145,8 @@ function Leave() {
     <Card className="p-5">
       <h2 className="text-lg font-semibold">Leave this workspace</h2>
       <p className="text-muted mt-1 text-sm">You&apos;ll need a new invitation to come back.</p>
-      <Button variant="danger" className="mt-4" disabled={!memberId} onClick={() => setConfirming(true)}>Leave…</Button>
-      {confirming && memberId && (
+      <Button variant="danger" className="mt-4" disabled={!open} onClick={() => setConfirming(true)}>Leave…</Button>
+      {confirming && (
         <Dialog title={`Leave ${workspace.name}?`} onClose={() => setConfirming(false)}>
           <div className="space-y-5">
             {leave.error && <Notice tone="error">{leave.error.message}</Notice>}
@@ -145,6 +157,53 @@ function Leave() {
             </div>
           </div>
         </Dialog>
+      )}
+    </Card>
+  );
+}
+
+function CloseAccount() {
+  const [confirming, setConfirming] = useState(false);
+  const close = useMutation({
+    mutationFn: () => unwrap(api.POST("/v1/me/deactivate")),
+    onSuccess: async () => {
+      await supabase().auth.signOut({ scope: "local" });
+      window.location.assign("/login");
+    },
+  });
+  return (
+    <Card className="p-5">
+      <h2 className="text-lg font-semibold">Close your account</h2>
+      <p className="text-muted mt-1 text-sm">You lose access to every company you belong to. What you did stays in their records.</p>
+      <Button variant="danger" className="mt-4" onClick={() => setConfirming(true)}>Close account…</Button>
+      {confirming && (
+        <FormDialog title="Close your account?" submit="Close account" tone="danger" saving={close} onSubmit={() => close.mutate()} onClose={() => setConfirming(false)}>
+          <p className="text-sm">You&apos;ll be signed out now. Only Imboni can reopen the account.</p>
+        </FormDialog>
+      )}
+    </Card>
+  );
+}
+
+function DeactivateCompany() {
+  const { workspace, can, open } = useWorkspace();
+  const [confirming, setConfirming] = useState(false);
+  const deactivate = useMutation({
+    mutationFn: (company_name: string) =>
+      unwrap(api.POST("/v1/workspaces/{workspace_id}/deactivate", { params: { path: { workspace_id: workspace.id } }, body: { company_name } })),
+    onSuccess: () => window.location.assign(`/w/${workspace.id}`),
+  });
+  if (!can("workspace.deactivate") || !open) return null;
+  return (
+    <Card className="p-5">
+      <h2 className="text-lg font-semibold">Deactivate this company</h2>
+      <p className="text-muted mt-1 text-sm">Everything becomes read-only for everyone. Nothing is deleted.</p>
+      <Button variant="danger" className="mt-4" onClick={() => setConfirming(true)}>Deactivate company…</Button>
+      {confirming && (
+        <FormDialog title={`Deactivate ${workspace.name}?`} submit="Deactivate" tone="danger" saving={deactivate} onSubmit={(values) => deactivate.mutate(values.text("company_name"))} onClose={() => setConfirming(false)}>
+          <p className="text-sm">Only Imboni can reopen it.</p>
+          <TextField label={`Type “${workspace.name}” to confirm`} name="company_name" autoComplete="off" required />
+        </FormDialog>
       )}
     </Card>
   );

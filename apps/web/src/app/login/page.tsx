@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { LoginForm } from "@/components/auth-forms";
-import { AuthLayout } from "@/components/auth-layout";
-import { Notice } from "@/components/ui/feedback";
-import { safePath } from "@/lib/safe-path";
+import { LoginForm } from "@ui/auth-forms";
+import { AuthLayout } from "@ui/auth-layout";
+import { Notice } from "@ui/feedback";
+import { safePath } from "@ui/safe-path";
 
 export const metadata: Metadata = { title: "Sign in" };
 

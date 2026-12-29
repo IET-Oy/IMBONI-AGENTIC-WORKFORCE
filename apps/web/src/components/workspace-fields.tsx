@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { SelectField, TextField } from "@/components/ui/field";
-import { regionOptions } from "@/lib/regions";
+import { SelectField, TextField } from "@ui/field";
+import { regionOptions } from "@ui/regions";
 
 type Values = { name?: string; country?: string; currency?: string; timezone?: string };
 

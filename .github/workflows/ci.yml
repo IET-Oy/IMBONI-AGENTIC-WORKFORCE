@@ -31,14 +31,12 @@ jobs:
           uv run mypy
           uv run lint-imports
       - name: Web checks
-        working-directory: apps/web
         run: |
-          pnpm lint
-          pnpm typecheck
-          pnpm test
-      - name: Web client matches the API
-        working-directory: apps/web
-        run: pnpm api:types && git diff --exit-code -- openapi.json src/lib/api/schema.ts
+          pnpm -r typecheck
+          pnpm --filter "./apps/*" lint
+          pnpm --filter @imboni/web test
+      - name: Contracts match the APIs
+        run: pnpm --filter @imboni/contracts generate && git diff --exit-code -- packages/contracts
 
   integration:
     runs-on: ubuntu-latest
@@ -58,10 +56,10 @@ jobs:
         working-directory: services/backend
         run: |
           uv sync --frozen
-          uv run --env-file .env.test pytest
+          uv run --env-file .env.test pytest -n auto -m "not serial"
+          uv run --env-file .env.test pytest -m serial
       - name: Browser tests
-        working-directory: apps/web
         run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm build
-          pnpm test:e2e
+          pnpm --filter "./apps/*" build
+          pnpm --filter @imboni/e2e exec playwright install --with-deps chromium
+          pnpm --filter @imboni/e2e test

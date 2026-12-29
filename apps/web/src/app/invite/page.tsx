@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AcceptInvitation } from "@/components/accept-invitation";
-import { AuthLayout } from "@/components/auth-layout";
+import { AuthLayout } from "@ui/auth-layout";
 
 export const metadata: Metadata = { title: "Join a workspace" };
 

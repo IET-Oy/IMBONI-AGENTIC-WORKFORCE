@@ -1,25 +1,48 @@
 # What works today
 
-Updated 2026-12-29, after stage 1.
+Updated 2026-12-29, after Prompt 1 (SaaS foundation).
+
+## Company app
 
 | Feature | Status |
 |---|---|
 | Sign-up with email confirmation, sign-in, password reset | Implemented |
-| Company creation, several companies per person, company settings | Implemented |
+| Company creation, several companies per person, company profile and settings | Implemented |
 | Tenant isolation in the API and the database | Implemented |
-| Roles: owner, admin, manager, member, viewer | Implemented |
-| Invitations | Implemented by shareable link. Sending by email is **awaiting credentials** |
-| User limit per plan | Implemented. The limit of 10 is provisional |
-| Audit log with search, action and date filters | Implemented |
-| Desktop, tablet and phone layouts, light and dark | Implemented. CI checks the light theme at all three sizes; dark was checked once by hand-run tests on desktop |
-| Trial | End date is shown. Nothing happens when it passes until billing is built |
-| Suspended workspaces are read-only | Enforced. There is no screen for suspending one yet |
-| Payment, paid plans, platform administration | Unavailable (stage 8) |
-| Departments, AI employees, AI execution, workflows, n8n | Unavailable (stages 2 to 6) |
-| Deployment | Not deployed. Runs locally |
+| Six default roles, custom roles, department-limited roles | Implemented |
+| Invitations | Implemented by shareable link. Sending them by email is **unavailable** (not built) |
+| Closing an account, leaving or deactivating a company | Implemented |
+| Departments | Implemented |
+| AI employee directory | Implemented as profiles. AI employees **cannot do any work**: there is no AI engine yet |
+| Tasks | Implemented, for people |
+| Workflows | **Unavailable** |
+| Messages in channels | Implemented, between people. The page checks for new ones every five seconds |
+| Documents | Implemented: upload, download, delete, up to 20 MB each. Search is by file name; AI employees can't read them |
+| Approvals | Implemented as recorded decisions. A decision doesn't carry out an action |
+| Reports | Implemented: one kind, company activity, created on request |
+| Dashboard and audit log | Implemented, from live records |
+| Integrations, including n8n | **Unavailable**. The page lists them as planned |
+| Plan limits for people, AI employees and storage | Implemented and enforced by the server. The numbers are provisional |
+
+## Platform administration
+
+| Feature | Status |
+|---|---|
+| Companies: search, suspend, reactivate, change subscription | Implemented |
+| Accounts: search, suspend, reactivate | Implemented |
+| Plans and limits | Implemented. **No prices** |
+| Platform health: background jobs and stored documents | Implemented. No server or error monitoring |
+| Opening and closing company registration | Implemented |
+| Administrators and platform audit log | Implemented |
+| Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
+
+Nothing is deployed. Everything runs locally.
 
 ## Known limits
 
-- Manager, member and viewer currently have the same access, because there is nothing yet for them to work on. They diverge from stage 2.
-- Signing out ends the session in that browser. An access token already issued stays valid for up to an hour, but removing someone from a company blocks them immediately.
-- The API has no rate limiting of its own. Supabase limits sign-in attempts.
+- **Administrators sign in with a password only.** Add two-step sign-in before real customers use the platform.
+- Neither API has rate limiting of its own. Supabase limits sign-in attempts.
+- Signing out ends the session in that browser. A token already issued stays valid for up to an hour, but suspending or removing someone blocks them immediately.
+- Everyone whose role can see tasks, messages or documents sees the whole company's. Department limits apply to changing them, not to reading.
+- If the database fails at the exact moment a document is saved, its file can remain in storage without being listed.
+- The CI workflow has not run on GitHub yet.

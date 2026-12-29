@@ -1,0 +1,74 @@
+import { useId, type ComponentProps, type ReactNode } from "react";
+import type { Option } from "./regions";
+
+const CONTROL =
+  "min-h-11 w-full rounded-lg border border-control bg-surface px-3 text-base text-ink placeholder:text-muted disabled:bg-sunken disabled:text-muted md:text-sm";
+
+function Wrap({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+        {label}
+      </label>
+      {children}
+      {hint && (
+        <p id={`${id}-hint`} className="text-muted mt-1.5 text-sm">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function TextField({ label, hint, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <Wrap id={id} label={label} hint={hint}>
+      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} className={CONTROL} />
+    </Wrap>
+  );
+}
+
+export function TextArea({ label, hint, ...props }: ComponentProps<"textarea"> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <Wrap id={id} label={label} hint={hint}>
+      <textarea id={id} rows={4} aria-describedby={hint ? `${id}-hint` : undefined} {...props} className={`${CONTROL} py-2`} />
+    </Wrap>
+  );
+}
+
+export function Checkbox({ label, hint, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className="flex min-h-11 items-start gap-3 py-2">
+      <input id={id} type="checkbox" aria-describedby={hint ? `${id}-hint` : undefined} {...props} className="accent-brand mt-0.5 size-5 shrink-0" />
+      <div className="min-w-0 text-sm">
+        <label htmlFor={id} className={props.disabled ? "text-muted" : "font-medium"}>{label}</label>
+        {hint && <p id={`${id}-hint`} className="text-muted">{hint}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  options,
+  placeholder,
+  ...props
+}: ComponentProps<"select"> & { label: string; hint?: string; options: Option[]; placeholder?: string }) {
+  const id = useId();
+  return (
+    <Wrap id={id} label={label} hint={hint}>
+      <select id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} className={CONTROL}>
+        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </Wrap>
+  );
+}

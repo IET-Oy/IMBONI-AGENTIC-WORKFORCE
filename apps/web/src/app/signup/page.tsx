@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { SignupForm } from "@/components/auth-forms";
-import { AuthLayout } from "@/components/auth-layout";
-import { safePath } from "@/lib/safe-path";
+import { SignupForm } from "@ui/auth-forms";
+import { AuthLayout } from "@ui/auth-layout";
+import { safePath } from "@ui/safe-path";
 
 export const metadata: Metadata = { title: "Create an account" };
 

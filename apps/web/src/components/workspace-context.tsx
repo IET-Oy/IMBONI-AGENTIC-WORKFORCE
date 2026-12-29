@@ -12,5 +12,7 @@ export function useWorkspace() {
     ...value,
     /** Hides what a person can't use. The API makes the real decision. */
     can: (permission: Permission) => value.workspace.my_permissions.includes(permission),
+    /** False in a suspended or deactivated company, where nothing can be changed. */
+    open: value.workspace.status === "active",
   };
 }

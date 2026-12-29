@@ -1,8 +1,9 @@
 import { describe as group, expect, test } from "vitest";
 import { ApiError, unwrap, type AuditEntry } from "./api/client";
 import { changes, describe } from "./labels";
-import { safePath } from "./safe-path";
-import { startOfDay } from "./time";
+import { formatBytes, formatDay } from "@ui/format";
+import { safePath } from "@ui/safe-path";
+import { startOfDay } from "@ui/time";
 
 group("safePath", () => {
   test("keeps paths on this site", () => {
@@ -43,10 +44,10 @@ group("unwrap", () => {
 });
 
 group("audit wording", () => {
-  const entry = { action: "member.role_changed", target_label: "a@b.co", details: { from: "member", to: "admin" } } as unknown as AuditEntry;
+  const entry = { action: "member.role_changed", target_label: "a@b.co", details: { from: "Employee", to: "Supervisor" } } as unknown as AuditEntry;
   test("describes a role change", () => {
     expect(describe(entry)).toBe("changed the role of a@b.co");
-    expect(changes(entry)).toEqual(["Member → Admin"]);
+    expect(changes(entry)).toEqual(["Employee → Supervisor"]);
   });
   test("describes changed settings", () => {
     const details = { working_days: { from: [1, 2], to: [1, 7] }, work_start: { from: "09:00:00", to: "08:30:00" } };
@@ -55,6 +56,17 @@ group("audit wording", () => {
     ]);
   });
   test("shows an unknown action rather than hiding it", () => {
-    expect(describe({ ...entry, action: "agent.created" })).toBe("agent.created");
+    expect(describe({ ...entry, action: "thing.happened" })).toBe("thing.happened a@b.co");
   });
+  test("leaves out empty lists and names empty values", () => {
+    const details = { added: ["audit.read"], removed: [], department_name: { from: null, to: "Sales" } };
+    expect(changes({ ...entry, action: "role.updated", details })).toEqual(["Added: audit.read", "Department: none → Sales"]);
+  });
+});
+
+group("formatting", () => {
+  test.each([[0, "0 B"], [1023, "1023 B"], [1024, "1 KB"], [1_572_864, "1.5 MB"], [524_288_000, "500 MB"]])(
+    "%i bytes", (bytes, text) => expect(formatBytes(bytes)).toBe(text),
+  );
+  test("a due date is never shifted by a timezone", () => expect(formatDay("2026-03-01")).toBe("1 Mar 2026"));
 });

@@ -1,8 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
-import { env } from "@/lib/env";
-import { safePath } from "@/lib/safe-path";
+import { env } from "@ui/env";
+import { safePath } from "@ui/safe-path";
 
 /** Where links in confirmation and password emails land. */
 export async function GET(request: NextRequest) {
@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     const store = await cookies();
     const client = createServerClient(env.supabaseUrl, env.supabaseKey, {
+      cookieOptions: env.cookieOptions,
       cookies: {
         getAll: () => store.getAll(),
         setAll: (items) => items.forEach((c) => store.set(c.name, c.value, c.options)),

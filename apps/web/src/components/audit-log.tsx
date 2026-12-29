@@ -2,15 +2,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
-import { Button } from "@/components/ui/button";
-import { Card, EmptyState, ErrorState, Loading, Notice, PageHeader } from "@/components/ui/feedback";
-import { SelectField, TextField } from "@/components/ui/field";
-import { Pagination } from "@/components/ui/pagination";
-import { SearchField } from "@/components/ui/search-field";
+import { Button } from "@ui/button";
+import { Card, EmptyState, ErrorState, Loading, Notice, PageHeader } from "@ui/feedback";
+import { SelectField, TextField } from "@ui/field";
+import { Pagination } from "@ui/pagination";
+import { SearchField } from "@ui/search-field";
 import { auditQuery } from "@/lib/api/queries";
 import { ACTIONS, changes, describe } from "@/lib/labels";
-import { formatDateTime, startOfDay } from "@/lib/time";
-import { useUrlState } from "@/lib/use-url-state";
+import { formatDateTime, startOfDay } from "@ui/time";
+import { useUrlState } from "@ui/use-url-state";
 
 const PAGE_SIZE = 25;
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -34,7 +34,7 @@ export function AuditLog() {
     }),
     enabled: allowed,
   });
-  if (!allowed) return <Notice tone="warn">Only owners and admins can see the audit log.</Notice>;
+  if (!allowed) return <Notice tone="warn">Your role doesn&apos;t include the audit log.</Notice>;
   return (
     <>
       <PageHeader title="Audit log" description={`Every change to this workspace. Dates use ${workspace.timezone.replaceAll("_", " ")} time.`} />

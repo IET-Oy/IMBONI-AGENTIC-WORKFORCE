@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "./globals.css";
-import { Providers } from "@/components/providers";
+import "@ui/theme.css";
+import { Providers } from "@ui/providers";
 
 export const metadata: Metadata = {
   title: { default: "Imboni AI Workforce", template: "%s · Imboni" },

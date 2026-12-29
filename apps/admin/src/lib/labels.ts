@@ -1,0 +1,37 @@
+/** Staff may be anywhere, so the platform shows every time in UTC. */
+export const ZONE = "UTC";
+
+export const COMPANY_STATUS = {
+  active: { label: "Active", tone: "good" },
+  suspended: { label: "Suspended", tone: "bad" },
+  cancelled: { label: "Deactivated", tone: "neutral" },
+} as const;
+export const SUBSCRIPTION_STATUS = {
+  trialing: { label: "Trial", tone: "warn" },
+  active: { label: "Active", tone: "good" },
+  past_due: { label: "Payment overdue", tone: "bad" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+} as const;
+export const ACCOUNT_STATUS = {
+  active: { label: "Active", tone: "good" },
+  suspended: { label: "Suspended", tone: "bad" },
+  deactivated: { label: "Closed", tone: "neutral" },
+} as const;
+
+type Labels = Record<string, { label: string }>;
+export const toOptions = (labels: Labels) => Object.entries(labels).map(([value, { label }]) => ({ value, label }));
+/** Accepts a value from the address only if it is one we know. */
+export const known = <K extends string>(value: string, labels: Record<K, unknown>): K | undefined =>
+  Object.hasOwn(labels, value) ? (value as K) : undefined;
+
+export const words = (key: string) => {
+  const text = key.replaceAll(/[._]/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+export const country = (code: string) => {
+  try {
+    return new Intl.DisplayNames("en", { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};

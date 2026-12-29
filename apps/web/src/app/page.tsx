@@ -2,7 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { ErrorState, Loading } from "@/components/ui/feedback";
+import { CannotOpen } from "@ui/app-shell";
+import { Loading } from "@ui/feedback";
 import { meQuery } from "@/lib/api/queries";
 
 /** Sends people to their company, or to set one up. */
@@ -14,10 +15,13 @@ export default function Home() {
     const first = me.data.workspaces[0];
     router.replace(first ? `/w/${first.id}` : "/onboarding");
   }, [me.data, router]);
+  if (me.error) {
+    return <CannotOpen title="We can't open Imboni" message={me.error.message} retry={() => me.refetch()} />;
+  }
   return (
     <main className="mx-auto max-w-md pt-24">
       <h1 className="sr-only">Imboni</h1>
-      {me.error ? <ErrorState error={me.error} retry={() => me.refetch()} /> : <Loading label="Opening your workspace" />}
+      <Loading label="Opening your workspace" />
     </main>
   );
 }

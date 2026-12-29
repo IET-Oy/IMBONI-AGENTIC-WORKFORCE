@@ -131,8 +131,8 @@ class Invitation(BaseModel):
 
 class CreatedInvitation(Invitation):
     accept_url: str = Field(description="Shown once. Only a hash of the token is stored.")
-    email_delivery: Literal["awaiting_credentials"] = Field(
-        description="No email provider is configured, so the link must be shared by hand."
+    email_delivery: Literal["unavailable"] = Field(
+        description="Email sending is not built, so the link must be shared by hand."
     )
 
 

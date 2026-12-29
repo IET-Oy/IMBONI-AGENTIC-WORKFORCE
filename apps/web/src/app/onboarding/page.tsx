@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AuthLayout } from "@/components/auth-layout";
-import { SignOutButton } from "@/components/sign-out";
-import { Button, buttonClass } from "@/components/ui/button";
-import { Loading, Notice } from "@/components/ui/feedback";
+import { AuthLayout } from "@ui/auth-layout";
+import { SignOutButton } from "@ui/sign-out";
+import { Button, buttonClass } from "@ui/button";
+import { Loading, Notice } from "@ui/feedback";
 import { api, unwrap } from "@/lib/api/client";
 import { meQuery } from "@/lib/api/queries";
 

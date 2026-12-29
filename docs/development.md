@@ -32,32 +32,66 @@ cd apps/web && pnpm dev
 
 Open <http://127.0.0.1:3000>. Use that address rather than `localhost`, because the API accepts only one web address. Emails such as sign-up confirmations are caught locally at <http://127.0.0.1:54324>.
 
+### Platform administration
+
+It has its own API and app, each in its own terminal:
+
+```bash
+cd services/backend && uv run uvicorn --factory imboni.platform.main:create_platform_app --reload --port 8100
+```
+
+```bash
+cd apps/admin && pnpm dev
+```
+
+Open <http://127.0.0.1:3100>. To make yourself an administrator, first create an account in the company app, then run this with your email:
+
+```bash
+docker exec supabase_db_imboni-workforce psql -U postgres -c "select app.grant_platform_administrator('you@example.com')"
+```
+
+### Background jobs
+
+These expire old invitations and record daily usage. To run them once:
+
+```bash
+cd services/backend && uv run python -m imboni.worker --once
+```
+
 ## Checks
 
 | What | Where | Command |
 |---|---|---|
-| API and isolation tests | `services/backend` | `uv run --env-file .env.test pytest` |
+| API and isolation tests | `services/backend` | `uv run --env-file .env.test pytest -n 4 -m "not serial"` |
+| Tests that change platform settings | `services/backend` | `uv run --env-file .env.test pytest -m serial` |
 | Style, types, module boundaries | `services/backend` | `uv run ruff check . && uv run mypy && uv run lint-imports` |
-| Web unit tests | `apps/web` | `pnpm test` |
-| Web style and types | `apps/web` | `pnpm lint && pnpm typecheck` |
-| Browser tests | `apps/web` | `pnpm build && pnpm test:e2e` |
+| Web types | anywhere | `pnpm -r typecheck` |
+| Web style | anywhere | `pnpm --filter "./apps/*" lint` |
+| Web unit tests | anywhere | `pnpm --filter @imboni/web test` |
+| Browser tests | anywhere | `pnpm --filter "./apps/*" build && pnpm --filter @imboni/e2e test` |
 
-After changing the API, run `pnpm api:types` in `apps/web`. After adding a migration, run `pnpm supabase migration up`.
+Don't run the serial tests while browser tests are running, because they briefly close company registration.
+
+After changing either API, run `pnpm --filter @imboni/contracts generate`. After adding a migration, run `pnpm supabase migration up`.
 
 ## Adding a tenant table
 
 1. Add `tenant_id uuid not null`, then enable and force row level security.
 2. Add policies comparing `tenant_id` with `app.current_tenant_id()`.
 3. Grant `imboni_api` only the operations it needs.
-4. Add the table to `test_database_shows_only_the_current_tenant`.
+4. Grant `imboni_platform` and `imboni_worker` nothing.
 
-A test fails if a table is missing forced RLS or `tenant_id`.
+Tests find every tenant table and every company route by themselves. They fail if a table lacks forced RLS or `tenant_id`, or if a route lets another company in.
 
 ## Deploying
 
 Not yet done. It needs:
 
 1. **Supabase project:** apply migrations with `supabase db push`. Turn on email confirmation, set the site address, allow `<web address>/**` as a redirect, and connect an email provider.
-2. **Database role:** in the SQL editor, run `alter role imboni_api password '<strong password>'`. Use that role in `DATABASE_URL`. The API refuses to start with a role that bypasses row level security.
-3. **API host:** build `services/backend/Dockerfile` and set the variables in `.env.example`.
-4. **Vercel:** set the project root to `apps/web` and set the variables in its `.env.example`.
+2. **Database roles:** in the SQL editor, run `alter role imboni_api password '<strong password>'`, and the same for `imboni_platform` and `imboni_worker`, each with a different password. The APIs refuse to start with a role that bypasses row level security.
+3. **Backend host:** build `services/backend/Dockerfile` once and run it as three services. Set only the variables each one needs from `.env.example`.
+   - Company API: the default command
+   - Platform API: `uvicorn --factory imboni.platform.main:create_platform_app --host 0.0.0.0 --port 8000`
+   - Worker: `python -m imboni.worker`
+4. **Vercel:** two projects, with roots `apps/web` and `apps/admin`. Set the variables in each `.env.example`.
+5. **First administrator:** see [architecture](architecture.md#the-first-administrator).
