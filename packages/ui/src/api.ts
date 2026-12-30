@@ -36,8 +36,10 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
   const { data, error, response } = await call;
   if (response.ok) return data as T;
   const detail = (error as { error?: { code?: string; message?: string } } | undefined)?.error;
+  // With this, support can find what happened in the logs.
+  const reference = response.status >= 500 ? response.headers.get("X-Request-ID") : null;
   throw new ApiError(
-    detail?.message ?? "Something went wrong. Try again.",
+    (detail?.message ?? "Something went wrong. Try again.") + (reference ? ` Reference: ${reference}` : ""),
     detail?.code ?? "unknown",
     response.status,
   );

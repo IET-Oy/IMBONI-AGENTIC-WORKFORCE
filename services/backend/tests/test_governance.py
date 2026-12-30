@@ -413,6 +413,11 @@ def test_a_forged_log_is_noticed(owner, admin_db, harm):
     assert found["first_problem"] == noted["entries"] - (0 if harm == "added" else 1) + (
         1 if harm == "added" else 0
     )
+    # Take this company's log away, so that checks of the whole database show real faults only.
+    with admin_db.transaction():
+        admin_db.execute("set local session_replication_role = replica")
+        for table in ("audit_seals", "audit_log"):
+            admin_db.execute(f"delete from app.{table} where tenant_id = %s", (owner.workspace,))
 
 
 def test_a_noted_code_shows_whether_the_past_was_rewritten(owner):

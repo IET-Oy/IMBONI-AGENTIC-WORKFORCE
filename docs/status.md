@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-30, after Prompt 8 (billing and platform administration).
+Updated 2026-12-30, after Prompt 9 (production readiness). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
 
 ## Company app
 
@@ -163,11 +163,24 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Support status and note, and access to the names of failed work when an owner allows it | Implemented. A ticket system or chat is **unavailable** |
 | Accounts: search, suspend, reactivate | Implemented |
 | Plans, prices and limits | Implemented |
-| Platform health: database, sign-in, worker, engine and waiting work | Implemented. No server or error monitoring from outside |
+| Platform health: services, requests, failures, answer time, scheduled jobs, AI services, waiting work, errors with a reference, database, processes | Implemented, measured by Imboni itself. An address for a watcher outside exists (`/status`), but **no watcher is set up** |
+| Two-step sign-in for administrators | Implemented and required. Not offered in the company app yet |
 | Opening and closing company registration, pausing AI for every company | Implemented |
 | Administrators and platform audit log | Implemented |
 
 Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 8 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+
+## Protection and recovery
+
+| Feature | Status |
+|---|---|
+| Limits on requests, for a sign-in, an address and refused sign-ins, and on the size of what is sent | Implemented in both APIs, counted per process |
+| Signing out, or changing the password, ends the other tokens at once | Implemented |
+| Logs without names, texts or keys, and a reference for every request | Implemented |
+| Encrypted backup of the database and the files, a monthly check, and a restore into a new project | Scripts, tried locally. **Not scheduled**, and never tried on the hosted services |
+| Known security holes in packages | Checked in CI, with weekly suggestions for updates |
+
+How to run all of this: [operations](operations.md).
 
 ## Landing page
 
@@ -183,10 +196,10 @@ The page says only what this list says. The dashboard on it is marked as an exam
 
 ## Known limits
 
-- **Administrators sign in with a password only.** Add two-step sign-in before real customers use the platform.
-- Neither API has rate limiting of its own. Supabase limits sign-in attempts.
-- Signing out ends the session in that browser. A token already issued stays valid for up to an hour, but suspending or removing someone blocks them immediately.
+- A new administrator sets up two-step sign-in with the password alone, so do it the same day. Customers can't use two steps yet.
+- The limits on requests count per process. A flood from many addresses has to be stopped by the host in front.
+- The key that locks companies' saved keys can't be exchanged without them entering those keys again.
 - Everyone whose role can see tasks, messages or documents sees the whole company's. Department limits apply to changing them, not to reading. Documents are the exception: each can be limited.
 - Files uploaded before a language was added in the document settings stay as they were read. Choose *Read again* on their page.
-- If the database fails at the exact moment a document is saved, its file can remain in storage without being listed.
+- If the database fails at the exact moment a document is saved, its file remains in storage until a daily job removes it.
 - The CI workflow has not run on GitHub yet.

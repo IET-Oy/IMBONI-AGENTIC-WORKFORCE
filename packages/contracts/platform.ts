@@ -330,6 +330,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operations Report */
+        get: operations["getOperationsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/billing-settings": {
         parameters: {
             query?: never;
@@ -533,6 +550,26 @@ export interface paths {
          * @description A POST, because looking is recorded.
          */
         post: operations["viewCompanyFailures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description For a watcher outside: 503 as soon as the engine or the background jobs stop.
+         */
+        get: operations["status"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1017,6 +1054,21 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** Database */
+        Database: {
+            /** Size Bytes */
+            size_bytes: number;
+            /** Connections */
+            connections: number;
+            /** Connections Max */
+            connections_max: number;
+            /** Cache Hits */
+            cache_hits: number | null;
+            /** Longest Seconds */
+            longest_seconds: number;
+            /** Blocked */
+            blocked: number;
+        };
         /** Day */
         Day: {
             /**
@@ -1053,6 +1105,37 @@ export interface components {
             problem: string;
             /** Failed At */
             failed_at: string | null;
+        };
+        /**
+         * Instance
+         * @description One running process.
+         */
+        Instance: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "company_api" | "platform_api" | "engine";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            /** Memory Bytes */
+            memory_bytes: number;
+            /** Cpu Percent */
+            cpu_percent: number;
+            /** Connections */
+            connections: number;
+            /** Connections Max */
+            connections_max: number;
+            /** Waiting */
+            waiting: number;
         };
         /** IntegrationFailures */
         IntegrationFailures: {
@@ -1108,16 +1191,19 @@ export interface components {
             /** Paid At */
             paid_at: string | null;
         };
-        /** Job */
-        Job: {
-            /** Name */
-            name: string;
-            /** Last Success At */
-            last_success_at: string | null;
-            /** Last Failure At */
-            last_failure_at: string | null;
-            /** Last Error */
-            last_error: string | null;
+        /** Moment */
+        Moment: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Requests */
+            requests: number;
+            /** Errors */
+            errors: number;
+            /** Most Ms */
+            most_ms: number | null;
         };
         /**
          * Money
@@ -1140,6 +1226,29 @@ export interface components {
             overdue_invoices: number;
             /** Received Cents */
             received_cents: number;
+        };
+        /** Operations */
+        Operations: {
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Slowest Step Ms */
+            slowest_step_ms: number;
+            /** Instances */
+            instances: components["schemas"]["Instance"][];
+            /** Traffic */
+            traffic: components["schemas"]["Traffic"][];
+            /** Moments */
+            moments: components["schemas"]["Moment"][];
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            /** Jobs */
+            jobs: components["schemas"]["imboni__platform__operations__Job"][];
+            /** Providers */
+            providers: components["schemas"]["Provider"][];
+            database: components["schemas"]["Database"];
         };
         /** OrderForCompany */
         OrderForCompany: {
@@ -1181,7 +1290,7 @@ export interface components {
             /** Storage Bytes */
             storage_bytes: number;
             /** Jobs */
-            jobs: components["schemas"]["Job"][];
+            jobs: components["schemas"]["imboni__platform__service__Job"][];
         };
         /** Page[Account] */
         Page_Account_: {
@@ -1427,6 +1536,52 @@ export interface components {
             /** Company Name */
             company_name: string;
         };
+        /** Problem */
+        Problem: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "company_api" | "platform_api" | "engine";
+            /** Place */
+            place: string;
+            /** Kind */
+            kind: string;
+            /** Times */
+            times: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Last Reference */
+            last_reference: string;
+        };
+        /**
+         * Provider
+         * @description In the last hour, without simulated requests. Problems at the provider only.
+         */
+        Provider: {
+            /** Provider */
+            provider: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "late" | "down" | "unknown";
+            /** Requests */
+            requests: number;
+            /** Failed */
+            failed: number;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Problem */
+            last_problem: string | null;
+        };
         /** ProviderUse */
         ProviderUse: {
             /** Provider */
@@ -1603,7 +1758,7 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "database" | "sign_in" | "worker" | "engine" | "ai_work" | "files" | "workflows";
+            name: "database" | "sign_in" | "file_storage" | "company_api" | "platform_api" | "worker" | "engine" | "ai_work" | "files" | "workflows" | "starts" | "removals";
             /**
              * State
              * @enum {string}
@@ -1716,6 +1871,26 @@ export interface components {
              */
             created_at: string;
         };
+        /** Traffic */
+        Traffic: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "company_api" | "platform_api" | "engine";
+            /** Requests */
+            requests: number;
+            /** Refused */
+            refused: number;
+            /** Limited */
+            limited: number;
+            /** Errors */
+            errors: number;
+            /** Half Ms */
+            half_ms: number | null;
+            /** Most Ms */
+            most_ms: number | null;
+        };
         /**
          * UnmatchedPayment
          * @description Money that a provider reported, but that fits no open invoice. It has to be sorted out.
@@ -1767,6 +1942,35 @@ export interface components {
         VoidInvoice: {
             /** Reason */
             reason: string;
+        };
+        /** Job */
+        imboni__platform__operations__Job: {
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "late" | "down" | "unknown";
+            /** Every Minutes */
+            every_minutes: number;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+        };
+        /** Job */
+        imboni__platform__service__Job: {
+            /** Name */
+            name: string;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Error */
+            last_error: string | null;
         };
     };
     responses: never;
@@ -2683,6 +2887,46 @@ export interface operations {
             };
         };
     };
+    getOperationsReport: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Operations"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getBillingSettings: {
         parameters: {
             query?: never;
@@ -3246,6 +3490,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Failure"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
                 };
             };
             /** @description Client Error */

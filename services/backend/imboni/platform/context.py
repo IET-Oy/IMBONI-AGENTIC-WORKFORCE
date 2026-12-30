@@ -55,9 +55,20 @@ class StaffContext:
 
 async def _staff(request: Request, identity: CurrentIdentity) -> AsyncIterator[StaffContext]:
     async with user_transaction(request.app.state.pool, identity.user_id) as conn:
-        row = await fetch_one(conn, "select app.is_platform_staff() as ok")
-        if row is None or not row["ok"]:
+        row = await fetch_one(
+            conn,
+            "select app.session_is_open(%s) as signed_in, app.is_platform_staff() as ok",
+            (identity.session_id,),
+        )
+        if row is None or not row["signed_in"]:
+            raise AppError(401, "not_authenticated", "Sign in to continue.")
+        if not row["ok"]:
             raise AppError(403, "not_platform_staff", "This account has no platform access.")
+        if not identity.two_step:
+            # A stolen password alone must never open every customer's account.
+            raise AppError(
+                403, "two_step_required", "Confirm your sign-in with a code from your app."
+            )
         user = await fetch_one(
             conn, "select email, full_name from app.users where id = %s", (identity.user_id,)
         )

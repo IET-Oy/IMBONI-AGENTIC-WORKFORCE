@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from imboni.adapters.payments import FlutterwavePayments
 from imboni.adapters.storage import Storage
 from imboni.ai.providers import Providers
+from imboni.core import logs
 from imboni.core.config import Settings, get_settings
 from imboni.core.metering import RequestMeter
 from imboni.core.web import build_app
@@ -70,6 +71,8 @@ ROUTERS = (
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    if settings is None:
+        logs.set_up("company_api")
     config = settings or get_settings()
 
     @asynccontextmanager
@@ -105,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = build_app(
         title="Imboni AI Workforce API",
+        service="company_api",
         settings=config,
         database_url=config.database_url,
         origin=config.web_origin,

@@ -8,7 +8,7 @@ import pytest
 from psycopg.rows import dict_row
 
 from imboni import worker
-from tests.conftest import role_url
+from tests.conftest import role_url, two_step
 from tests.test_workspace import code
 
 CONTENT = [
@@ -200,7 +200,7 @@ def test_plans_and_subscriptions(owner, staff):
 def test_staff_management(staff, owner):
     added = staff.call("POST", "/v1/staff", json={"email": owner.email.upper()})
     assert added.status_code == 201
-    second = type(owner)(staff.client, owner.id, owner.email, owner.token)
+    second = type(owner)(staff.client, owner.id, owner.email, two_step(owner.token))
     assert second.call("GET", "/v1/session").json()["email"] == owner.email
     off = {"is_active": False}
     assert code(staff.call("PUT", f"/v1/staff/{staff.id}", json=off)) == (409, "own_account")

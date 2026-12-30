@@ -1,0 +1,17 @@
+# Suggests updates once a week. Each one runs through CI, and a person merges it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups: { packages: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: uv
+    directory: /services/backend
+    schedule: { interval: weekly }
+    groups: { packages: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: docker
+    directory: /services/backend
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

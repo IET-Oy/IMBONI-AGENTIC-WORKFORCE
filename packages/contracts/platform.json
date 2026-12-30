@@ -1450,6 +1450,66 @@
         ]
       }
     },
+    "/v1/reports/operations": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Operations Report",
+        "operationId": "getOperationsReport",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 168,
+              "minimum": 1,
+              "default": 24,
+              "title": "Hours"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operations"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/billing-settings": {
       "get": {
         "tags": [
@@ -2353,6 +2413,52 @@
               }
             },
             "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Status",
+        "description": "For a watcher outside: 503 as soon as the engine or the background jobs stop.",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Status"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3492,6 +3598,51 @@
         ],
         "title": "CreatePlan"
       },
+      "Database": {
+        "properties": {
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "connections": {
+            "type": "integer",
+            "title": "Connections"
+          },
+          "connections_max": {
+            "type": "integer",
+            "title": "Connections Max"
+          },
+          "cache_hits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Hits"
+          },
+          "longest_seconds": {
+            "type": "integer",
+            "title": "Longest Seconds"
+          },
+          "blocked": {
+            "type": "integer",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "size_bytes",
+          "connections",
+          "connections_max",
+          "cache_hits",
+          "longest_seconds",
+          "blocked"
+        ],
+        "title": "Database"
+      },
       "Day": {
         "properties": {
           "day": {
@@ -3602,6 +3753,62 @@
           "failed_at"
         ],
         "title": "Failure"
+      },
+      "Instance": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "company_api",
+              "platform_api",
+              "engine"
+            ],
+            "title": "Service"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Seen At"
+          },
+          "memory_bytes": {
+            "type": "integer",
+            "title": "Memory Bytes"
+          },
+          "cpu_percent": {
+            "type": "number",
+            "title": "Cpu Percent"
+          },
+          "connections": {
+            "type": "integer",
+            "title": "Connections"
+          },
+          "connections_max": {
+            "type": "integer",
+            "title": "Connections Max"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "started_at",
+          "seen_at",
+          "memory_bytes",
+          "cpu_percent",
+          "connections",
+          "connections_max",
+          "waiting"
+        ],
+        "title": "Instance",
+        "description": "One running process."
       },
       "IntegrationFailures": {
         "properties": {
@@ -3723,56 +3930,41 @@
         ],
         "title": "InvoiceSummary"
       },
-      "Job": {
+      "Moment": {
         "properties": {
-          "name": {
+          "at": {
             "type": "string",
-            "title": "Name"
+            "format": "date-time",
+            "title": "At"
           },
-          "last_success_at": {
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "most_ms": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Last Success At"
-          },
-          "last_failure_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Failure At"
-          },
-          "last_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Error"
+            "title": "Most Ms"
           }
         },
         "type": "object",
         "required": [
-          "name",
-          "last_success_at",
-          "last_failure_at",
-          "last_error"
+          "at",
+          "requests",
+          "errors",
+          "most_ms"
         ],
-        "title": "Job"
+        "title": "Moment"
       },
       "Money": {
         "properties": {
@@ -3822,6 +4014,77 @@
         ],
         "title": "Money",
         "description": "One currency. Amounts in different currencies are never added up."
+      },
+      "Operations": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "slowest_step_ms": {
+            "type": "integer",
+            "title": "Slowest Step Ms"
+          },
+          "instances": {
+            "items": {
+              "$ref": "#/components/schemas/Instance"
+            },
+            "type": "array",
+            "title": "Instances"
+          },
+          "traffic": {
+            "items": {
+              "$ref": "#/components/schemas/Traffic"
+            },
+            "type": "array",
+            "title": "Traffic"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/Moment"
+            },
+            "type": "array",
+            "title": "Moments"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__platform__operations__Job"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/Provider"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "database": {
+            "$ref": "#/components/schemas/Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "slowest_step_ms",
+          "instances",
+          "traffic",
+          "moments",
+          "problems",
+          "jobs",
+          "providers",
+          "database"
+        ],
+        "title": "Operations"
       },
       "OrderForCompany": {
         "properties": {
@@ -3899,7 +4162,7 @@
           },
           "jobs": {
             "items": {
-              "$ref": "#/components/schemas/Job"
+              "$ref": "#/components/schemas/imboni__platform__service__Job"
             },
             "type": "array",
             "title": "Jobs"
@@ -4522,6 +4785,135 @@
         ],
         "title": "PlatformInvoice"
       },
+      "Problem": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "company_api",
+              "platform_api",
+              "engine"
+            ],
+            "title": "Service"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times"
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last At"
+          },
+          "last_reference": {
+            "type": "string",
+            "title": "Last Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "place",
+          "kind",
+          "times",
+          "last_at",
+          "last_reference"
+        ],
+        "title": "Problem"
+      },
+      "Provider": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "late",
+              "down",
+              "unknown"
+            ],
+            "title": "State"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "last_failure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure At"
+          },
+          "last_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "state",
+          "requests",
+          "failed",
+          "latency_ms",
+          "last_success_at",
+          "last_failure_at",
+          "last_problem"
+        ],
+        "title": "Provider",
+        "description": "In the last hour, without simulated requests. Problems at the provider only."
+      },
       "ProviderUse": {
         "properties": {
           "provider": {
@@ -4933,11 +5325,16 @@
             "enum": [
               "database",
               "sign_in",
+              "file_storage",
+              "company_api",
+              "platform_api",
               "worker",
               "engine",
               "ai_work",
               "files",
-              "workflows"
+              "workflows",
+              "starts",
+              "removals"
             ],
             "title": "Name"
           },
@@ -5208,6 +5605,68 @@
         ],
         "title": "SubscriptionEvent"
       },
+      "Traffic": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "company_api",
+              "platform_api",
+              "engine"
+            ],
+            "title": "Service"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "refused": {
+            "type": "integer",
+            "title": "Refused"
+          },
+          "limited": {
+            "type": "integer",
+            "title": "Limited"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "half_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Half Ms"
+          },
+          "most_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "requests",
+          "refused",
+          "limited",
+          "errors",
+          "half_ms",
+          "most_ms"
+        ],
+        "title": "Traffic"
+      },
       "UnmatchedPayment": {
         "properties": {
           "provider": {
@@ -5322,6 +5781,124 @@
           "reason"
         ],
         "title": "VoidInvoice"
+      },
+      "imboni__platform__operations__Job": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "late",
+              "down",
+              "unknown"
+            ],
+            "title": "State"
+          },
+          "every_minutes": {
+            "type": "integer",
+            "title": "Every Minutes"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "last_failure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "every_minutes",
+          "last_success_at",
+          "last_failure_at",
+          "last_error"
+        ],
+        "title": "Job"
+      },
+      "imboni__platform__service__Job": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "last_failure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "last_success_at",
+          "last_failure_at",
+          "last_error"
+        ],
+        "title": "Job"
       }
     },
     "securitySchemes": {

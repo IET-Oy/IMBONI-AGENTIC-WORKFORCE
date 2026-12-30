@@ -44,7 +44,7 @@ cd services/backend && uv run uvicorn --factory imboni.platform.main:create_plat
 cd apps/admin && pnpm dev
 ```
 
-Open <http://127.0.0.1:3100>. To make yourself an administrator, first create an account in the company app, then run this with your email:
+Open <http://127.0.0.1:3100>. The platform app asks for a code from an authenticator app. To make yourself an administrator, first create an account in the company app, then run this with your email:
 
 ```bash
 docker exec supabase_db_imboni-workforce psql -U postgres -c "select app.grant_platform_administrator('you@example.com')"
@@ -88,6 +88,7 @@ cd services/backend && uv run python -m imboni.worker --once
 | Web types | anywhere | `pnpm -r typecheck` |
 | Web style | anywhere | `pnpm --filter "./apps/*" lint` |
 | Web unit tests | anywhere | `pnpm --filter @imboni/web test` |
+| Many users and much work at once, about a minute | `services/backend` | `uv run --env-file .env.test python -m tests.load` |
 | Browser tests | anywhere | `pnpm --filter "./apps/*" build && pnpm --filter @imboni/e2e test` |
 
 Never run backend tests and browser tests at the same time. They share one database: the engine of one would do the work of the other, and the serial tests briefly close company registration and pause AI.

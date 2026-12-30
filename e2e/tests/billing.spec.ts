@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { database, healthy, makeAdministrator, newCompany, open, readable, secondPerson, signInToPlatform } from "./support";
+import { database, healthy, makeAdministrator, newCompany, open, readable, secondPerson, signInToPlatform, setUpSecondStep } from "./support";
 
 /** Prompt 8: a price, a trial, an order, a payment, limits, an upgrade, the end and the way back, seen from both sides. */
 test("a company chooses a plan, pays, grows, ends it and comes back", async ({ page, browser }) => {
@@ -16,6 +16,7 @@ test("a company chooses a plan, pays, grows, ends it and comes back", async ({ p
   makeAdministrator(staffEmail);
   const admin = await secondPerson(browser, page);
   await signInToPlatform(admin, staffEmail);
+  await setUpSecondStep(admin);
 
   // Imboni sets a price. These are test prices.
   for (const [name, month, year] of [["Seed", "10", "100"], ["Tree", "40", ""]]) {

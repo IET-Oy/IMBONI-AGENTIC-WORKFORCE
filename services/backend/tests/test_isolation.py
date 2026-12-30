@@ -10,6 +10,9 @@ from psycopg.rows import dict_row
 from tests.billing import PROFILE, new_plan, set_up_billing
 from tests.conftest import PUBLISHABLE_KEY, SUPABASE_URL, png
 
+# The engine's tests switch every workflow off first, also the one that fill() makes.
+alone = pytest.mark.xdist_group("engine")
+
 
 @pytest.fixture
 def restricted(api_db_url):
@@ -42,6 +45,9 @@ def test_every_table_has_forced_rls_and_a_tenant_column(admin_db):
         "platform_settings",
         "platform_staff",
         "revenue_days",
+        "service_errors",
+        "service_instances",
+        "service_minutes",
         "tenants",
         "users",
         "worker_jobs",
@@ -322,6 +328,7 @@ def fill_initiative(account, admin_db, names):
     }
 
 
+@alone
 def test_database_shows_only_the_current_tenant_in_every_table(
     owner, sign_up, restricted, admin_db
 ):
@@ -390,6 +397,7 @@ def company_routes(client):
     ]
 
 
+@alone
 def test_every_company_route_hides_another_companys_workspace(client, owner, sign_up, admin_db):
     ids = fill(owner, admin_db)
     outsider = sign_up()
@@ -409,6 +417,7 @@ def test_every_company_route_hides_another_companys_workspace(client, owner, sig
     assert outsider.ws("GET", "/members", params={"q": owner.email}).json()["total"] == 0
 
 
+@alone
 def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up, admin_db):
     """The outsider uses their own workspace in the URL with someone else's record ids."""
     ids = fill(owner, admin_db)
@@ -480,6 +489,7 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
     assert checked > 18
 
 
+@alone
 def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
     ids = fill(owner, admin_db)
     outsider = sign_up()

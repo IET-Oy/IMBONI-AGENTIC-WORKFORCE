@@ -1,8 +1,10 @@
 """Settings for each process. A process is only given the credentials it needs."""
 
 from functools import lru_cache
+from typing import Self
+from urllib.parse import urlsplit
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +17,13 @@ class ApiSettings(_Settings):
 
     supabase_url: str
     db_pool_size: int = 10
+    # Requests a minute: for one sign-in, for one address, and refused sign-ins from one address.
+    rate_limit_sign_in: int = 600
+    rate_limit_address: int = 3000
+    rate_limit_refused: int = 60
+    # Behind a host such as Render, every visitor seems to come from the host. This names the header
+    # with the visitor's address. Leave it empty if nothing stands in front of the API.
+    client_address_header: str = ""
 
     @property
     def jwt_issuer(self) -> str:
@@ -57,6 +66,15 @@ class Settings(ApiSettings):
     imboni_oauth_quickbooks_client_secret: SecretStr = SecretStr("")
     imboni_oauth_xero_client_id: str = ""
     imboni_oauth_xero_client_secret: SecretStr = SecretStr("")
+
+    @model_validator(mode="after")
+    def _stand_ins_only_on_this_machine(self) -> Self:
+        """A stand-in left over in production would invent AI answers and even payments."""
+        used = [v for k, v in self if k.endswith("_test_server") and v]
+        local = {"127.0.0.1", "localhost"}
+        if used and not {urlsplit(v).hostname for v in [self.supabase_url, *used]} <= local:
+            raise ValueError("Test servers can only be used with a local database and stand-in")
+        return self
 
 
 class PlatformSettings(ApiSettings):

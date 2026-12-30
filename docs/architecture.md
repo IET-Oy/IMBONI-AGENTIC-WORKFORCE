@@ -37,7 +37,7 @@ The two APIs, the worker and the engine are one codebase and one container image
 
 ## How a company request is authorised
 
-1. The API verifies the sign-in token and that the account is active.
+1. The API verifies the sign-in token, that its session is still open, and that the account is active. Before that, `core/guard.py` has checked limits and sizes.
 2. It looks up the person's membership and role in that company. No membership gives "not found", so nobody learns that a company exists.
 3. It checks the permission for the action, and the department where the role is limited to one.
 4. It opens a transaction that names the person and company. The database then shows and accepts only that company's rows, even if a query forgets to filter.
@@ -51,6 +51,17 @@ Administrators see registration details, owners' names and emails, plans and usa
 Suspending a company makes it read-only. The reason appears in both the platform audit log and the company's own.
 
 An administrator who has to see why something fails asks for *support access*. Only an owner can allow it, for a limited time. It shows the names of failed work and the error, nothing else, and every look is in both audit logs.
+
+Administrators sign in with a password and a code from an authenticator app. The platform API refuses everything until the token says that both were used, so the browser can't skip it.
+
+## Failures and measurements
+
+- **Time limits** sit on the database roles: 30 seconds for a request, 10 for a lock. What can be tried again answers 503 with `Retry-After`; mistakes of ours answer 500 without details.
+- **One reference** for each request is in the answer, the log line and the list of errors.
+- **Logs** (`core/logs.py`) are JSON. Keys, tokens, passwords and the rows in database errors are taken out as they are written.
+- **Measurements** (`core/monitoring.py`): each process counts in memory and hands in every 15 seconds. The database takes them only for the process that the role belongs to. They hold routes, numbers and kinds of errors, never a company or a text. If they can't be saved, the work goes on.
+- **Lost files**: a daily job finds stored files that no record names and that are over a day old, and deletes them.
+- **Stand-ins** for AI, payments and outside services only start with a database on the same machine.
 
 ## Billing
 

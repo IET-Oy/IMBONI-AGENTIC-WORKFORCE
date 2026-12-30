@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, Request
 
 from imboni.core.billing import InvoiceStatus
 from imboni.core.pagination import Page, Paging
-from imboni.platform import billing, reports
+from imboni.platform import billing, operations, reports
 from imboni.platform.billing import (
     AskSupportAccess,
     BillingSettings,
@@ -22,7 +22,8 @@ from imboni.platform.billing import (
     VoidInvoice,
 )
 from imboni.platform.context import Staff
-from imboni.platform.reports import Report, Revenue, ServiceState
+from imboni.platform.operations import Operations, ServiceState
+from imboni.platform.reports import Report, Revenue
 from imboni.platform.service import CompanyDetail
 
 router = APIRouter(prefix="/v1", tags=["platform"])
@@ -42,7 +43,14 @@ async def revenue_report(staff: Staff, days: Days = 30) -> Revenue:
 
 @router.get("/reports/health", operation_id="getHealthReport")
 async def health_report(staff: Staff, request: Request) -> list[ServiceState]:
-    return await reports.health(staff, request.app.state.settings.supabase_url)
+    return await operations.health(staff, request.app.state.settings.supabase_url)
+
+
+@router.get("/reports/operations", operation_id="getOperationsReport")
+async def operations_report(
+    staff: Staff, hours: Annotated[int, Query(ge=1, le=168)] = 24
+) -> Operations:
+    return await operations.report(staff, hours)
 
 
 @router.get("/billing-settings", operation_id="getBillingSettings")

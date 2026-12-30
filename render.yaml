@@ -18,6 +18,8 @@ services:
       - { key: DATABASE_URL, sync: false }
       - { key: WEB_ORIGIN, sync: false }
       - { key: DB_POOL_SIZE, value: "5" }
+      # Where Render puts the visitor's real address. Needed for the limits against misuse.
+      - { key: CLIENT_ADDRESS_HEADER, value: CF-Connecting-IP }
       - { key: IMBONI_ENCRYPTION_KEY, generateValue: true }
       # Online payment, optional: IMBONI_FLUTTERWAVE_KEY and IMBONI_FLUTTERWAVE_WEBHOOK_HASH are added
       # by hand in Render once the Flutterwave account exists.
@@ -61,6 +63,7 @@ services:
       - { key: PLATFORM_DATABASE_URL, sync: false }
       - { key: ADMIN_ORIGIN, sync: false }
       - { key: DB_POOL_SIZE, value: "3" }
+      - { key: CLIENT_ADDRESS_HEADER, value: CF-Connecting-IP }
       - key: SUPABASE_URL
         fromService: { type: web, name: imboni-company-api, envVarKey: SUPABASE_URL }
 

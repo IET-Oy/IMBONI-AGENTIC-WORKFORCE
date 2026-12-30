@@ -14,8 +14,9 @@ export const SUPPORT_STATUS = {
   resolved: { label: "Solved", tone: "good" },
 } as const;
 export const SERVICES = {
-  database: "Database", sign_in: "Sign-in", worker: "Background worker", engine: "AI engine",
-  ai_work: "AI work in line", files: "Files in line", workflows: "Workflow runs in line",
+  database: "Database", sign_in: "Sign-in", file_storage: "File storage", company_api: "Company API", platform_api: "Platform API",
+  worker: "Background jobs", engine: "AI engine", ai_work: "AI work in line", files: "Files in line", workflows: "Workflow runs in line",
+  starts: "Workflow starts in line", removals: "Files to delete",
 } as const;
 export const SERVICE_STATE = {
   ok: { label: "Working", tone: "good" }, late: { label: "Slow or failing", tone: "warn" },

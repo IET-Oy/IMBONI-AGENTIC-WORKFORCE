@@ -22,6 +22,10 @@ ALGORITHMS = ["ES256", "RS256", "EdDSA"]
 @dataclass(frozen=True)
 class Identity:
     user_id: UUID
+    # Ends when the person signs out, although the token itself would go on.
+    session_id: UUID
+    # Confirmed with a code from an app, not only with a password.
+    two_step: bool = False
 
 
 class TokenVerifier:
@@ -38,11 +42,15 @@ class TokenVerifier:
                 algorithms=ALGORITHMS,
                 audience="authenticated",
                 issuer=self._issuer,
-                options={"require": ["exp", "sub", "aud", "iss"]},
+                options={"require": ["exp", "sub", "aud", "iss", "session_id"]},
             )
             if claims.get("role") != "authenticated" or claims.get("is_anonymous"):
                 raise jwt.InvalidTokenError("not a signed-in user")
-            return Identity(user_id=UUID(claims["sub"]))
+            return Identity(
+                user_id=UUID(claims["sub"]),
+                session_id=UUID(claims["session_id"]),
+                two_step=claims.get("aal") == "aal2",
+            )
         except jwt.PyJWKClientConnectionError as exc:
             log.error("cannot reach the auth service", exc_info=exc)
             raise AppError(503, "auth_unavailable", "Sign-in is temporarily unavailable.") from exc

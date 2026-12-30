@@ -15,14 +15,16 @@ export function scale(highest: number) {
 }
 
 /** Bars or lines for each day or week, with exact values on hover or focus, and as a table. */
-export function DayChart<Row extends { day: string }>({ days, series, caption, format = String, first = "Day" }: {
+export function DayChart<Row extends { day: string }>({ days, series, caption, format = String, first = "Day", name = formatDay, brief }: {
   days: Row[]; series: readonly Series<Row>[]; caption: string; format?: (value: number) => string; first?: string;
+  /** For steps other than days: what to call one, and a shorter form for under the chart. */
+  name?: (day: string) => string; brief?: (day: string) => string;
 }) {
   const [active, setActive] = useState<number>();
   const [table, setTable] = useState(false);
   const { top, ticks } = scale(Math.max(...days.flatMap((day) => series.map((s) => s.value(day)))));
-  const short = (day: string) =>
-    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  const short = brief ?? ((day: string) =>
+    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`)));
   const lines = series.every((s) => s.line);
   // Under lines there is room for more than the first and the last day.
   const every = Math.ceil(days.length / 7);
@@ -48,7 +50,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
           </thead>
           <tbody className="divide-line divide-y">
             {days.map((day) => (
-              <tr key={day.day}><th scope="row" className="py-1.5 text-left font-normal">{formatDay(day.day)}</th>{series.map(({ label, value }) => <td key={label}>{format(value(day))}</td>)}</tr>
+              <tr key={day.day}><th scope="row" className="py-1.5 text-left font-normal">{name(day.day)}</th>{series.map(({ label, value }) => <td key={label}>{format(value(day))}</td>)}</tr>
             ))}
           </tbody>
         </table>
@@ -79,7 +81,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
               {days.map((day, index) => (
                 <button
                   key={day.day} type="button"
-                  aria-label={`${first === "Day" ? "" : `${first} `}${formatDay(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
+                  aria-label={`${first === "Day" ? "" : `${first} `}${name(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
                   onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}
                   className={`relative flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-px sm:px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
                 >
@@ -97,7 +99,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
                 className="glass-float pointer-events-none absolute -top-2 z-10 rounded-lg px-3 py-2 text-sm"
                 style={active! < days.length / 2 ? { left: `${((active! + 1) / days.length) * 100}%` } : { right: `${(1 - active! / days.length) * 100}%` }}
               >
-                <p className="text-muted text-xs whitespace-nowrap">{first === "Day" ? "" : `${first} `}{formatDay(shown.day)}</p>
+                <p className="text-muted text-xs whitespace-nowrap">{first === "Day" ? "" : `${first} `}{name(shown.day)}</p>
                 {series.map(({ label, fill, value }) => (
                   <p key={label} className="flex items-center gap-2 whitespace-nowrap">
                     <span className={`${fill} h-0.5 w-3`} /><strong className="tabular-nums">{format(value(shown))}</strong> {label.toLowerCase()}

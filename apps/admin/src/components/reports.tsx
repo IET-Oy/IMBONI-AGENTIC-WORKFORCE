@@ -2,23 +2,22 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { METRICS, showMetric, type Metric } from "@ui/billing";
-import { buttonClass } from "@ui/button";
 import { DayChart } from "@ui/day-chart";
-import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
+import { Badge, Card, EmptyState, PageHeader } from "@ui/feedback";
 import { SelectField } from "@ui/field";
 import { QueryState } from "@ui/query-state";
 import { Segmented } from "@ui/segmented";
 import { formatDateTime } from "@ui/time";
 import { useUrlState } from "@ui/use-url-state";
 import { PERIODS } from "@/components/billing";
-import { healthQuery, overviewQuery, usageQuery, type UsageReport } from "@/lib/api";
+import { healthQuery, usageQuery, type UsageReport } from "@/lib/api";
 import { SERVICE_STATE, SERVICES, known, toOptions, words, ZONE } from "@/lib/labels";
 
 const TOTALS = ["agent_runs", "workflow_runs", "ai_tokens", "ai_cost_micros"] as const;
-const FAILED = ["agent_runs_failed", "workflow_runs_failed", "files_failed", "integration_failures"] as const;
+export const FAILED = ["agent_runs_failed", "workflow_runs_failed", "files_failed", "integration_failures"] as const;
 const total = (days: UsageReport["days"], metric: Metric) => days.reduce((sum, day) => sum + (day.values[metric] ?? 0), 0);
 
-const Numbers = ({ data, metrics }: { data: UsageReport; metrics: readonly Metric[] }) => (
+export const Numbers = ({ data, metrics }: { data: UsageReport; metrics: readonly Metric[] }) => (
   <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
     {metrics.map((metric) => (
       <div key={metric} className="glass-card min-w-0 rounded-xl border p-4"><dt className="text-sm font-semibold">{METRICS[metric].label}</dt><dd className="figure mt-2 text-3xl wrap-break-word">{showMetric(metric, total(data.days, metric))}</dd></div>
@@ -105,38 +104,5 @@ export function HealthList() {
         </ul>
       )}
     </QueryState>
-  );
-}
-
-export function HealthPage() {
-  const report = useQuery(usageQuery(7));
-  const jobs = useQuery(overviewQuery()).data?.jobs ?? [];
-  const failing = jobs.filter((job) => job.last_failure_at && (!job.last_success_at || job.last_failure_at > job.last_success_at));
-  return (
-    <>
-      <PageHeader title="Health" description="Whether Imboni itself works. Checked every minute while this page is open." />
-      <div className="space-y-6">
-        {failing.map((job) => <Notice key={job.name} tone="error">The job “{words(job.name)}” fails{job.last_error && `: ${job.last_error}`}. Last tried {formatDateTime(job.last_failure_at!, ZONE)}.</Notice>)}
-        <Card className="pt-4"><h2 className="px-5 text-lg">Services</h2><HealthList /></Card>
-        <section aria-labelledby="failed" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="failed" className="text-xl">What failed in <em>7 days</em></h2><Link href="/usage?show=agent_runs_failed" className={buttonClass("quiet")}>See it by day</Link></div>
-          <QueryState query={report}>
-            {(data) => (
-              <div className="space-y-3">
-                <Numbers data={data} metrics={FAILED} />
-                <Card className="p-5 text-sm">
-                  <h3 className="font-semibold">Connected services with failed calls</h3>
-                  {data.integration_failures.length === 0 ? <p className="text-muted mt-2">None in this period.</p> : (
-                    <ul className="divide-line mt-1 divide-y">
-                      {data.integration_failures.map((item) => <li key={item.connector} className="flex justify-between gap-4 py-2"><span>{words(item.connector)}</span><span className="tabular-nums">{item.failures} in {item.companies} {item.companies === 1 ? "company" : "companies"}</span></li>)}
-                    </ul>
-                  )}
-                </Card>
-              </div>
-            )}
-          </QueryState>
-        </section>
-      </div>
-    </>
   );
 }

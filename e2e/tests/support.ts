@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 
 const MAIL = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 export const PASSWORD = "correct-horse-battery";
@@ -228,6 +228,16 @@ export function makeAdministrator(email: string) {
   database(`select app.grant_platform_administrator('${email}')`);
 }
 
+/** What an authenticator app shows for this secret now (RFC 6238). */
+function oneTimeCode(secret: string) {
+  const bits = [...secret].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const moment = Buffer.alloc(8);
+  moment.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(moment).digest();
+  return String((digest.readUInt32BE(digest.at(-1)! & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
 export async function signInToPlatform(page: Page, email: string) {
   await page.goto(ADMIN);
   await expect(page.getByRole("heading", { name: "Platform administration" })).toBeVisible();
@@ -235,4 +245,18 @@ export async function signInToPlatform(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Sets up an authenticator app, as every administrator has to the first time. Returns its secret. */
+export async function setUpSecondStep(page: Page) {
+  await expect(page.getByRole("heading", { name: "Protect your sign-in" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /authenticator app/ })).toBeVisible();
+  const secret = (await page.locator("code").textContent())!;
+  await confirmSecondStep(page, secret);
+  return secret;
+}
+
+export async function confirmSecondStep(page: Page, secret: string) {
+  await page.getByLabel("Code").fill(oneTimeCode(secret));
+  await page.getByRole("button", { name: "Confirm" }).click();
 }

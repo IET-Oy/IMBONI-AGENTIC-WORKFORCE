@@ -145,9 +145,13 @@ export function ForgotPasswordForm() {
 
 export function ResetPasswordForm() {
   const form = useAuthForm(async ({ password = "" }) => {
-    const { error } = await supabase().auth.updateUser({ password });
-    if (!error) go("/");
-    return error;
+    const { auth } = supabase();
+    const { error } = await auth.updateUser({ password });
+    if (error) return error;
+    // Whoever knew the old password must not stay signed in somewhere else.
+    await auth.signOut({ scope: "others" });
+    go("/");
+    return null;
   });
   return (
     <Form form={form} submitLabel="Save new password">

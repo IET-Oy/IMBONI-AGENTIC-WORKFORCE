@@ -12,7 +12,7 @@ import pytest
 
 from imboni import worker
 from tests.billing import PROFILE, new_plan, set_up_billing
-from tests.conftest import role_url
+from tests.conftest import role_url, two_step
 from tests.stand_in import PaymentStandIn
 from tests.test_workspace import code
 
@@ -722,7 +722,7 @@ def test_support_sees_failed_work_only_with_the_owners_permission(
     # It belongs to one administrator, not to all of them.
     other = sign_up()
     admin_db.execute("select app.grant_platform_administrator(%s)", (other.email,))
-    other.client = platform_client
+    other = type(other)(platform_client, other.id, other.email, two_step(other.token))
     assert code(look(other)) == (403, "no_support_access")
     entries = owner.ws("GET", "/audit-log", params={"action": "support.viewed"}).json()
     assert entries["total"] == 1
@@ -777,11 +777,16 @@ def test_platform_health(staff):
     assert set(states) == {
         "database",
         "sign_in",
+        "file_storage",
+        "company_api",
+        "platform_api",
         "worker",
         "engine",
         "ai_work",
         "files",
         "workflows",
+        "starts",
+        "removals",
     }
     assert states["database"]["state"] == states["sign_in"]["state"] == "ok"
 

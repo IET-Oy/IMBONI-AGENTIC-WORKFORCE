@@ -14,6 +14,7 @@ export type BillingSettings = Schemas["BillingSetup"];
 export type Money = Schemas["Money"];
 export type UsageReport = Schemas["Report"];
 export type StaffMember = Schemas["StaffMember"];
+export type Operations = Schemas["Operations"];
 type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
 /** Everything under this key is refreshed together after a change. */
@@ -48,4 +49,5 @@ export const unmatchedQuery = () => list("unmatched", {}, () => unwrap(api.GET("
 export const billingSettingsQuery = () => list("billing-settings", {}, () => unwrap(api.GET("/v1/billing-settings")));
 export const revenueQuery = (days: number) => list("revenue", { days }, () => unwrap(api.GET("/v1/reports/revenue", { params: { query: { days } } })));
 export const usageQuery = (days: number) => list("usage", { days }, () => unwrap(api.GET("/v1/reports/usage", { params: { query: { days } } })));
+export const operationsQuery = (hours: number) => list("operations", { hours }, () => unwrap(api.GET("/v1/reports/operations", { params: { query: { hours } } })));
 export const healthQuery = () => list("health", {}, () => unwrap(api.GET("/v1/reports/health")));

@@ -4,9 +4,13 @@ Start it with `supabase start`. Every test uses new accounts, so runs do not col
 """
 
 import asyncio
+import base64
+import hmac
 import io
 import os
 import secrets
+import struct
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -81,6 +85,9 @@ def api_settings(database_url: str) -> Settings:
         supabase_url=SUPABASE_URL,
         supabase_secret_key=SecretStr(SECRET_KEY),
         web_origin="http://127.0.0.1:3000",
+        # All tests come from one address.
+        rate_limit_address=1_000_000,
+        rate_limit_refused=1_000_000,
         imboni_encryption_key=SecretStr(ENCRYPTION_KEY),
         # A developer's own keys must never be used by tests.
         imboni_anthropic_api_key=None,
@@ -115,6 +122,8 @@ def platform_client() -> Iterator[TestClient]:
         platform_database_url=role_url("imboni_platform"),
         supabase_url=SUPABASE_URL,
         admin_origin="http://127.0.0.1:3100",
+        rate_limit_address=1_000_000,
+        rate_limit_refused=1_000_000,
     )
     with TestClient(create_platform_app(settings)) as test_client:
         yield test_client
@@ -230,12 +239,37 @@ def join(sign_up: Callable[..., Account]) -> Callable[..., Account]:
     return make
 
 
+def one_time_code(secret: str) -> str:
+    """What an authenticator app shows for this secret now (RFC 6238)."""
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    digest = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), "sha1").digest()
+    start = digest[-1] & 15
+    number = struct.unpack(">I", digest[start : start + 4])[0] & 0x7FFFFFFF
+    return f"{number % 1_000_000:06}"
+
+
+def two_step(token: str) -> str:
+    """Sets an authenticator app up, and returns the token of the confirmed sign-in."""
+
+    def post(path: str, body: dict[str, str]) -> Any:
+        headers = {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {token}"}
+        answer = httpx.post(f"{SUPABASE_URL}/auth/v1/factors{path}", headers=headers, json=body)
+        answer.raise_for_status()
+        return answer.json()
+
+    factor = post("", {"factor_type": "totp", "friendly_name": "test"})
+    challenge = post(f"/{factor['id']}/challenge", {})
+    code = one_time_code(factor["totp"]["secret"])
+    body = {"challenge_id": challenge["id"], "code": code}
+    return str(post(f"/{factor['id']}/verify", body)["access_token"])
+
+
 @pytest.fixture
 def staff(sign_up: Callable[..., Account], platform_client: TestClient, admin_db: Any) -> Account:
     """A platform administrator, talking to the platform API."""
     account = sign_up("Pia Platform")
     admin_db.execute("select app.grant_platform_administrator(%s)", (account.email,))
-    return Account(platform_client, account.id, account.email, account.token)
+    return Account(platform_client, account.id, account.email, two_step(account.token))
 
 
 @pytest.fixture

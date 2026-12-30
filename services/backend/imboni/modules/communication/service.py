@@ -89,8 +89,9 @@ class MessageList(BaseModel):
 
 _SELECT = """
     select c.id, c.name, c.description, c.is_archived,
-      (select max(created_at) from app.messages m
-        where m.tenant_id = c.tenant_id and m.channel_id = c.id) as last_message_at
+      (select m.created_at from app.messages m
+        where m.tenant_id = c.tenant_id and m.channel_id = c.id
+        order by m.id desc limit 1) as last_message_at
     from app.channels c where c.tenant_id = %(tenant)s
 """
 

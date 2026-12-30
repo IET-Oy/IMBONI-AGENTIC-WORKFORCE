@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   pull_request:
 permissions:
   contents: read
@@ -38,6 +38,25 @@ jobs:
       - name: Contracts match the APIs
         run: pnpm --filter @imboni/contracts generate && git diff --exit-code -- packages/contracts
 
+  # Known security holes in what we use. Fails when there is one with a fix.
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level moderate
+      - name: Python packages
+        working-directory: services/backend
+        # The exception is in Pillow's ImageMath, which Imboni doesn't use, and has no fix yet.
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt" --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
+
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -60,6 +79,14 @@ jobs:
           uv sync --frozen
           uv run --env-file .env.test pytest -n auto --dist loadgroup -m "not serial"
           uv run --env-file .env.test pytest -m serial
+      - name: Make a backup and restore it
+        env:
+          PG_DUMP: docker exec -i supabase_db_imboni-workforce pg_dump
+          BACKUP_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          BACKUP_PASSPHRASE: only-for-this-run
+        run: |
+          set -a; . services/backend/.env.test; set +a
+          scripts/check-backup.sh "$(scripts/backup.sh "$RUNNER_TEMP/backup")"
       - name: Browser tests
         run: |
           pnpm --filter "./apps/*" build

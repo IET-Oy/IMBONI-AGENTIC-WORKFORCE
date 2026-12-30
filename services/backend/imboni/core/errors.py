@@ -6,8 +6,11 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from psycopg import OperationalError
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
+
+from imboni.core.logs import reference
 
 log = logging.getLogger("imboni")
 
@@ -57,8 +60,19 @@ DATABASE_ERRORS = {
 }
 
 
+# Nothing was saved, and trying again helps. Every other database error is a mistake of ours.
+_BUSY = {"55P03", "57014", "40P01", "40001", "53300", "25P03"}
+
+
 def _response(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
+
+
+def _note(request: Request, exc: Exception) -> None:
+    """For the health page: what failed and where, never what the error said."""
+    if monitor := getattr(request.app.state, "monitor", None):
+        place = f"{request.method} {getattr(request.scope.get('route'), 'path', '')}"
+        monitor.failed(place, type(exc).__name__, reference.get())
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -71,7 +85,14 @@ def install_error_handlers(app: FastAPI) -> None:
         known = DATABASE_ERRORS.get(exc.sqlstate or "")
         if known:
             return _response(known.status, known.code, known.message)
-        log.error("database error on %s %s", request.method, request.url.path, exc_info=exc)
+        _note(request, exc)
+        # Without a code, the database wasn't reached at all.
+        if exc.sqlstate in _BUSY or (exc.sqlstate is None and isinstance(exc, OperationalError)):
+            log.warning("database busy or away", exc_info=exc)
+            answer = _response(503, "busy", "Imboni is very busy. Nothing was saved. Try again.")
+            answer.headers["Retry-After"] = "5"
+            return answer
+        log.error("database error", exc_info=exc)
         return _response(500, "internal_error", "Something went wrong. Nothing was saved.")
 
     @app.exception_handler(RequestValidationError)

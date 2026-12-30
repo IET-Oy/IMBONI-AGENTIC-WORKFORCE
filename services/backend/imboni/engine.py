@@ -10,6 +10,7 @@ import contextlib
 import logging
 import signal
 from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import LiteralString
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -19,6 +20,7 @@ from imboni.adapters.storage import Storage
 from imboni.adapters.webhooks import Webhooks
 from imboni.ai.embedding import EMBEDDERS
 from imboni.ai.providers import Providers
+from imboni.core import logs
 from imboni.core.config import EngineSettings
 from imboni.core.db import (
     assert_restricted_role,
@@ -26,6 +28,7 @@ from imboni.core.db import (
     fetch_one,
 )
 from imboni.core.errors import AppError
+from imboni.core.monitoring import EVERY_SECONDS, Monitor
 from imboni.modules.execution.coordinator import InitiativeClaim, coordinate
 from imboni.modules.execution.flows import RunClaim, move
 from imboni.modules.execution.runner import give_back, run_claim
@@ -42,6 +45,12 @@ RENEW_SECONDS = 5
 IDLE_SECONDS = 1
 HOUSEKEEPING_SECONDS = 30
 
+DUTIES: dict[str, LiteralString] = {
+    "engine_approvals": "select app.engine_expire_approvals()",
+    "engine_overdue_tasks": "select app.engine_overdue_tasks()",
+    "engine_retention": "select app.engine_apply_retention()",
+}
+
 
 class Engine:
     def __init__(self, settings: EngineSettings) -> None:
@@ -56,12 +65,19 @@ class Engine:
             settings.supabase_url, settings.supabase_secret_key.get_secret_value()
         )
         self._webhooks = Webhooks(settings.imboni_webhook_test_server)
+        self._pictures = Storage(
+            settings.supabase_url,
+            settings.supabase_secret_key.get_secret_value(),
+            bucket="portraits",
+        )
+        self._monitor = Monitor("engine", self._queue, self._data)
         self.stopping = asyncio.Event()
 
     @contextlib.asynccontextmanager
     async def open(self) -> AsyncIterator[None]:
         async with contextlib.AsyncExitStack() as stack:
             stack.push_async_callback(self._storage.close)
+            stack.push_async_callback(self._pictures.close)
             for pool in (self._queue, self._data):
                 await pool.open(wait=True, timeout=30)
                 stack.push_async_callback(pool.close)
@@ -82,19 +98,29 @@ class Engine:
             group.create_task(self._forever(self.index_once, IDLE_SECONDS))
             group.create_task(self._forever(self.remove_file_once, IDLE_SECONDS))
             group.create_task(self._forever(self.housekeeping, HOUSEKEEPING_SECONDS))
+            group.create_task(self._forever(self.measure, EVERY_SECONDS))
 
     async def _forever(self, job: Callable[[], Awaitable[bool]], pause: float) -> None:
         while not self.stopping.is_set():
             busy = False
             try:
                 busy = await job()
-            except (psycopg.OperationalError, PoolTimeout):
+            except (psycopg.OperationalError, PoolTimeout) as exc:
+                self._note(job, exc)
                 log.exception("database unavailable; trying again")
                 await self._pause(5)
-            except Exception:
+            except Exception as exc:
+                self._note(job, exc)
                 log.exception("a job failed; the engine goes on")
             if not busy:
                 await self._pause(pause)
+
+    def _note(self, job: Callable[[], Awaitable[bool]], exc: Exception) -> None:
+        self._monitor.failed(getattr(job, "__name__", "job"), type(exc).__name__)
+
+    async def measure(self) -> bool:
+        await self._monitor.hand_in()
+        return False
 
     async def _pause(self, seconds: float) -> None:
         with contextlib.suppress(TimeoutError):
@@ -125,6 +151,7 @@ class Engine:
             if reason != "lost":
                 await give_back(self._data, claim, cancelled=reason == "cancel")
         elif (error := work.exception()) is not None:
+            self._monitor.failed("close_run", type(error).__name__)
             log.error("run %s could not be closed", claim.execution_id, exc_info=error)
         return True
 
@@ -225,7 +252,8 @@ class Engine:
         if row is None:
             return False
         try:
-            await self._storage.delete(row["storage_key"])
+            store = self._pictures if row["bucket"] == "portraits" else self._storage
+            await store.delete(row["storage_key"])
         except AppError:
             log.warning("could not delete a file; trying again later")
             return True
@@ -236,10 +264,20 @@ class Engine:
     # Housekeeping ------------------------------------------------------------------------
 
     async def housekeeping(self) -> bool:
+        """One duty that fails doesn't stop the others. Each says for itself how it went."""
         async with self._queue.connection() as conn:
-            await conn.execute("select app.engine_expire_approvals()")
-            await conn.execute("select app.engine_overdue_tasks()")
-            await conn.execute("select app.engine_apply_retention()")
+            for name, duty in DUTIES.items():
+                problem = None
+                try:
+                    async with conn.transaction():
+                        await conn.execute(duty)
+                except psycopg.OperationalError:
+                    raise
+                except psycopg.Error as exc:
+                    problem = type(exc).__name__
+                    self._monitor.failed(name, problem)
+                    log.exception("%s failed", name)
+                await conn.execute("select app.worker_report(%s, %s)", (name, problem))
             await conn.execute("select app.worker_report('engine', null)")
         return False
 
@@ -253,6 +291,5 @@ async def _main() -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logs.set_up("engine")
     asyncio.run(_main())

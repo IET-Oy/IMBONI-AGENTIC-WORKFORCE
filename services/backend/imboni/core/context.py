@@ -22,9 +22,11 @@ from imboni.core.security import CurrentIdentity, Identity
 async def _active_user(request: Request, identity: Identity) -> AsyncIterator[Connection]:
     async with user_transaction(request.app.state.pool, identity.user_id) as conn:
         user = await fetch_one(
-            conn, "select status from app.users where id = %s", (identity.user_id,)
+            conn,
+            "select status, app.session_is_open(%s) as signed_in from app.users where id = %s",
+            (identity.session_id, identity.user_id),
         )
-        if user is None:
+        if user is None or not user["signed_in"]:
             raise AppError(401, "not_authenticated", "Sign in to continue.")
         if user["status"] != "active":
             raise AppError(403, "account_inactive", f"Your account is {user['status']}.")

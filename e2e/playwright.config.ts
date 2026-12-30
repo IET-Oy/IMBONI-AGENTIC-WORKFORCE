@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const STAND_IN = 8200;
 const AI = {
+  // Every browser here has the same address.
+  RATE_LIMIT_ADDRESS: "60000", RATE_LIMIT_REFUSED: "6000",
   IMBONI_AI_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
   // Workflows send here as well, instead of to outside addresses.
   IMBONI_WEBHOOK_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,

@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all nine migrations, up to prompt 8, with the same version numbers as the files here (compared with a local database on 30 December 2026: identical). It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first nine migrations, up to prompt 8. The tenth, `20261231220000_production_readiness.sql`, **still has to be applied**, or this version's APIs won't work. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
@@ -21,8 +21,9 @@ The backend is an ordinary container image, so another container host works too:
 
 1. **Supabase project.** Create a new one, never an existing one. Apply every file in `supabase/migrations` in order (`supabase link`, then `supabase db push`).
 2. **Sign-in settings**, in Supabase under Authentication:
-   - Turn on email confirmation.
+   - Turn on email confirmation. Set the shortest password to 10 characters, require a recent sign-in for changing it, and refuse leaked passwords if the plan offers it.
    - Set the site address to the company app's address. Allow `<company app>/**` and `<platform app>/**` as redirects. The addresses are known after step 5.
+   - Under multi-factor, turn on authenticator apps (TOTP), both enrolling and verifying. Administrators can't get in without it.
    - Connect an email provider. Without one, Supabase [only emails members of your Supabase organisation](https://supabase.com/docs/guides/auth/auth-smtp), a few times an hour.
 3. **Database passwords.** Open `scripts/hosted-database-roles.sql`, fill in the two values at the top and run it in the SQL editor. It shows three connection addresses. They are secrets: paste them straight into Render.
 4. **Render.** Create a Blueprint from this repository and the branch to deploy. It asks for:
@@ -36,10 +37,13 @@ The backend is an ordinary container image, so another container host works too:
 
    Render generates `IMBONI_ENCRYPTION_KEY`, which locks the AI keys that companies save. Copy it to a password manager: without it, those keys can't be read again.
 5. **Vercel.** Create two projects from this repository, with root directories `apps/web` and `apps/admin`. Set the variables listed in each `.env.example`. `NEXT_PUBLIC_API_URL` is the address of the matching API on Render. These values are built into the pages, so a change needs a new deployment.
-6. **Check.** `<api>/ready` answers on both APIs, and the platform app shows the engine and the background jobs as running.
-7. **First administrator.** Sign up in the company app, then see [architecture](architecture.md#the-first-administrator).
+6. **Check.** `<api>/ready` answers on both APIs, `<platform api>/status` answers 200, and the platform app shows the engine and the background jobs as running.
+7. **First administrator.** Sign up in the company app, then see [architecture](architecture.md#the-first-administrator). Sign in to the platform app right away and set up the authenticator app: until then the password alone is enough to do it.
 8. **Close registration** in the platform app once your own accounts exist. The address is public.
 9. **AI key.** In the company app, under AI settings > Providers, add your own key. Never send it by chat or email.
+
+10. **Check the visitor's address.** `CLIENT_ADDRESS_HEADER` is set to the header that Render's front is known to use. Not tried yet: send more than 60 requests a minute with a false sign-in from one connection, and check that a second connection still gets in.
+11. **Backups and a watcher.** Set both up before the first customer: see [operations](operations.md).
 
 ## Connecting outside services
 
@@ -71,4 +75,4 @@ Never send the secret key or hash by chat or email. See Flutterwave's pages on [
 
 ## Later versions
 
-Render doesn't deploy by itself here (`autoDeploy: false`). Apply new migrations first, then deploy the backend, then the web apps.
+Render doesn't deploy by itself here (`autoDeploy: false`). The order is in [operations](operations.md#releasing-a-new-version).

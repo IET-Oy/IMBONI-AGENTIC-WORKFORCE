@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { GlassMessage } from "@ui/glass";
 import { AppShell, CannotOpen, type NavGroup } from "@ui/app-shell";
 import { Loading } from "@ui/feedback";
+import { TwoStep } from "@ui/two-step";
 import { ApiError, sessionQuery } from "@/lib/api";
 
 const GROUPS: NavGroup[] = [
@@ -32,6 +33,9 @@ const GROUPS: NavGroup[] = [
 
 export function PlatformShell({ children }: { children: ReactNode }) {
   const session = useQuery(sessionQuery());
+  if (session.error instanceof ApiError && session.error.code === "two_step_required") {
+    return <TwoStep done={() => session.refetch()} />;
+  }
   const lostAccess = session.error instanceof ApiError && [401, 403].includes(session.error.status);
   if (session.error && (lostAccess || !session.data)) {
     return <CannotOpen title="You can't open platform administration" message={session.error.message} retry={() => session.refetch()} />;

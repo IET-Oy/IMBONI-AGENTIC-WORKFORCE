@@ -1,11 +1,9 @@
 """How the platform is doing. Numbers only: nothing here shows what a company does."""
 
-import time
 from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-import httpx
 from pydantic import BaseModel
 
 from imboni.core.db import fetch_all, fetch_one
@@ -105,13 +103,6 @@ class Revenue(BaseModel):
     currencies: list[Money]
     days: list[RevenueDay]
     plans: list[PlanUse]
-
-
-class ServiceState(BaseModel):
-    name: Literal["database", "sign_in", "worker", "engine", "ai_work", "files", "workflows"]
-    state: Literal["ok", "late", "down", "unknown"]
-    detail: str
-    last_seen_at: datetime | None = None
 
 
 async def report(staff: StaffContext, days: int) -> Report:
@@ -238,64 +229,3 @@ async def revenue(staff: StaffContext, days: int) -> Revenue:
     return Revenue.model_validate(
         {**(first or {}), "currencies": currencies, "days": history, "plans": plans}
     )
-
-
-# The worker reports every five minutes and the engine every minute or so.
-_LATE_SECONDS = {"worker": 900, "engine": 900}
-_WAIT_SECONDS = 600
-
-
-async def health(staff: StaffContext, supabase_url: str) -> list[ServiceState]:
-    started = time.perf_counter()
-    now = await fetch_one(staff.conn, "select now() as at")
-    took = round((time.perf_counter() - started) * 1000)
-    assert now is not None  # noqa: S101
-    found = [ServiceState(name="database", state="ok", detail=f"Answered in {took} ms")]
-    try:
-        async with httpx.AsyncClient(timeout=3) as client:
-            answer = await client.get(f"{supabase_url.rstrip('/')}/auth/v1/health")
-        # Without a key it may refuse, but then it is there.
-        up = answer.status_code < 500
-        found.append(
-            ServiceState(
-                name="sign_in",
-                state="ok" if up else "down",
-                detail="Answered" if up else f"Answered with code {answer.status_code}",
-            )
-        )
-    except httpx.HTTPError:
-        found.append(ServiceState(name="sign_in", state="down", detail="Didn't answer"))
-    jobs = await fetch_all(staff.conn, "select * from app.worker_jobs")
-    for name in ("worker", "engine"):
-        mine = [j for j in jobs if (j["name"] == "engine") == (name == "engine")]
-        seen = [t for j in mine for t in (j["last_success_at"], j["last_failure_at"]) if t]
-        failing = [
-            j["name"]
-            for j in mine
-            if j["last_failure_at"]
-            and (j["last_success_at"] is None or j["last_failure_at"] > j["last_success_at"])
-        ]
-        last = max(seen, default=None)
-        if last is None:
-            state, detail = "unknown", "It has never reported"
-        elif (now["at"] - last).total_seconds() > _LATE_SECONDS[name]:
-            state, detail = "down", "It has stopped reporting"
-        elif failing:
-            state, detail = "late", f"Failing: {', '.join(failing)}"
-        else:
-            state, detail = "ok", "Working"
-        found.append(
-            ServiceState.model_validate(
-                {"name": name, "state": state, "detail": detail, "last_seen_at": last}
-            )
-        )
-    for queue in await fetch_all(staff.conn, "select * from app.platform_queues()"):
-        late = (
-            queue["oldest"] is not None
-            and (now["at"] - queue["oldest"]).total_seconds() > _WAIT_SECONDS
-        )
-        detail = f"{queue['waiting']} waiting" if queue["waiting"] else "Nothing waiting"
-        found.append(
-            ServiceState(name=queue["name"], state="late" if late else "ok", detail=detail)
-        )
-    return found

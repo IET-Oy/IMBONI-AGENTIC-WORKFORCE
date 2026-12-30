@@ -111,12 +111,9 @@ async def dashboard(ctx: WorkspaceContext) -> Dashboard:
     trend = await fetch_all(
         ctx.conn,
         """
-        with days as (
-          select s.tenant_id, s.timezone, d::date as day
-          from app.company_settings s cross join lateral generate_series(
-            (now() at time zone s.timezone)::date - 89, (now() at time zone s.timezone)::date,
-            interval '1 day') d
-          where s.tenant_id = %(tenant)s),
+        with place as (
+          select timezone, (now() at time zone timezone)::date as today
+          from app.company_settings where tenant_id = %(tenant)s),
         events as (
           select created_at as at, 'created' as kind from app.tasks
             where tenant_id = %(tenant)s and created_at > now() - interval '92 days'
@@ -125,14 +122,23 @@ async def dashboard(ctx: WorkspaceContext) -> Dashboard:
           union all select created_at, 'approval' from app.approvals
             where tenant_id = %(tenant)s and created_at > now() - interval '92 days'
           union all select created_at, 'ai' from app.executions
-            where tenant_id = %(tenant)s and created_at > now() - interval '92 days')
-        select d.day,
-          count(*) filter (where e.kind = 'created') as created,
-          count(*) filter (where e.kind = 'completed') as completed,
-          count(*) filter (where e.kind = 'approval') as approvals_requested,
-          count(*) filter (where e.kind = 'ai') as ai_runs
-        from days d left join events e on (e.at at time zone d.timezone)::date = d.day
-        group by d.day order by d.day
+            where tenant_id = %(tenant)s and created_at > now() - interval '92 days'),
+        -- Counted before the days are added: joining every event to every day is slow.
+        counted as (
+          select (e.at at time zone p.timezone)::date as day,
+            count(*) filter (where e.kind = 'created') as created,
+            count(*) filter (where e.kind = 'completed') as completed,
+            count(*) filter (where e.kind = 'approval') as approvals_requested,
+            count(*) filter (where e.kind = 'ai') as ai_runs
+          from events e cross join place p group by 1)
+        select d.day::date as day, coalesce(c.created, 0) as created,
+          coalesce(c.completed, 0) as completed,
+          coalesce(c.approvals_requested, 0) as approvals_requested,
+          coalesce(c.ai_runs, 0) as ai_runs
+        from place p
+          cross join lateral generate_series(p.today - 89, p.today, interval '1 day') as d (day)
+          left join counted c on c.day = d.day::date
+        order by d.day
         """,
         params,
     )
