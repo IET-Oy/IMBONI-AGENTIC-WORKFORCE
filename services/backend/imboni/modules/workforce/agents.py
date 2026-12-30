@@ -40,17 +40,26 @@ class CreateAgent(AgentProfile):
     # Where the profile started, if anywhere. At most one.
     template_code: str | None = None
     template_id: UUID | None = None
+    # The assistant's proposal this profile started from. Then activating needs a review.
+    proposal_id: UUID | None = None
+    # The person sending this has looked at the whole profile, its tools and its permissions.
+    reviewed: bool = False
 
 
 class UpdateAgent(AgentProfile):
     # The version this edit started from, so nobody overwrites a change they haven't seen.
     version: int
+    # Set when the change comes from the assistant.
+    proposal_id: UUID | None = None
+    reviewed: bool = False
 
 
 class SetAgentStatus(BaseModel):
     status: Literal["active", "inactive", "archived"]
     # Takes over open tasks and the AI employees that report to this one.
     hand_over_to: UUID | None = None
+    # The version that this person reviewed, if the assistant wrote part of the profile.
+    reviewed_version: int | None = None
 
 
 class Limits(BaseModel):
@@ -98,6 +107,10 @@ class Agent(AgentProfile):
     limits: Limits
     missing: list[str]
     open_task_count: int
+    # The assistant wrote part of this profile and nobody has reviewed it yet.
+    needs_review: bool
+    reviewed_by_name: str | None
+    reviewed_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -119,6 +132,7 @@ _FROM = """
       left join app.agents ma on ma.id = a.manager_agent_id
       left join app.memberships mm on mm.id = a.manager_member_id
       left join app.users mu on mu.id = mm.user_id
+      left join app.users ru on ru.id = a.reviewed_by
     where a.tenant_id = %(tenant)s
 """
 _SHARED = """
@@ -137,7 +151,9 @@ _DETAIL = (
     + _SHARED
     + """,
       a.autonomy, a.manager_agent_id, a.manager_member_id, a.template_code, a.version, a.config,
-      a.created_at, d.config as department_config,
+      a.created_at, d.config as department_config, a.reviewed_at,
+      a.proposal_id is not null and a.reviewed_at is null as needs_review,
+      coalesce(nullif(ru.full_name, ''), ru.email) as reviewed_by_name,
 """
     + autonomy.CEILINGS
     + """,
@@ -160,6 +176,12 @@ _DETAIL = (
 )
 _HASHTAG_TAKEN = AppError(
     409, "hashtag_taken", "Another AI employee uses this hashtag, or used it before."
+)
+_REVIEW = AppError(
+    409,
+    "review_needed",
+    "The assistant wrote part of this profile. Review it, with its tools and permissions, before"
+    " it can start working.",
 )
 _ORDER: dict[AgentOrder, str] = {
     "name": "lower(display_name), id",
@@ -304,6 +326,45 @@ def _require_complete(profile: AgentProfile) -> None:
         raise AppError(422, "profile_incomplete", f"Before activating, add {', '.join(missing)}.")
 
 
+async def require_proposal(ctx: WorkspaceContext, proposal_id: UUID, agent: UUID | None) -> None:
+    row = await fetch_one(
+        ctx.conn,
+        "select agent_id from app.agent_proposals where id = %s and tenant_id = %s",
+        (proposal_id, ctx.tenant_id),
+    )
+    if row is None or row["agent_id"] != agent:
+        raise AppError(422, "invalid_reference", "That proposal isn't for this AI employee.")
+
+
+async def _record_review(ctx: WorkspaceContext, agent: Agent) -> None:
+    """Who answers for it, for which rights, and what people changed in the proposal."""
+    row = await fetch_one(
+        ctx.conn,
+        "select p.id, p.profile, p.model, p.simulated from app.agents a"
+        " join app.agent_proposals p on p.id = a.proposal_id where a.id = %s and a.tenant_id = %s",
+        (agent.id, ctx.tenant_id),
+    )
+    assert row is not None  # noqa: S101 - only called for a profile with a proposal
+    now = agent.profile().model_dump(mode="json")
+    proposed = AgentProfile.model_validate(row["profile"]).model_dump(mode="json")
+    await audit.record(
+        ctx,
+        "agent.reviewed",
+        target_type="agent",
+        target_id=agent.id,
+        target_label=agent.display_name,
+        details={
+            "version": agent.version,
+            "proposal": str(row["id"]),
+            "written_by": row["model"],
+            "simulated": row["simulated"],
+            "autonomy": agent.autonomy,
+            "tools": agent.tools,
+            "changed_by_people": [_LABELS.get(k, k) for k in now if now[k] != proposed[k]],
+        },
+    )
+
+
 def _params(ctx: WorkspaceContext, profile: AgentProfile) -> dict[str, Any]:
     return {**profile.model_dump(), "config": Jsonb(config_of(profile)), "tenant": ctx.tenant_id}
 
@@ -438,8 +499,13 @@ async def insert(
     template_code: str | None = None,
     portrait_id: UUID | None = None,
     action: str | None = "agent.created",
+    proposal_id: UUID | None = None,
+    reviewed: bool = False,
 ) -> Agent:
     """Call with the workspace locked and the plan limit checked."""
+    reviewed = reviewed and status == "active" and proposal_id is not None
+    if status == "active" and proposal_id and not reviewed:
+        raise _REVIEW
     await _check_links(ctx, None, profile, None)
     check_model(profile)
     if status == "active":
@@ -449,16 +515,20 @@ async def insert(
             ctx.conn,
             "insert into app.agents (tenant_id, display_name, hashtag, job_title, biography,"
             " department_id, status, autonomy, manager_agent_id, manager_member_id, config,"
-            " template_code, portrait_id, created_by) values (%(tenant)s, %(display_name)s,"
+            " template_code, portrait_id, created_by, proposal_id, reviewed_by, reviewed_at)"
+            " values (%(tenant)s, %(display_name)s,"
             " %(hashtag)s, %(job_title)s, %(biography)s, %(department_id)s, %(status)s,"
             " %(autonomy)s, %(manager_agent_id)s, %(manager_member_id)s, %(config)s,"
-            " %(template)s, %(portrait)s, %(user)s) returning id",
+            " %(template)s, %(portrait)s, %(user)s, %(proposal)s, %(reviewer)s,"
+            " case when %(reviewer)s::uuid is not null then now() end) returning id",
             {
                 **_params(ctx, profile),
                 "status": status,
                 "template": template_code,
                 "portrait": portrait_id,
                 "user": ctx.user_id,
+                "proposal": proposal_id,
+                "reviewer": ctx.user_id if reviewed else None,
             },
         )
     except UniqueViolation as exc:
@@ -476,6 +546,8 @@ async def insert(
             target_id=agent.id,
             target_label=agent.display_name,
         )
+    if reviewed:
+        await _record_review(ctx, agent)
     return agent
 
 
@@ -486,7 +558,26 @@ async def update(ctx: WorkspaceContext, agent_id: UUID, body: UpdateAgent) -> Ag
         raise AppError(
             409, "changed_meanwhile", "Someone else changed this AI employee. Reload to see it."
         )
-    return await save(ctx, before, body)
+    if body.proposal_id is None:
+        return await save(ctx, before, body)
+    await require_proposal(ctx, body.proposal_id, agent_id)
+    if before.status == "active" and not body.reviewed:
+        raise _REVIEW
+    await ctx.conn.execute(
+        "update app.agents set proposal_id = %(proposal)s, reviewed_by = %(reviewer)s,"
+        " reviewed_at = case when %(reviewer)s::uuid is not null then now() end"
+        " where id = %(id)s and tenant_id = %(tenant)s",
+        {
+            "proposal": body.proposal_id,
+            "reviewer": ctx.user_id if body.reviewed else None,
+            "id": agent_id,
+            "tenant": ctx.tenant_id,
+        },
+    )
+    after = await save(ctx, before, body)
+    if body.reviewed:
+        await _record_review(ctx, after)
+    return after
 
 
 async def save(
@@ -528,6 +619,13 @@ async def set_status(ctx: WorkspaceContext, agent_id: UUID, body: SetAgentStatus
         return before
     if body.status == "active":
         _require_complete(before)
+    reviews = body.status == "active" and before.needs_review
+    if reviews and body.reviewed_version is None:
+        raise _REVIEW
+    if reviews and body.reviewed_version != before.version:
+        raise AppError(
+            409, "changed_meanwhile", "This AI employee changed since you reviewed it. Reload it."
+        )
     if before.status == "archived":
         await entitlements.require_free_agent(ctx)
     extra: dict[str, Any] = {}
@@ -546,9 +644,19 @@ async def set_status(ctx: WorkspaceContext, agent_id: UUID, body: SetAgentStatus
             extra["tasks_moved" if body.hand_over_to else "tasks_unassigned"] = moved.rowcount
         await _move_reports(ctx, before, body.hand_over_to)
     await ctx.conn.execute(
-        "update app.agents set status = %s where id = %s and tenant_id = %s",
-        (body.status, agent_id, ctx.tenant_id),
+        "update app.agents set status = %(status)s,"
+        " reviewed_by = coalesce(%(reviewer)s, reviewed_by),"
+        " reviewed_at = case when %(reviewer)s::uuid is null then reviewed_at else now() end"
+        " where id = %(id)s and tenant_id = %(tenant)s",
+        {
+            "status": body.status,
+            "reviewer": ctx.user_id if reviews else None,
+            "id": agent_id,
+            "tenant": ctx.tenant_id,
+        },
     )
+    if reviews:
+        await _record_review(ctx, before)
     return await finish_change(ctx, before, action="agent.status_changed", extra=extra)
 
 

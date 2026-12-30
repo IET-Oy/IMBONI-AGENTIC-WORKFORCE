@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { ActionDialog, SectionDialog, type AgentAction, type Section } from "@/components/agent-actions";
 import { AVAILABILITY, StatusBadge, useCatalogue } from "@/components/agent-fields";
 import { Memory } from "@/components/agent-memory";
+import { ImproveDialog } from "@/components/agent-assistant";
 import { AgentStudio } from "@/components/agent-studio";
 import { MessageBody } from "@/components/messages";
 import { PictureDialog, Portrait } from "@/components/portrait";
@@ -41,9 +42,9 @@ export function AgentPage({ agentId }: { agentId: string }) {
 }
 
 function AgentView({ agent }: { agent: Agent }) {
-  const { can, open } = useWorkspace();
+  const { workspace, can, open } = useWorkspace();
   const url = useUrlState();
-  const [action, setAction] = useState<AgentAction | "picture">();
+  const [action, setAction] = useState<AgentAction | "picture" | "improve">();
   const manage = can("agents.manage") && open;
   const views = VIEWS.filter(([key]) => key !== "test" || manage);
   const view = views.find(([key]) => key === url.get("view"))?.[0] ?? "profile";
@@ -66,7 +67,9 @@ function AgentView({ agent }: { agent: Agent }) {
         <div className="glass-plate mb-4 flex flex-wrap gap-2 rounded-xl p-3">
           {agent.status === "archived" ? act("inactive", "Bring back", "primary") : agent.status === "active" ? act("inactive", "Deactivate") : act("active", "Activate", "primary")}
           <Button variant="secondary" onClick={() => setAction("picture")}>{agent.portrait_id ? "Change picture" : "Add a picture"}</Button>
+          {agent.status !== "archived" && <Button variant="secondary" onClick={() => setAction("improve")}>Improve with AI</Button>}
           {act("duplicate", "Duplicate")}
+          <Link href={`/w/${workspace.id}/agents/new?like=${agent.id}`} className={buttonClass("secondary")}>Create a variation</Link>
           {act("template", "Save as template")}
           {agent.template_code && act("restore", "Restore default")}
           {agent.status !== "archived" && act("archived", "Archive", "danger")}
@@ -75,6 +78,9 @@ function AgentView({ agent }: { agent: Agent }) {
       {agent.status === "draft" && agent.missing.length > 0 && (
         <div className="mb-6"><Notice tone="warn">Before you can activate {agent.display_name}, add {agent.missing.join(", ")}.</Notice></div>
       )}
+      {agent.needs_review && agent.status !== "archived" && (
+        <div className="mb-6"><Notice tone="warn">The assistant wrote part of this profile. Someone has to review it before {agent.display_name} can start working.</Notice></div>
+      )}
       <Segmented label="View" value={view} options={views} onChange={(next) => url.set({ view: next === "profile" ? "" : next })} />
       {view === "profile" && <Profile agent={agent} manage={manage} />}
       {view === "work" && <Work agent={agent} />}
@@ -82,7 +88,8 @@ function AgentView({ agent }: { agent: Agent }) {
       {view === "test" && <AgentStudio profile={toProfile(agent)} />}
       {view === "history" && <History agent={agent} manage={manage} />}
       {action === "picture" && <PictureDialog agent={agent} onClose={() => setAction(undefined)} />}
-      {action && action !== "picture" && <ActionDialog agent={agent} action={action} onClose={() => setAction(undefined)} />}
+      {action === "improve" && <ImproveDialog agent={agent} onClose={() => setAction(undefined)} />}
+      {action && action !== "picture" && action !== "improve" && <ActionDialog agent={agent} action={action} onClose={() => setAction(undefined)} />}
     </>
   );
 }
@@ -145,6 +152,7 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
           <EditableCard title="Knowledge and instructions" onEdit={edit("knowledge")}>
             <Facts>
               <Fact label="Instructions">{agent.system_instructions}</Fact>
+              <Fact label="Needs to know">{BulletList({ items: agent.knowledge_needs })}</Fact>
               <Fact label="Knowledge notes">{agent.knowledge_notes}</Fact>
               <Fact label="Documents">{BulletList({ items: agent.documents.map((d) => d.name) })}</Fact>
               <Fact label="Style">{`${words(agent.tone)} tone, ${agent.detail} answers${agent.language ? `, in ${agent.language}` : ""}`}</Fact>
@@ -167,6 +175,7 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
               <Fact label="Department">{agent.department_id && <Link href={`/w/${workspace.id}/departments/${agent.department_id}`} className="text-brand underline underline-offset-4">{agent.department_name}</Link>}</Fact>
               <Fact label="Employee ID"><code className="text-xs break-all">{agent.id}</code></Fact>
               <Fact label="Added">{formatDate(agent.created_at, workspace.timezone)}</Fact>
+              {agent.reviewed_at && <Fact label="Reviewed">{`${agent.reviewed_by_name} on ${formatDate(agent.reviewed_at, workspace.timezone)}`}</Fact>}
             </Facts>
           </EditableCard>
           <EditableCard title="Reporting" onEdit={edit("reporting")}>

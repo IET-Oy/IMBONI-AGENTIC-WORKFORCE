@@ -10,6 +10,7 @@ from imboni.ai.embedding import MeaningProvider, Role, Vectors, embed
 from imboni.ai.google import GoogleAdapter
 from imboni.ai.models import ProviderCode
 from imboni.ai.openai import OpenAIAdapter
+from imboni.ai.pictures import Picture, PictureProvider, draw
 from imboni.ai.types import Adapter, ProviderError, Reply, Request
 from imboni.core.config import Settings
 
@@ -75,6 +76,13 @@ class Providers:
             return await embed(provider, key, self._url(provider), texts, role)
         except ProviderError as exc:
             log.error("%s indexing failed (%s): %s", provider, exc.problem, exc.__cause__)
+            raise
+
+    async def draw(self, provider: PictureProvider, key: str, prompt: str) -> Picture:
+        try:
+            return await draw(provider, key, self._url(provider), prompt)
+        except ProviderError as exc:
+            log.error("%s drawing failed (%s): %s", provider, exc.problem, exc.__cause__)
             raise
 
     async def check(self, provider: ProviderCode, key: str) -> None:

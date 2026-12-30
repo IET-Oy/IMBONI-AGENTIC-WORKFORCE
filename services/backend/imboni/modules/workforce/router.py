@@ -11,7 +11,7 @@ from imboni.core.permissions import Permission
 from imboni.modules.entitlements.service import AI_REQUESTS_PER_DAY
 from imboni.modules.intelligence import connections
 from imboni.modules.intelligence.router import UsesAI
-from imboni.modules.workforce import agents, departments, portraits, studio, templates
+from imboni.modules.workforce import agents, departments, generator, portraits, studio, templates
 from imboni.modules.workforce.agents import (
     Agent,
     AgentOrder,
@@ -30,14 +30,18 @@ from imboni.modules.workforce.departments import (
     SaveDepartment,
     UpdateDepartment,
 )
+from imboni.modules.workforce.generator import (
+    DrawnPortrait,
+    GenerateRequest,
+    PortraitRequest,
+    Proposal,
+)
 from imboni.modules.workforce.portraits import Crop
 from imboni.modules.workforce.profile import AgentProfile
 from imboni.modules.workforce.studio import (
     DraftRequest,
     Preview,
     ProfileDraft,
-    TestAnswer,
-    TestRequest,
 )
 from imboni.modules.workforce.templates import SaveTemplate, Template
 
@@ -221,6 +225,11 @@ async def draft_agent_profile(
     return await studio.draft(session, ai, body)
 
 
-@router.post("/agent-studio/test", operation_id="testAgent")
-async def test_agent(body: TestRequest, session: AgentSession, ai: UsesAI) -> TestAnswer:
-    return await studio.test(session, ai, body)
+@router.post("/agent-studio/proposals", status_code=201, operation_id="proposeAgent")
+async def propose_agent(body: GenerateRequest, session: AgentSession, ai: UsesAI) -> Proposal:
+    return await generator.propose(session, ai, body)
+
+
+@router.post("/agent-studio/portrait", operation_id="drawPortrait")
+async def draw_portrait(body: PortraitRequest, session: AgentSession, ai: UsesAI) -> DrawnPortrait:
+    return await generator.portrait(session, ai, body)

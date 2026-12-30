@@ -64,7 +64,7 @@ def _default_profile(default: DefaultAgent, hashtag: str) -> AgentProfile:
     )
 
 
-class _Places:
+class Places:
     """Where default templates fit in this company."""
 
     def __init__(
@@ -73,7 +73,7 @@ class _Places:
         self.departments, self.agents, self.taken = departments, agents_by_code, taken
 
     @classmethod
-    async def load(cls, ctx: WorkspaceContext) -> "_Places":
+    async def load(cls, ctx: WorkspaceContext) -> "Places":
         tenant = (ctx.tenant_id,)
         departments = await fetch_all(
             ctx.conn,
@@ -116,7 +116,7 @@ class _Places:
 
 
 async def list_templates(ctx: WorkspaceContext) -> list[Template]:
-    places = await _Places.load(ctx)
+    places = await Places.load(ctx)
     rows = await fetch_all(
         ctx.conn,
         "select id, name, description, portrait_id, profile, created_at from app.agent_templates"
@@ -156,8 +156,9 @@ async def save_template(ctx: WorkspaceContext, body: SaveTemplate) -> Template:
         row = await fetch_one(
             ctx.conn,
             "insert into app.agent_templates"
-            " (tenant_id, name, description, template_code, portrait_id, profile, created_by)"
-            " values (%s, %s, %s, %s, %s, %s, %s) returning id",
+            " (tenant_id, name, description, template_code, portrait_id, profile, created_by,"
+            " proposal_id) select %s, %s, %s, %s, %s, %s, %s, a.proposal_id from app.agents a"
+            " where a.id = %s and a.tenant_id = %s returning id",
             (
                 ctx.tenant_id,
                 body.name,
@@ -166,6 +167,8 @@ async def save_template(ctx: WorkspaceContext, body: SaveTemplate) -> Template:
                 agent.portrait_id,
                 Jsonb(agent.profile().model_dump(mode="json")),
                 ctx.user_id,
+                agent.id,
+                ctx.tenant_id,
             ),
         )
     except UniqueViolation as exc:
@@ -204,32 +207,37 @@ async def delete_template(ctx: WorkspaceContext, storage: Storage, template_id: 
 async def create_agent(ctx: WorkspaceContext, body: CreateAgent) -> Agent:
     ctx = await lock_workspace(ctx, Permission.AGENTS_MANAGE)
     await entitlements.require_free_agent(ctx)
-    code, portrait_id = body.template_code, None
+    code, portrait_id, proposal_id = body.template_code, None, body.proposal_id
+    if proposal_id:
+        await agents.require_proposal(ctx, proposal_id, None)
     if code is not None and code not in BY_CODE:
         raise AppError(422, "invalid_reference", "That template doesn't exist.")
     if body.template_id:
         row = await fetch_one(
             ctx.conn,
-            "select template_code, portrait_id from app.agent_templates"
+            "select template_code, portrait_id, proposal_id from app.agent_templates"
             " where tenant_id = %s and id = %s",
             (ctx.tenant_id, body.template_id),
         )
         if row is None:
             raise AppError(422, "invalid_reference", "That template isn't in this company.")
         code, portrait_id = row["template_code"], row["portrait_id"]
+        proposal_id = proposal_id or row["proposal_id"]
     return await agents.insert(
         ctx,
         body,
         status="active" if body.activate else "draft",
         template_code=code,
         portrait_id=portrait_id,
+        proposal_id=proposal_id,
+        reviewed=body.reviewed,
     )
 
 
 async def add_default_team(ctx: WorkspaceContext) -> Added:
     """One draft from every default template this company isn't using yet."""
     ctx = await lock_workspace(ctx, Permission.AGENTS_MANAGE)
-    places = await _Places.load(ctx)
+    places = await Places.load(ctx)
     missing = [default for default in AGENTS if default.code not in places.agents]
     current = await entitlements.get_subscription(ctx)
     free = current.agents_limit - current.agents_used
@@ -260,12 +268,22 @@ async def duplicate(ctx: WorkspaceContext, agent_id: UUID) -> Agent:
     ctx = await lock_workspace(ctx, Permission.AGENTS_MANAGE)
     original = await agents.get(ctx, agent_id)
     await entitlements.require_free_agent(ctx)
-    places = await _Places.load(ctx)
+    places = await Places.load(ctx)
     profile = await agents.without_dead_links(ctx, original.profile())
     profile.display_name = f"{profile.display_name[:73]} (copy)"
     profile.hashtag = places.free_hashtag(f"{profile.hashtag[:25]}_copy")
+    source = await fetch_one(
+        ctx.conn,
+        "select proposal_id from app.agents where id = %s and tenant_id = %s",
+        (agent_id, ctx.tenant_id),
+    )
     return await agents.insert(
-        ctx, profile, template_code=original.template_code, portrait_id=original.portrait_id
+        ctx,
+        profile,
+        template_code=original.template_code,
+        portrait_id=original.portrait_id,
+        # A copy gets a review of its own.
+        proposal_id=source["proposal_id"] if source else None,
     )
 
 

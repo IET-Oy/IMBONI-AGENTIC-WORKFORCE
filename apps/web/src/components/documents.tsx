@@ -15,7 +15,7 @@ import { SearchField } from "@ui/search-field";
 import { formatDate } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { useUrlState } from "@ui/use-url-state";
-import { api, unwrap, type Document, type KnowledgeSettings } from "@/lib/api/client";
+import { api, unwrap, type Document, type KnowledgeSettings, type Passage } from "@/lib/api/client";
 import { documentsQuery, knowledgeSettingsQuery, workspaceKey } from "@/lib/api/queries";
 import { CATEGORIES, categoryOptions, ORIGINS, READING, uploadDocument, useDownload } from "@/lib/documents";
 import { useAgentOptions, useDepartmentOptions } from "@/lib/options";
@@ -131,17 +131,25 @@ function SearchInside() {
         {found?.note && <Notice tone="warn">{found.note}</Notice>}
         {found && found.passages.length === 0 && <p className="text-muted text-sm">Nothing found{search.variables?.agent_id && " that this AI employee may read"}.{!found.by_meaning && " Only the same words were looked for."}</p>}
         {found && found.passages.length > 0 && (
-          <ul aria-label="Found in files" className="divide-line max-h-96 divide-y overflow-y-auto text-sm" tabIndex={0}>
-            {found.passages.map((p) => (
-              <li key={p.ref} className="py-3">
-                <p><Link href={`/w/${workspace.id}/documents/${p.document_id}`} className="font-medium wrap-break-word underline underline-offset-4">{p.document}</Link> <span className="text-muted">{[p.place, `version ${p.version}`, MATCH[p.match]].filter(Boolean).join(" · ")}</span></p>
-                <p className="mt-1 line-clamp-4 wrap-break-word whitespace-pre-line">{p.text}</p>
-              </li>
-            ))}
-          </ul>
+          <PassageList passages={found.passages} />
         )}
       </div>
     </Card>
+  );
+}
+
+/** Pieces of files, each with the file it comes from. */
+export function PassageList({ passages }: { passages: Passage[] }) {
+  const { workspace } = useWorkspace();
+  return (
+    <ul aria-label="Found in files" className="divide-line max-h-96 divide-y overflow-y-auto text-sm" tabIndex={0}>
+      {passages.map((p) => (
+        <li key={p.ref} className="py-3">
+          <p><Link href={`/w/${workspace.id}/documents/${p.document_id}`} className="font-medium wrap-break-word underline underline-offset-4">{p.document}</Link> <span className="text-muted">{[p.place, `version ${p.version}`, MATCH[p.match]].filter(Boolean).join(" · ")}</span></p>
+          <p className="mt-1 line-clamp-4 wrap-break-word whitespace-pre-line">{p.text}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

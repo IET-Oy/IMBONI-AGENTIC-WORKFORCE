@@ -200,6 +200,7 @@ export function KnowledgeFields({ value, onChange, agent }: FieldsProps) {
   return (
     <>
       <TextArea label="Instructions" rows={7} value={value.system_instructions} onChange={(e) => onChange({ system_instructions: e.target.value })} maxLength={10000} hint="How to work, what to check and what to avoid." />
+      <Lines label="What it needs to know" value={value.knowledge_needs} onChange={(knowledge_needs) => onChange({ knowledge_needs })} hint="One per line. It looks these up, and says so if they are missing. Give it the right documents below." />
       <TextArea label="Knowledge notes" value={value.knowledge_notes} onChange={(e) => onChange({ knowledge_notes: e.target.value })} maxLength={8000} hint="Facts it should always know, such as opening hours or product names." />
       <DocumentChoices value={value.document_ids} onChange={(document_ids) => onChange({ document_ids })} current={agent?.documents} />
       <div className="grid gap-4 sm:grid-cols-2">

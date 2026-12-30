@@ -16,8 +16,14 @@ Updated 2026-12-30, after Prompt 9 (production readiness). **Imboni is not ready
 | AI employee directory, profiles, ten-step wizard, 18 default templates, private templates, duplicating, restoring | Implemented |
 | Change history of AI employees, with restore | Implemented |
 | Pictures: upload, crop, replace, remove | Implemented |
-| Generating pictures with AI | **Unavailable**: no image provider is connected |
-| AI writing help and test conversations | **Awaiting credentials** (see AI engine) |
+| Describing an AI employee in words, and getting a complete profile with reasons to edit | Built, **awaiting credentials** (see AI engine). Tried with a stand-in, never with a real model |
+| Changing an AI employee in words, choosing which parts of the answer to use | The same |
+| Review before a profile that the assistant wrote may work, recorded with the person's name | Implemented, in the API and the database. Copies and templates need a review of their own |
+| Portraits drawn by AI | Built, **awaiting credentials**: they need an OpenAI or Google key. Never tried with a real one |
+| Sandbox: what each tool may do, and what its files say | Implemented. Search in the text needs no AI |
+| Sandbox: a sample task | Built, **awaiting credentials**. Only searching files really happens. Other tools show what would happen |
+| Variations of an AI employee | From a template or an existing one, with the assistant. Without it: duplicate and edit |
+| AI writing help for single texts | **Awaiting credentials** (see AI engine) |
 | KPI targets | Implemented, see Governance and performance |
 | Tasks and workflows | Implemented, see below |
 | Messages in channels | Implemented, between people. AI employees can post as part of their work, but don't answer in chat. The page checks for new ones every five seconds |
@@ -82,6 +88,7 @@ Updated 2026-12-30, after Prompt 9 (production readiness). **Imboni is not ready
 | Processing status, reasons for failure, reading again | Implemented |
 | Versions, with going back to an older one | Implemented |
 | Kind of document | Implemented as a suggestion from words in the file, until a person confirms it |
+| Virus check before a file is stored, and later for files stored before there was a scanner | Implemented with ClamAV. **Not running on any host yet.** Without a scanner, files are stored and marked as not checked |
 | Who may see a file: company, department or restricted. Confidential files | Implemented, in the API and the database |
 | Giving files to chosen AI employees or departments | Implemented |
 | Files of tasks and conversations kept apart from company knowledge | Implemented |
@@ -201,6 +208,8 @@ The page says only what this list says. The dashboard on it is marked as an exam
 - A new administrator sets up two-step sign-in with the password alone, so do it the same day. The same is true for someone who joins a company that asks for it.
 - The limits on requests count per process. A flood from many addresses has to be stopped by the host in front.
 - The key that locks companies' saved keys can't be exchanged without them entering those keys again.
+- The virus check can't look into archives with a password, and doesn't check a file again when the list of viruses grows. Pictures of AI employees are drawn anew instead of checked.
+- The assistant sends the names of departments, AI employees and up to 60 files to the AI provider, but no names of people.
 - Everyone whose role can see tasks, messages or documents sees the whole company's. Department limits apply to changing them, not to reading. Documents are the exception: each can be limited.
 - Files uploaded before a language was added in the document settings stay as they were read. Choose *Read again* on their page.
 - If the database fails at the exact moment a document is saved, its file remains in storage until a daily job removes it.

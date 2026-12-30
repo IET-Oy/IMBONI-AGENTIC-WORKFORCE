@@ -70,6 +70,16 @@ Then set `IMBONI_AI_TEST_SERVER=http://127.0.0.1:8200` and `IMBONI_ANTHROPIC_API
 
 To let workflows send without reaching anyone outside, also set `IMBONI_WEBHOOK_TEST_SERVER=http://127.0.0.1:8200`. Everything then goes to the stand-in, whatever address a connection has. For the services under Integrations, set `IMBONI_INTEGRATION_TEST_SERVER=http://127.0.0.1:8200/outside`. The stand-in accepts keys that start with `good-`, and the app registrations in `tests/outside.py`. Never set any test server in a deployment.
 
+### Virus scanner
+
+Without one, files are stored and marked as not checked. The stand-in finds only the harmless test virus: it listens one port above its own, so set `IMBONI_VIRUS_SCANNER=127.0.0.1:8201`. For the real one:
+
+```bash
+docker run -d --name imboni-scan -p 127.0.0.1:3310:3310 clamav/clamav:1.5
+```
+
+Then set `IMBONI_VIRUS_SCANNER=127.0.0.1:3310`. The tests that need the real one run with `TEST_CLAMAV=127.0.0.1:3310`.
+
 ### Background jobs
 
 These expire old invitations and record daily usage. To run them once:

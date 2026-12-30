@@ -15,7 +15,7 @@ from uuid import UUID
 
 from imboni.ai.models import MODELS, ProviderCode, cost_micros, most_it_could_cost
 from imboni.ai.types import Problem, ProviderError, Reply, Request, Usage
-from imboni.core.context import Scope, WorkspaceContext, lock_workspace
+from imboni.core.context import LOCK_COMPANY, Scope, WorkspaceContext, lock_workspace
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.modules.entitlements import service as entitlements
@@ -24,7 +24,7 @@ from imboni.modules.intelligence.connections import AI, connections, key_of
 from imboni.modules.intelligence.routing import Choice, Need, Refused, Situation, choose
 
 log = logging.getLogger("imboni")
-Purpose = Literal["profile_draft", "profile_test", "plan", "work", "index", "search"]
+Purpose = Literal["profile_draft", "profile_test", "plan", "work", "index", "search", "portrait"]
 
 
 class Session(Protocol):
@@ -234,6 +234,59 @@ async def _reserve(
 
 class Settles(Protocol):
     def settle(self) -> AbstractAsyncContextManager[Scope]: ...
+
+
+class Opens(Settles, Protocol):
+    def open(self) -> AbstractAsyncContextManager[Scope]: ...
+
+
+async def set_aside(
+    session: Opens,
+    ai: AI,
+    work: Work,
+    user_id: UUID,
+    provider: ProviderCode,
+    model: str,
+    most: int,
+    missing: str,
+) -> tuple[UUID, str]:
+    """For work that only one model can do, so there is nothing to choose or fall back to."""
+    async with session.open() as scope:
+        await scope.conn.execute(LOCK_COMPANY, (scope.tenant_id,))
+        await require_not_paused(scope)
+        connection = (await connections(scope, ai.providers))[provider]
+        if not connection.usable:
+            raise AppError(503, "ai_awaiting_credentials", missing)
+        own, credit = await money_left(scope, work)
+        if most > own:
+            raise AppError(409, "ai_budget_reached", "The AI budget for this month is used.")
+        if connection.key_source == "platform" and most > credit:
+            raise AppError(
+                409, "ai_credit_used", "This month's AI credit on your plan has been used."
+            )
+        row = await fetch_one(
+            scope.conn,
+            "insert into app.ai_requests (tenant_id, purpose, provider, model, requested_by,"
+            " execution_id, agent_id, department_id, task_id, key_source, simulated,"
+            " reserved_micros) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            " returning id",
+            (
+                scope.tenant_id,
+                work.purpose,
+                provider,
+                model,
+                user_id,
+                work.execution_id,
+                work.agent_id,
+                work.department_id,
+                work.task_id,
+                connection.key_source,
+                ai.providers.simulated,
+                most,
+            ),
+        )
+        assert row is not None  # noqa: S101 - insert returning always returns a row
+        return row["id"], key_of(scope, ai, connection)
 
 
 async def settle(session: Settles, request_id: UUID, values: dict[str, Any]) -> None:

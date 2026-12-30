@@ -5,6 +5,7 @@ from typing import Literal, NamedTuple, get_args
 from pydantic import BaseModel
 
 from imboni.ai.models import ProviderCode
+from imboni.ai.pictures import DRAWERS
 from imboni.ai.types import Tier
 from imboni.modules.intelligence.connections import AIProvider
 
@@ -284,6 +285,8 @@ def catalogue(providers: list[AIProvider], *, ai_requests_per_day: int) -> Catal
         autonomy=AUTONOMY,
         approval_categories=APPROVALS,
         writing_help=usable[0].status if usable else "awaiting_credentials",
-        portrait_generation="unavailable",
+        portrait_generation=next(
+            (p.status for p in usable if p.code in DRAWERS), "awaiting_credentials"
+        ),
         ai_requests_per_day=ai_requests_per_day,
     )

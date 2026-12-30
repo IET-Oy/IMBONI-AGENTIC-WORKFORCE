@@ -17,7 +17,7 @@ from imboni.modules.intelligence.metering import Work
 from imboni.modules.intelligence.routing import Need
 from imboni.modules.workforce import agents, autonomy
 from imboni.modules.workforce.catalogue import TOOLS
-from imboni.modules.workforce.profile import AgentProfile, check_model, missing_for_activation
+from imboni.modules.workforce.profile import AgentProfile, missing_for_activation
 
 
 class Preview(BaseModel):
@@ -42,18 +42,6 @@ class ProfileDraft(BaseModel):
     responsibilities: list[str] = Field(description="Four to eight, one short line each")
     skills: list[str] = Field(description="Four to eight, one to three words each")
     system_instructions: str = Field(description="How to work, what to check and what to avoid")
-
-
-class TestRequest(BaseModel):
-    profile: AgentProfile
-    message: Annotated[str, text(4000, 1)]
-
-
-class TestAnswer(BaseModel):
-    answer: str
-    model: str
-    # From the stand-in for testing, not from a real AI model.
-    simulated: bool
 
 
 _AUTONOMY = {
@@ -110,6 +98,9 @@ def compile_instructions(place: Place, profile: AgentProfile, limits: agents.Lim
         profile.skills and "Your skills: " + ", ".join(profile.skills),
         profile.system_instructions,
         profile.knowledge_notes and "What you know:\n" + profile.knowledge_notes,
+        profile.knowledge_needs
+        and "Your work needs this knowledge. Look it up, and say so if it is missing:\n"
+        + lines(profile.knowledge_needs),
         profile.kpis
         and "Your targets:\n" + lines([f"{k.name}: {k.target} ({k.period})" for k in profile.kpis]),
         " ".join(part for part in style if part),
@@ -166,28 +157,4 @@ async def draft(session: WorkspaceSession, ai: AI, body: DraftRequest) -> Profil
         responsibilities=[r[:300] for r in value.responsibilities if r.strip()][:20],
         skills=[s[:80] for s in value.skills if s.strip()][:30],
         system_instructions=value.system_instructions[:10000],
-    )
-
-
-async def test(session: WorkspaceSession, ai: AI, body: TestRequest) -> TestAnswer:
-    profile = body.profile
-    check_model(profile)
-    async with session.open() as ctx:
-        compiled = await preview(ctx, profile)
-    answer = await metering.ask(
-        session,
-        ai,
-        Work("profile_test"),
-        Need(profile.model or None, profile.effort, "standard"),
-        Request(
-            system=compiled.instructions
-            + "\n\nThis is a test conversation. You have no tools and can't take any action.",
-            turns=[{"role": "user", "text": body.message}],
-        ),
-        lambda reply: bool(reply.text),
-    )
-    return TestAnswer(
-        answer=answer.reply.text,
-        model=answer.reply.model,
-        simulated=ai.providers.simulated,
     )

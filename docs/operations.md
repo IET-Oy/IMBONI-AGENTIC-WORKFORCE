@@ -11,9 +11,10 @@ For whoever keeps Imboni running. Setting it up the first time is in [deployment
 | Company API | `uvicorn --factory imboni.main:create_app` | The company app shows errors. Nothing is lost |
 | Platform API | `uvicorn --factory imboni.platform.main:create_platform_app` | Only platform administration is down |
 | Engine | `python -m imboni.engine` | AI work, workflows and reading of files wait. They go on from the last saved step |
+| Virus scanner | the image `clamav/clamav` | New files are refused until it is back. It needs a few minutes to start |
 | Background jobs | `python -m imboni.worker --once`, every five minutes | Renewals, usage and cleaning are late. They catch up |
 
-All four can restart at any time. You can run several of each. The limits against misuse count per process, so two company APIs allow twice as many requests.
+All of them can restart at any time. You can run several of each. The limits against misuse count per process, so two company APIs allow twice as many requests.
 
 ## Settings
 
@@ -29,6 +30,7 @@ Give each process only what it needs. Everything marked *secret* goes straight i
 | `IMBONI_ENCRYPTION_KEY` | company API, engine | *Secret.* Locks the keys that companies save. The same in both |
 | `IMBONI_ANTHROPIC_API_KEY`, `…_OPENAI_…`, `…_GOOGLE_…` | company API, engine | *Secret, optional.* Imboni's own AI keys |
 | `IMBONI_OAUTH_…_CLIENT_ID`, `…_CLIENT_SECRET` | company API, engine | *Secret, optional.* Imboni's registration at each outside service |
+| `IMBONI_VIRUS_SCANNER` | company API, engine | *Optional.* Host and port of the scanner. Without it, files are stored and marked as not checked. It has no password, so it must only be reachable from inside |
 | `IMBONI_FLUTTERWAVE_KEY`, `…_WEBHOOK_HASH` | company API | *Secret, optional.* Online payment |
 | `WEB_ORIGIN`, `ADMIN_ORIGIN` | company API and engine, platform API | The only web address that may call the API |
 | `DB_POOL_SIZE` | both APIs | Database connections of one process |
@@ -61,6 +63,8 @@ Settings ending in `_TEST_SERVER` replace real services with a stand-in. Never s
 | *AI work in line* grows | Check the AI service on the same page. If it is well, raise `ENGINE_WORKERS` or add an engine |
 | *Database connections* near the limit | Lower `DB_POOL_SIZE` or move to a larger database |
 | *Read from memory* under 99% for a day | Larger database |
+| *Virus scanner* isn't running | Restart it and look at its memory. Uploads fail until then. Don't switch the check off to get around it |
+| A company's audit log says a virus was refused or found | Tell the company who uploaded it, so that they check that computer. The file was not stored, or can't be opened any more |
 | A job *fails* | Its name and error are on the page. All jobs are safe to run again |
 
 **How much it carries.** On a computer with four processor cores, one company API answered about 230 requests a second. With 60 people using the app at once, half of the answers took 13 ms and 95 of 100 took under 120 ms. The hosted machines are smaller and further from the database, so measure there: `python -m tests.load`.

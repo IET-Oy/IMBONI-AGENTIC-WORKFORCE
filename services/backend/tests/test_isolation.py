@@ -225,6 +225,8 @@ def fill_ai(account, admin_db, ids):
         " values (%(t)s, %(run)s, %(agent)s, 'report', 'Secret draft', 'x')",
         "insert into app.agent_memories (id, tenant_id, agent_id, content, status, written_by)"
         " values (%(memory)s, %(t)s, %(agent)s, 'Secret note', 'suggested', 'x')",
+        "insert into app.agent_proposals (tenant_id, agent_id, brief, profile, model, simulated,"
+        " created_by) values (%(t)s, %(agent)s, 'Secret brief', '{}', 'x', true, %(u)s)",
         "insert into app.notifications (tenant_id, user_id, kind, title, execution_id)"
         " values (%(t)s, %(u)s, 'run_succeeded', 'Secret title', %(run)s)",
         "insert into app.document_chunks (tenant_id, document_id, position, content)"

@@ -21,6 +21,7 @@ from imboni.modules.intelligence.meaning import measure
 from imboni.modules.intelligence.metering import Work
 from imboni.modules.knowledge import settings
 from imboni.modules.workforce import agents
+from imboni.modules.workforce.profile import AgentProfile
 
 
 class FindPassages(BaseModel):
@@ -88,9 +89,11 @@ async def find_passages(
     question: Question,
     limit: int,
     shared: list[UUID] | None = None,
+    draft: AgentProfile | None = None,
 ) -> list[Passage]:
     """For an AI employee: only files given to it, to its department or to all, and those a
-    person attached for exactly this work. Without one: the library, for the person.
+    person attached for exactly this work. A draft of one finds what it would with its profile as
+    it is, saved or not. Without either: the library, for the person.
     Row level security leaves out every file that the person may not see."""
     ctx.require(Permission.DOCUMENTS_READ)
     rows = await fetch_all(
@@ -101,13 +104,16 @@ async def find_passages(
           from unnest(to_tsvector('simple', %(query)s)) where length(lexeme) > 2),
         readable as materialized (
           select f.id, f.name, f.version, f.meaning_model, case
-              when %(agent)s::uuid is null then case when f.origin = 'library' then 'person' end
+              when not %(for_ai)s then case when f.origin = 'library' then 'person' end
               when f.id = any(%(shared)s) then 'initiative'
               when f.origin <> 'library' then null
+              when f.id = any(%(given)s) then 'agent'
               when exists (select from app.agent_documents l where l.tenant_id = f.tenant_id
                 and l.document_id = f.id and l.agent_id = a.id) then 'agent'
               when exists (select from app.department_documents l where l.tenant_id = f.tenant_id
-                and l.document_id = f.id and l.department_id = a.department_id) then 'department'
+                and l.document_id = f.id
+                and l.department_id = coalesce(%(department)s::uuid, a.department_id))
+                then 'department'
               when f.ai_shared then 'company' end as access
           from app.documents f
             left join app.agents a on a.id = %(agent)s and a.tenant_id = f.tenant_id
@@ -140,6 +146,9 @@ async def find_passages(
         {
             "tenant": ctx.tenant_id,
             "agent": agent_id,
+            "for_ai": agent_id is not None or draft is not None,
+            "given": draft.document_ids if draft else [],
+            "department": draft and draft.department_id,
             "query": question.words,
             "vector": question.vector and str(question.vector),
             "model": question.model,

@@ -5,6 +5,7 @@ import { useState, type ComponentType } from "react";
 import {
   GoalFields, IdentityFields, KnowledgeFields, LimitFields, ModelFields, ReportingFields, RoleFields, ToolFields, type FieldsProps,
 } from "@/components/agent-fields";
+import { ReviewBox } from "@/components/agent-assistant";
 import { useWorkspace } from "@/components/workspace-context";
 import { Notice } from "@ui/feedback";
 import { SelectField, TextArea, TextField } from "@ui/field";
@@ -39,7 +40,7 @@ export function SectionDialog({ agent, section, onClose }: { agent: Agent; secti
   const [title, Fields] = SECTIONS[section];
   const save = useSave({
     save: () => unwrap(api.PUT("/v1/workspaces/{workspace_id}/agents/{agent_id}", {
-      ...pathOf(workspace.id, agent.id), body: { ...cleanProfile(draft), version },
+      ...pathOf(workspace.id, agent.id), body: { ...cleanProfile(draft), version, reviewed: false },
     })),
     message: (saved) => `${saved.display_name} was saved`,
     refresh: workspaceKey(workspace.id),
@@ -66,6 +67,9 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 function StatusDialog({ agent, status, onClose }: { agent: Agent; status: "active" | "inactive" | "archived"; onClose: () => void }) {
   const { workspace } = useWorkspace();
   const successors = useAgentOptions({ activeOnly: true, except: agent.id });
+  // The review counts only for the version that this dialog shows.
+  const [{ version, needs_review: needsReview, ...shown }] = useState(agent);
+  const [reviewed, setReviewed] = useState(false);
   const verb = status === "active" ? "Activate" : agent.status === "archived" ? "Bring back" : status === "inactive" ? "Deactivate" : "Archive";
   const handsOver = status !== "active" && agent.status !== "archived" && (agent.open_task_count > 0 || agent.reports.length > 0);
   const work = [
@@ -74,7 +78,7 @@ function StatusDialog({ agent, status, onClose }: { agent: Agent; status: "activ
   ].filter(Boolean).join(" and ");
   const save = useSave({
     save: (successor: string | null) => unwrap(api.PUT("/v1/workspaces/{workspace_id}/agents/{agent_id}/status", {
-      ...pathOf(workspace.id, agent.id), body: { status, hand_over_to: successor },
+      ...pathOf(workspace.id, agent.id), body: { status, hand_over_to: successor, reviewed_version: reviewed ? version : null },
     })),
     message: (saved) => `${saved.display_name} is now ${saved.status}`,
     refresh: workspaceKey(workspace.id),
@@ -86,7 +90,10 @@ function StatusDialog({ agent, status, onClose }: { agent: Agent; status: "activ
       {blocked ? (
         <Notice tone="warn">Before activating, add {agent.missing.join(", ")}.</Notice>
       ) : status === "active" ? (
-        <p className="text-sm">You can then give it tasks and ask it to start.</p>
+        <>
+          <p className="text-sm">You can then give it tasks and ask it to start.</p>
+          {needsReview && <ReviewBox profile={toProfile(shown as Agent)} checked={reviewed} onChange={setReviewed} />}
+        </>
       ) : status === "inactive" ? (
         <p className="text-sm">Nobody can give it new tasks. Its profile, history and finished work stay.</p>
       ) : (

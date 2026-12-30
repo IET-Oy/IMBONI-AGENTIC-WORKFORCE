@@ -108,6 +108,8 @@ class AgentProfile(BaseModel):
     # Knowledge and instructions
     document_ids: Ids = []
     knowledge_notes: Annotated[str, text(8000)] = ""
+    # What it has to know, whether or not a document says it yet.
+    knowledge_needs: Lines = []
     system_instructions: Annotated[str, text(10000)] = ""
     tone: Tone = "professional"
     detail: Detail = "balanced"
@@ -147,6 +149,7 @@ CONFIG = (
     "responsibilities",
     "skills",
     "knowledge_notes",
+    "knowledge_needs",
     "system_instructions",
     "tone",
     "detail",

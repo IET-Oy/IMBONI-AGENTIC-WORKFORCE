@@ -1,5 +1,6 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
@@ -40,7 +41,7 @@ function Slider({ label, value, min = 0, max = 1, onChange }: { label: string; v
 }
 
 /** Choose a file and the square to keep. Nothing is uploaded here. */
-export function PicturePicker({ onChange }: { onChange: (picture?: Picture) => void }) {
+export function PicturePicker({ jobTitle, onChange }: { jobTitle: string; onChange: (picture?: Picture) => void }) {
   const [source, setSource] = useState<{ file: File; url: string; width: number; height: number }>();
   const [place, setPlace] = useState({ zoom: 1, x: 0.5, y: 0.5 });
   const [problem, setProblem] = useState<string>();
@@ -104,16 +105,35 @@ export function PicturePicker({ onChange }: { onChange: (picture?: Picture) => v
           </div>
         </div>
       )}
-      <GenerationNote />
+      <DrawPortrait jobTitle={jobTitle} onDrawn={choose} />
     </div>
   );
 }
 
-function GenerationNote() {
+/** Draws a portrait. It is only used if the person keeps it and saves. */
+function DrawPortrait({ jobTitle, onDrawn }: { jobTitle: string; onDrawn: (file: File) => void }) {
   const { workspace } = useWorkspace();
   const { data } = useQuery(catalogueQuery(workspace.id));
-  return data?.portrait_generation === "unavailable" && (
-    <p className="text-muted text-sm">Generating a portrait with AI is unavailable: no image provider is connected.</p>
+  const [wishes, setWishes] = useState("");
+  const draw = useMutation({
+    mutationFn: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/agent-studio/portrait", { params: { path: { workspace_id: workspace.id } }, body: { job_title: jobTitle.trim().slice(0, 120), wishes } })),
+    onSuccess: (drawn) => {
+      const bytes = Uint8Array.from(atob(drawn.image_base64), (letter) => letter.charCodeAt(0));
+      onDrawn(new File([bytes], "portrait.webp", { type: drawn.media_type }));
+    },
+  });
+  if (!data) return null;
+  if (data.portrait_generation !== "implemented" && data.portrait_generation !== "simulated") {
+    return <p className="text-muted text-sm">Drawing a portrait with AI is awaiting credentials: it needs OpenAI or Google, which an administrator can connect under AI settings.</p>;
+  }
+  return (
+    <div className="bg-sunken space-y-3 rounded-xl p-4">
+      <h3 className="flex items-center gap-2 font-semibold"><Sparkles aria-hidden className="text-brand size-4" /> Or let AI draw one</h3>
+      {draw.error && <Notice tone="error">{draw.error.message}</Notice>}
+      <TextField label="Wishes for the portrait (optional)" value={wishes} onChange={(e) => setWishes(e.target.value)} maxLength={500} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!draw.isPending) draw.mutate(); } }} hint="It shows an invented person, never a real one." />
+      <Button variant="secondary" busy={draw.isPending} onClick={() => draw.mutate()}>{draw.data ? "Draw another" : "Draw a portrait"}</Button>
+      <p role="status" className="text-muted text-sm">{draw.isPending ? "Drawing. This can take a minute." : draw.data && (draw.data.simulated ? "Simulated: a test stand-in made this picture, not a real AI service." : `Drawn by ${draw.data.model}. Nothing is stored until you save.`)}</p>
+    </div>
   );
 }
 
@@ -145,7 +165,7 @@ export function PictureDialog({ agent, onClose }: { agent: Agent; onClose: () =>
   });
   return (
     <FormDialog title={`Picture of ${agent.display_name}`} submit="Save picture" saving={{ isPending: save.isPending, error: save.error ?? remove.error }} onSubmit={() => save.mutate()} onClose={onClose}>
-      <PicturePicker onChange={setPicture} />
+      <PicturePicker jobTitle={agent.job_title} onChange={setPicture} />
       {agent.portrait_id && <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Remove the current picture</Button>}
     </FormDialog>
   );

@@ -1,8 +1,9 @@
 import type { Agent, AgentProfile, Kpi } from "./api/client";
+import { fieldName } from "./labels";
 
 export const EMPTY_PROFILE: AgentProfile = {
   display_name: "", hashtag: "", job_title: "", department_id: null, biography: "", job_description: "",
-  responsibilities: [], skills: [], document_ids: [], knowledge_notes: "", system_instructions: "",
+  responsibilities: [], skills: [], document_ids: [], knowledge_needs: [], knowledge_notes: "", system_instructions: "",
   tone: "professional", detail: "balanced", language: "", model_provider: null, model: "", temperature: null, effort: null,
   tools: [], autonomy: "advisory", approval_categories: [], kpis: [], manager_agent_id: null, manager_member_id: null, collaborator_ids: [],
 };
@@ -22,9 +23,34 @@ export const cleanProfile = (profile: AgentProfile): AgentProfile => ({
   hashtag: profile.hashtag.trim().replace(/^#/, ""),
   responsibilities: filled(profile.responsibilities),
   skills: filled(profile.skills),
+  knowledge_needs: filled(profile.knowledge_needs),
   kpis: filledKpis(profile.kpis),
 });
 export const cleanLines = filled;
+
+type Key = keyof AgentProfile;
+export const pick = (profile: AgentProfile, keys: Key[]) => Object.fromEntries(keys.map((key) => [key, profile[key]])) as Partial<AgentProfile>;
+
+/** Fields that only make sense when they change together. */
+const TOGETHER: { label: string; keys: Key[] }[] = [
+  { label: "Department", keys: ["department_id"] },
+  { label: "Reports to", keys: ["manager_agent_id", "manager_member_id"] },
+  { label: "Model", keys: ["model_provider", "model", "effort", "temperature"] },
+  { label: "Documents", keys: ["document_ids"] },
+  { label: "Works closely with", keys: ["collaborator_ids"] },
+  { label: "Always ask a person first", keys: ["approval_categories"] },
+];
+
+/** The parts of a profile that differ, in the order of the profile. */
+export function changedParts(before: AgentProfile, after: AgentProfile): { label: string; keys: Key[] }[] {
+  const parts: { label: string; keys: Key[] }[] = [];
+  for (const key of Object.keys(EMPTY_PROFILE) as Key[]) {
+    if (JSON.stringify(before[key] ?? null) === JSON.stringify(after[key] ?? null)) continue;
+    const part = TOGETHER.find((group) => group.keys.includes(key)) ?? { label: fieldName(key), keys: [key] };
+    if (!parts.includes(part)) parts.push(part);
+  }
+  return parts;
+}
 
 /** "Money & Tax Bot" becomes "money_tax_bot". */
 export function suggestHashtag(name: string): string {

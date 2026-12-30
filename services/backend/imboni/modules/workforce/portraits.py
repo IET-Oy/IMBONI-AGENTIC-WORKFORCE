@@ -32,7 +32,7 @@ class Crop(BaseModel):
     width: float = Field(gt=0, le=1)
 
 
-def _draw(content: bytes, crop: Crop | None) -> bytes:
+def redraw(content: bytes, crop: Crop | None, size: int = _SIZE) -> bytes:
     try:
         with Image.open(io.BytesIO(content), formats=("JPEG", "PNG", "WEBP")) as opened:
             # Read from the header, before any pixels are unpacked.
@@ -48,7 +48,7 @@ def _draw(content: bytes, crop: Crop | None) -> bytes:
     else:
         side = min(upright.size)
         left, top = (upright.width - side) // 2, (upright.height - side) // 2
-    square = upright.crop((left, top, left + side, top + side)).resize((_SIZE, _SIZE))
+    square = upright.crop((left, top, left + side, top + side)).resize((size, size))
     canvas = Image.new("RGB", square.size, "white")
     canvas.paste(square, mask=square.getchannel("A"))
     out = io.BytesIO()
@@ -75,7 +75,7 @@ async def replace(
     ctx: WorkspaceContext, storage: Storage, agent_id: UUID, content: bytes, crop: Crop | None
 ) -> Agent:
     await agents.get(ctx, agent_id)
-    picture = await run_in_threadpool(_draw, content, crop)
+    picture = await run_in_threadpool(redraw, content, crop)
     portrait_id = uuid4()
     # Upload before locking, so a slow transfer never blocks the rest of the company.
     await storage.put(_key(ctx, portrait_id), picture)

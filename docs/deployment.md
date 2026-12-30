@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all eleven migrations, up to two-step sign-in, checked against the files. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first eleven migrations, up to two-step sign-in, checked against the files. Two newer ones, virus scanning and the employee generator, are **not applied there yet**. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
@@ -12,9 +12,11 @@ The backend is an ordinary container image, so another container host works too:
 
 ## Before starting
 
-- **Region:** a Supabase project's region can't be changed later. `render.yaml` uses Frankfurt. If the database goes elsewhere, change all four `region` lines to the nearest Render region.
+- **Region:** a Supabase project's region can't be changed later. `render.yaml` uses Frankfurt. If the database goes elsewhere, change every `region` line to the nearest Render region.
 - **Vercel plan:** the Hobby plan is only for personal, non-commercial use ([terms](https://vercel.com/legal/terms)). This product needs a paid plan.
 - **Render cost:** the two APIs can use the free plan, where they [sleep after 15 minutes](https://docs.render.com/free). The AI engine has to run all the time and has no free plan. Render shows the price before anything is created.
+- **Virus scanner:** `render.yaml` has a fifth service, `imboni-virus-scanner`, on the `standard` plan, because its list of viruses needs more than a gigabyte of memory. It costs money every month; Render shows the price first. To start without it, take the service and both `IMBONI_VIRUS_SCANNER` entries out of `render.yaml`: files are then marked as not checked.
+- **Not checked yet:** whether a company API on Render's *free* plan may reach the scanner, which has only a private address. Render's pages couldn't be read from where this was written. If it can't, uploads fail with a clear message: use a paid plan for the company API.
 - **Supabase Free plan:** a project with little activity is [paused after about a week](https://supabase.com/docs/guides/platform/free-project-pausing).
 
 ## Steps
@@ -42,8 +44,9 @@ The backend is an ordinary container image, so another container host works too:
 8. **Close registration** in the platform app once your own accounts exist. The address is public.
 9. **AI key.** In the company app, under AI settings > Providers, add your own key. Never send it by chat or email.
 
-10. **Check the visitor's address.** `CLIENT_ADDRESS_HEADER` is set to the header that Render's front is known to use. Not tried yet: send more than 60 requests a minute with a false sign-in from one connection, and check that a second connection still gets in.
-11. **Backups and a watcher.** Set both up before the first customer: see [operations](operations.md).
+10. **Virus scanner.** On the Health page the virus scanner has to be running. Then upload the [harmless test file](https://www.eicar.org/download-anti-malware-testfile/) under Documents: it has to be refused.
+11. **Check the visitor's address.** `CLIENT_ADDRESS_HEADER` is set to the header that Render's front is known to use. Not tried yet: send more than 60 requests a minute with a false sign-in from one connection, and check that a second connection still gets in.
+12. **Backups and a watcher.** Set both up before the first customer: see [operations](operations.md).
 
 ## Connecting outside services
 

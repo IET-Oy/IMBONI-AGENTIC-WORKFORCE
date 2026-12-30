@@ -778,6 +778,7 @@ def test_platform_health(staff):
         "database",
         "sign_in",
         "file_storage",
+        "virus_scanner",
         "company_api",
         "platform_api",
         "worker",

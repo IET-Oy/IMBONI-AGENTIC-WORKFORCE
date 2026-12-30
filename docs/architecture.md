@@ -104,7 +104,11 @@ No API can do this. Administrators can add others from then on.
 - **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Six approval categories (financial, legal, personnel, cybersecurity, production, accounts) are always on. The engine applies them again at the moment of each action.
 - **Templates.** The 18 defaults are code (`modules/workforce/defaults.py`). Private templates are tenant rows. Both are copied when used, so a later change never reaches an existing AI employee.
 - **Pictures.** Decoded, turned upright, cropped to 512 px and re-encoded, which drops hidden details such as location. They sit in a private bucket under the tenant's id and are served by the API after the usual checks.
-- **AI requests.** Writing help and tests save nothing to a profile and send no tools. Each request is recorded in `ai_requests` before it is sent, with the most it could cost set aside. If Claude declines a request, Anthropic's own fallback may answer with another Claude model; the answer names the model that wrote it.
+- **The assistant** (`modules/workforce/generator.py`) gets short codes for the company's departments, tools, files and managers, never ids or people's names. The server maps the codes back, drops what doesn't exist and says so. It can't propose more freedom than "assisted" or remove an approval that people chose. Every answer is kept in `agent_proposals`.
+- **Review.** Nothing the assistant wrote works before a person has reviewed it. `agents.py` refuses with 409 `review_needed`, a review counts only for the version that was shown, and the constraint `agents_reviewed` refuses it in the database too. Copies and templates carry the proposal along, so each needs its own review.
+- **The sandbox** (`modules/execution/sandbox.py`) uses the gateway's own `rule_for`, so it shows what would really be decided. Only `documents.search` runs, with the rights of the draft and of the person. No other tool's code is called.
+- **Portraits** (`ai/pictures.py`) are returned to the browser and stored only if the person keeps and saves them, through the ordinary upload.
+- **AI requests.** Each request is recorded in `ai_requests` before it is sent, with the most it could cost set aside. If Claude declines a request, Anthropic's own fallback may answer with another Claude model; the answer names the model that wrote it.
 
 ## How AI work runs
 
@@ -163,7 +167,7 @@ Lenis 1.3.23, Google's Draco decoder and the Inter font. The planet's three file
 
 ## Knowledge and integrations
 
-**Files.** The API stores an upload and answers. The engine reads it (`modules/knowledge/extract.py`), suggests a kind, cuts it into passages and, if the company chose a provider, has their meaning worked out. Files to be removed from storage wait in `file_removals`, so none is forgotten.
+**Files.** The API sends an upload to the virus scanner (`adapters/scanner.py`) before storing it. A harmful file is refused, and so is every file while a scanner that is set up doesn't answer. The engine checks files that were stored earlier, and blocks harmful ones. The API stores a clean upload and answers. The engine reads it (`modules/knowledge/extract.py`), suggests a kind, cuts it into passages and, if the company chose a provider, has their meaning worked out. Files to be removed from storage wait in `file_removals`, so none is forgotten.
 
 **Who sees what** is decided in SQL twice: by the query and by restrictive row policies. `modules/knowledge/finding.py` is the only place that searches for an AI employee.
 

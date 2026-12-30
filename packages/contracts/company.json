@@ -3372,6 +3372,214 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/agent-studio/permissions": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Check Agent Permissions",
+        "operationId": "checkAgentPermissions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Check"
+                  },
+                  "title": "Response Checkagentpermissions"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio/search": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Search As Agent",
+        "operationId": "searchAsAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Found"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio/test": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Test Agent",
+        "operationId": "testAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAnswer"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/chief": {
       "get": {
         "tags": [
@@ -6660,13 +6868,13 @@
         }
       }
     },
-    "/v1/workspaces/{workspace_id}/agent-studio/test": {
+    "/v1/workspaces/{workspace_id}/agent-studio/proposals": {
       "post": {
         "tags": [
           "workforce"
         ],
-        "summary": "Test Agent",
-        "operationId": "testAgent",
+        "summary": "Propose Agent",
+        "operationId": "proposeAgent",
         "security": [
           {
             "HTTPBearer": []
@@ -6689,7 +6897,75 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TestRequest"
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agent-studio/portrait": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "summary": "Draw Portrait",
+        "operationId": "drawPortrait",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortraitRequest"
               }
             }
           }
@@ -6700,7 +6976,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TestAnswer"
+                  "$ref": "#/components/schemas/DrawnPortrait"
                 }
               }
             }
@@ -15026,6 +15302,17 @@
             "title": "Knowledge Notes",
             "default": ""
           },
+          "knowledge_needs": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Knowledge Needs",
+            "default": []
+          },
           "system_instructions": {
             "type": "string",
             "maxLength": 10000,
@@ -15319,6 +15606,33 @@
             "type": "integer",
             "title": "Open Task Count"
           },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review"
+          },
+          "reviewed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Name"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -15349,6 +15663,9 @@
           "limits",
           "missing",
           "open_task_count",
+          "needs_review",
+          "reviewed_by_name",
+          "reviewed_at",
           "created_at",
           "updated_at"
         ],
@@ -15604,6 +15921,17 @@
             "minLength": 0,
             "title": "Knowledge Notes",
             "default": ""
+          },
+          "knowledge_needs": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Knowledge Needs",
+            "default": []
           },
           "system_instructions": {
             "type": "string",
@@ -17953,6 +18281,84 @@
         ],
         "title": "Channel"
       },
+      "Check": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "documents.search",
+              "integrations.read",
+              "tasks.read",
+              "tasks.create",
+              "messages.post",
+              "approvals.request",
+              "actions.propose",
+              "reports.draft",
+              "email.draft",
+              "work.delegate",
+              "email.send",
+              "calendar.manage",
+              "web.research",
+              "crm.update",
+              "accounting.read",
+              "workflows.run",
+              "systems.monitor"
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "allowed",
+                  "needs_approval",
+                  "not_allowed"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "unavailable"
+              }
+            ],
+            "title": "Rule"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "rule",
+          "why"
+        ],
+        "title": "Check",
+        "description": "One tool, and what the backend would do if the AI employee used it."
+      },
       "CheckGraph": {
         "properties": {
           "graph": {
@@ -18962,6 +19368,17 @@
             "title": "Knowledge Notes",
             "default": ""
           },
+          "knowledge_needs": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Knowledge Needs",
+            "default": []
+          },
           "system_instructions": {
             "type": "string",
             "maxLength": 10000,
@@ -19176,6 +19593,23 @@
               }
             ],
             "title": "Template Id"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "default": false
           }
         },
         "type": "object",
@@ -20616,6 +21050,36 @@
         ],
         "title": "DraftRequest"
       },
+      "DrawnPortrait": {
+        "properties": {
+          "image_base64": {
+            "type": "string",
+            "title": "Image Base64"
+          },
+          "media_type": {
+            "type": "string",
+            "const": "image/webp",
+            "title": "Media Type",
+            "default": "image/webp"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image_base64",
+          "model",
+          "simulated"
+        ],
+        "title": "DrawnPortrait",
+        "description": "Nothing is stored. The person crops it and saves it like any other picture."
+      },
       "Edge": {
         "properties": {
           "source": {
@@ -21050,6 +21514,43 @@
           "by_meaning"
         ],
         "title": "Found"
+      },
+      "GenerateRequest": {
+        "properties": {
+          "brief": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Brief"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "title": "GenerateRequest"
       },
       "Governance": {
         "properties": {
@@ -25858,6 +26359,26 @@
         ],
         "title": "Policy"
       },
+      "PortraitRequest": {
+        "properties": {
+          "job_title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0,
+            "title": "Job Title",
+            "default": ""
+          },
+          "wishes": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Wishes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "PortraitRequest"
+      },
       "Preview": {
         "properties": {
           "instructions": {
@@ -26076,6 +26597,60 @@
         ],
         "title": "Project",
         "description": "The numbers are counted from its tasks."
+      },
+      "Proposal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/AgentProfile"
+          },
+          "reasons": {
+            "$ref": "#/components/schemas/Reasons"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_id",
+          "profile",
+          "reasons",
+          "notes",
+          "model",
+          "simulated"
+        ],
+        "title": "Proposal",
+        "description": "For a person to edit. Saving it, or letting it work, is up to them."
       },
       "ProposedItem": {
         "properties": {
@@ -26368,6 +26943,41 @@
           "period_end"
         ],
         "title": "Quote"
+      },
+      "Reasons": {
+        "properties": {
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "tools": {
+            "type": "string",
+            "title": "Tools"
+          },
+          "permissions": {
+            "type": "string",
+            "title": "Permissions",
+            "description": "Why this way of working and these approvals"
+          },
+          "manager": {
+            "type": "string",
+            "title": "Manager"
+          }
+        },
+        "type": "object",
+        "required": [
+          "department",
+          "model",
+          "tools",
+          "permissions",
+          "manager"
+        ],
+        "title": "Reasons",
+        "description": "Why, in one short sentence each."
       },
       "RecordKpiResult": {
         "properties": {
@@ -28777,6 +29387,25 @@
         ],
         "title": "ScheduleNode"
       },
+      "SearchRequest": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/AgentProfile"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "query"
+        ],
+        "title": "SearchRequest"
+      },
       "Seller": {
         "properties": {
           "name": {
@@ -28894,6 +29523,17 @@
               }
             ],
             "title": "Hand Over To"
+          },
+          "reviewed_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed Version"
           }
         },
         "type": "object",
@@ -30725,6 +31365,14 @@
           "simulated": {
             "type": "boolean",
             "title": "Simulated"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/TestStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "default": []
           }
         },
         "type": "object",
@@ -30786,6 +31434,58 @@
           "integration"
         ],
         "title": "TestResult"
+      },
+      "TestStep": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "needs_approval",
+              "not_allowed"
+            ],
+            "title": "Rule"
+          },
+          "ran": {
+            "type": "boolean",
+            "title": "Ran"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "type": "array",
+            "title": "Passages",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "name",
+          "rule",
+          "ran",
+          "summary",
+          "arguments"
+        ],
+        "title": "TestStep"
       },
       "TextPart": {
         "properties": {
@@ -31145,6 +31845,17 @@
             "title": "Knowledge Notes",
             "default": ""
           },
+          "knowledge_needs": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Knowledge Needs",
+            "default": []
+          },
           "system_instructions": {
             "type": "string",
             "maxLength": 10000,
@@ -31335,6 +32046,23 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "default": false
           }
         },
         "type": "object",

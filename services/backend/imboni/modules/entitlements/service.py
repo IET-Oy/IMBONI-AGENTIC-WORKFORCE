@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from imboni.core.billing import SubscriptionStatus
-from imboni.core.context import WorkspaceContext
+from imboni.core.context import Scope, WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import DATABASE_ERRORS, AppError
 
@@ -132,20 +132,20 @@ async def require_ai_run(ctx: WorkspaceContext) -> None:
         )
 
 
-async def require_ai_request(ctx: WorkspaceContext) -> None:
-    """For writing help and test conversations. Failed ones count: they may be charged for."""
+async def require_ai_request(ctx: Scope) -> None:
+    """For the assistant, portraits and tests. Failed ones count: they may be charged for."""
     row = await fetch_one(
         ctx.conn,
         "select count(*) as used from app.ai_requests where tenant_id = %s"  # noqa: S608
-        f" and purpose in ('profile_draft', 'profile_test') and {TODAY}",
+        f" and purpose in ('profile_draft', 'profile_test', 'portrait') and {TODAY}",
         (ctx.tenant_id,),
     )
     if row and row["used"] >= AI_REQUESTS_PER_DAY:
         raise AppError(
             429,
             "ai_limit_reached",
-            f"Your company has used today's {AI_REQUESTS_PER_DAY} requests for writing help and"
-            " tests. Try again tomorrow.",
+            f"Your company has used today's {AI_REQUESTS_PER_DAY} requests to the assistant,"
+            " for portraits and for tests. Try again tomorrow.",
         )
 
 

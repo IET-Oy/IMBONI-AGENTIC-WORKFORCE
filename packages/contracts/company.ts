@@ -662,6 +662,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/agent-studio/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Agent Permissions */
+        post: operations["checkAgentPermissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/agent-studio/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search As Agent */
+        post: operations["searchAsAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/agent-studio/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Agent */
+        post: operations["testAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/chief": {
         parameters: {
             query?: never;
@@ -1299,7 +1350,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspace_id}/agent-studio/test": {
+    "/v1/workspaces/{workspace_id}/agent-studio/proposals": {
         parameters: {
             query?: never;
             header?: never;
@@ -1308,8 +1359,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Test Agent */
-        post: operations["testAgent"];
+        /** Propose Agent */
+        post: operations["proposeAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/agent-studio/portrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw Portrait */
+        post: operations["drawPortrait"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2886,6 +2954,11 @@ export interface components {
              */
             knowledge_notes: string;
             /**
+             * Knowledge Needs
+             * @default []
+             */
+            knowledge_needs: string[];
+            /**
              * System Instructions
              * @default
              */
@@ -2981,6 +3054,12 @@ export interface components {
             missing: string[];
             /** Open Task Count */
             open_task_count: number;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Reviewed By Name */
+            reviewed_by_name: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3111,6 +3190,11 @@ export interface components {
              * @default
              */
             knowledge_notes: string;
+            /**
+             * Knowledge Needs
+             * @default []
+             */
+            knowledge_needs: string[];
             /**
              * System Instructions
              * @default
@@ -3886,6 +3970,25 @@ export interface components {
             /** Last Message At */
             last_message_at: string | null;
         };
+        /**
+         * Check
+         * @description One tool, and what the backend would do if the AI employee used it.
+         */
+        Check: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            /** Name */
+            name: string;
+            /** Rule */
+            rule: ("allowed" | "needs_approval" | "not_allowed") | "unavailable";
+            /** Why */
+            why: string;
+            /** Risk */
+            risk?: ("low" | "medium" | "high" | "critical") | null;
+        };
         /** CheckGraph */
         CheckGraph: {
             graph: components["schemas"]["Graph"];
@@ -4265,6 +4368,11 @@ export interface components {
              */
             knowledge_notes: string;
             /**
+             * Knowledge Needs
+             * @default []
+             */
+            knowledge_needs: string[];
+            /**
              * System Instructions
              * @default
              */
@@ -4336,6 +4444,13 @@ export interface components {
             template_code?: string | null;
             /** Template Id */
             template_id?: string | null;
+            /** Proposal Id */
+            proposal_id?: string | null;
+            /**
+             * Reviewed
+             * @default false
+             */
+            reviewed: boolean;
         };
         /** CreateChannel */
         CreateChannel: {
@@ -4920,6 +5035,24 @@ export interface components {
              */
             brief: string;
         };
+        /**
+         * DrawnPortrait
+         * @description Nothing is stored. The person crops it and saves it like any other picture.
+         */
+        DrawnPortrait: {
+            /** Image Base64 */
+            image_base64: string;
+            /**
+             * Media Type
+             * @default image/webp
+             * @constant
+             */
+            media_type: "image/webp";
+            /** Model */
+            model: string;
+            /** Simulated */
+            simulated: boolean;
+        };
         /** Edge */
         Edge: {
             /** Source */
@@ -5105,6 +5238,14 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** GenerateRequest */
+        GenerateRequest: {
+            /** Brief */
+            brief: string;
+            /** Agent Id */
+            agent_id?: string | null;
+            base?: components["schemas"]["AgentProfile"] | null;
         };
         /** Governance */
         Governance: {
@@ -6849,6 +6990,19 @@ export interface components {
             /** Platform Paused */
             platform_paused: boolean;
         };
+        /** PortraitRequest */
+        PortraitRequest: {
+            /**
+             * Job Title
+             * @default
+             */
+            job_title: string;
+            /**
+             * Wishes
+             * @default
+             */
+            wishes: string;
+        };
         /**
          * Preview
          * @description What the AI employee will be told. The limits are also enforced in code.
@@ -6950,6 +7104,27 @@ export interface components {
             created_at: string;
             /** Can Edit */
             can_edit: boolean;
+        };
+        /**
+         * Proposal
+         * @description For a person to edit. Saving it, or letting it work, is up to them.
+         */
+        Proposal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Agent Id */
+            agent_id: string | null;
+            profile: components["schemas"]["AgentProfile"];
+            reasons: components["schemas"]["Reasons"];
+            /** Notes */
+            notes: string[];
+            /** Model */
+            model: string;
+            /** Simulated */
+            simulated: boolean;
         };
         /** ProposedItem */
         ProposedItem: {
@@ -7069,6 +7244,25 @@ export interface components {
              * Format: date-time
              */
             period_end: string;
+        };
+        /**
+         * Reasons
+         * @description Why, in one short sentence each.
+         */
+        Reasons: {
+            /** Department */
+            department: string;
+            /** Model */
+            model: string;
+            /** Tools */
+            tools: string;
+            /**
+             * Permissions
+             * @description Why this way of working and these approvals
+             */
+            permissions: string;
+            /** Manager */
+            manager: string;
         };
         /** RecordKpiResult */
         RecordKpiResult: {
@@ -7953,6 +8147,12 @@ export interface components {
              */
             working_days_only: boolean;
         };
+        /** SearchRequest */
+        SearchRequest: {
+            profile: components["schemas"]["AgentProfile"];
+            /** Query */
+            query: string;
+        };
         /** Seller */
         Seller: {
             /** Name */
@@ -8005,6 +8205,8 @@ export interface components {
             status: "active" | "inactive" | "archived";
             /** Hand Over To */
             hand_over_to?: string | null;
+            /** Reviewed Version */
+            reviewed_version?: number | null;
         };
         /**
          * SetBudget
@@ -8666,6 +8868,11 @@ export interface components {
             model: string;
             /** Simulated */
             simulated: boolean;
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["TestStep"][];
         };
         /** TestRequest */
         TestRequest: {
@@ -8684,6 +8891,31 @@ export interface components {
                 [key: string]: string;
             }[];
             integration: components["schemas"]["Integration"];
+        };
+        /** TestStep */
+        TestStep: {
+            /** Tool */
+            tool: string;
+            /** Name */
+            name: string;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "allowed" | "needs_approval" | "not_allowed";
+            /** Ran */
+            ran: boolean;
+            /** Summary */
+            summary: string;
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /**
+             * Passages
+             * @default []
+             */
+            passages: components["schemas"]["Passage"][];
         };
         /** TextPart */
         TextPart: {
@@ -8836,6 +9068,11 @@ export interface components {
              */
             knowledge_notes: string;
             /**
+             * Knowledge Needs
+             * @default []
+             */
+            knowledge_needs: string[];
+            /**
              * System Instructions
              * @default
              */
@@ -8900,6 +9137,13 @@ export interface components {
             collaborator_ids: string[];
             /** Version */
             version: number;
+            /** Proposal Id */
+            proposal_id?: string | null;
+            /**
+             * Reviewed
+             * @default false
+             */
+            reviewed: boolean;
         };
         /** UpdateChannel */
         UpdateChannel: {
@@ -11727,6 +11971,138 @@ export interface operations {
             };
         };
     };
+    checkAgentPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Check"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    searchAsAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    testAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestAnswer"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getChief: {
         parameters: {
             query?: never;
@@ -13646,7 +14022,7 @@ export interface operations {
             };
         };
     };
-    testAgent: {
+    proposeAgent: {
         parameters: {
             query?: never;
             header?: never;
@@ -13657,7 +14033,51 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TestRequest"];
+                "application/json": components["schemas"]["GenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    drawPortrait: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortraitRequest"];
             };
         };
         responses: {
@@ -13667,7 +14087,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TestAnswer"];
+                    "application/json": components["schemas"]["DrawnPortrait"];
                 };
             };
             /** @description Client Error */

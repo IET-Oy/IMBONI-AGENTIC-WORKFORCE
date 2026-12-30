@@ -1,6 +1,6 @@
 # Production readiness report
 
-30 December 2026, after Prompt 9 and two-step sign-in for customers.
+30 December 2026, after Prompt 10, virus scanning and two-step sign-in for customers.
 
 ## Verdict: not ready for production
 
@@ -24,7 +24,7 @@ The code passes its checks. What stops a launch is that **Imboni has never run w
 - **Failed**: required, and not there or not working.
 - **Untested**: built, never tried where it counts.
 
-What ran: **522 backend tests, 121 browser tests** (one more is skipped on phones, where dragging isn't offered), **88 unit tests**, a load test, a backup check and a full restore. The same tests run on GitHub at every change.
+What ran: **559 backend tests, 127 browser tests** (one more is skipped on phones, where dragging isn't offered), **88 unit tests**, a load test, a backup check and a full restore. The same tests run on GitHub at every change.
 
 ## Security
 
@@ -38,8 +38,9 @@ What ran: **522 backend tests, 121 browser tests** (one more is skipped on phone
 | API validation | **Passed** | Typed input on every route, size limits, no details in errors |
 | Rate limiting | **Partial** | Per sign-in, address and refused sign-in. Counted per process, and the header with the visitor's address is unproven on Render |
 | File uploads | **Passed** | Bombs, disguised, broken and entity-expanding files are refused, in a process of their own with limits. Files are only ever downloaded, never opened as a page |
-| Virus scanning | **Failed** | Not built. A harmful file is stored and can be downloaded by colleagues |
+| Virus scanning | **Partial** | Files are checked before they are stored, tried with the real ClamAV. It doesn't run on any host yet, can't look into archives with a password, and doesn't check files again when its list grows |
 | Prompt injection | **Partial** | A document that gives orders gained no rights, even with a "model" that obeyed it. How well real models resist is unknown |
+| AI employees written by the assistant | **Passed** | None works before a person has reviewed exactly that version. The database refuses it too. Untested with a real model |
 | Tool restrictions | **Passed** | An AI employee is offered only its tools, and the server refuses the rest |
 | Approvals | **Passed** | Tied to the exact action, checked again before use, expire, and can't be given by the one who asked |
 | Audit log | **Passed** | Can only be added to. Changed, removed and added entries are noticed. Someone with full control of the database could rebuild it, so keep a check code outside |

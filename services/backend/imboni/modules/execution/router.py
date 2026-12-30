@@ -3,19 +3,24 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from imboni.core.context import Workspace, WorkspaceContext, require
+from imboni.core.context import Workspace, WorkspaceContext, WorkspaceSession, require, session
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
-from imboni.modules.execution import memory, registry, service
+from imboni.modules.execution import memory, registry, sandbox, service
 from imboni.modules.execution.memory import KeepMemory, Memory, SaveMemory
 from imboni.modules.execution.registry import RegisteredTool
+from imboni.modules.execution.sandbox import Check, SearchRequest, TestAnswer, TestRequest
 from imboni.modules.execution.service import Run, RunDetail, RunView, StartRun
 from imboni.modules.intelligence.router import UsesAI
+from imboni.modules.knowledge.finding import Found
+from imboni.modules.workforce.profile import AgentProfile
 
 router = APIRouter(prefix="/v1/workspaces/{workspace_id}", tags=["execution"])
 Starts = Annotated[WorkspaceContext, Depends(require(Permission.EXECUTIONS_START))]
 ReadsAgents = Annotated[WorkspaceContext, Depends(require(Permission.AGENTS_READ))]
 ManagesAgents = Annotated[WorkspaceContext, Depends(require(Permission.AGENTS_MANAGE))]
+# Doesn't hold a database connection while an AI provider answers.
+AgentSession = Annotated[WorkspaceSession, Depends(session(Permission.AGENTS_MANAGE))]
 
 
 @router.post("/tasks/{task_id}/executions", status_code=201, operation_id="startRun")
@@ -80,3 +85,18 @@ async def keep_memory(
 @router.delete("/agents/{agent_id}/memories/{memory_id}", operation_id="deleteMemory")
 async def delete_memory(agent_id: UUID, memory_id: UUID, ctx: ManagesAgents) -> list[Memory]:
     return await memory.forget(ctx, agent_id, memory_id)
+
+
+@router.post("/agent-studio/permissions", operation_id="checkAgentPermissions")
+async def check_agent_permissions(body: AgentProfile, ctx: ManagesAgents) -> list[Check]:
+    return await sandbox.permissions(ctx, body)
+
+
+@router.post("/agent-studio/search", operation_id="searchAsAgent")
+async def search_as_agent(body: SearchRequest, session: AgentSession, ai: UsesAI) -> Found:
+    return await sandbox.search(session, ai, body)
+
+
+@router.post("/agent-studio/test", operation_id="testAgent")
+async def test_agent(body: TestRequest, session: AgentSession, ai: UsesAI) -> TestAnswer:
+    return await sandbox.test(session, ai, body)

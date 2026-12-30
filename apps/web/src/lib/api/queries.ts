@@ -155,6 +155,10 @@ export const previewQuery = (id: string, profile: AgentProfile) =>
   list(id, "preview", profile, () =>
     unwrap(api.POST("/v1/workspaces/{workspace_id}/agent-studio/preview", { params: { path: at(id) }, body: profile })));
 
+export const agentPermissionsQuery = (id: string, profile: AgentProfile) =>
+  list(id, "agent-permissions", profile, () =>
+    unwrap(api.POST("/v1/workspaces/{workspace_id}/agent-studio/permissions", { params: { path: at(id) }, body: profile })));
+
 export const isLive = (status: Run["status"]) => !["succeeded", "failed", "cancelled"].includes(status);
 
 /** AI work changes by itself, so it is read again while any of it is unfinished. */

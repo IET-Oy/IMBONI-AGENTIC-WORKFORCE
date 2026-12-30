@@ -8,16 +8,19 @@ export function useSave<Input = void, Output = unknown>({
   message,
   refresh,
   onDone,
+  onError,
 }: {
   save: (input: Input) => Promise<Output>;
   message: string | ((output: Output, input: Input) => string);
   refresh: QueryKey;
   onDone?: (output: Output) => void;
+  onError?: (error: Error) => void;
 }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   return useMutation<Output, Error, Input>({
     mutationFn: save,
+    onError,
     onSuccess: async (output, input) => {
       toast(typeof message === "string" ? message : message(output, input));
       onDone?.(output);

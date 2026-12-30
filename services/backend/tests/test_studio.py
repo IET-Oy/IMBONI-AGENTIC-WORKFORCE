@@ -42,7 +42,7 @@ def test_without_a_key_the_product_says_so(owner, admin_db):
         "google": "awaiting_credentials",
     }
     assert catalogue["writing_help"] == "awaiting_credentials"
-    assert catalogue["portrait_generation"] == "unavailable"
+    assert catalogue["portrait_generation"] == "awaiting_credentials"
     tools = {t["code"]: t["status"] for t in catalogue["tools"]}
     assert (tools["documents.search"], tools["email.send"]) == ("implemented", "unavailable")
     assert code(ask(owner)) == (503, "ai_awaiting_credentials")
@@ -68,7 +68,7 @@ def test_preview_shows_the_real_instructions(owner):
 def test_a_test_conversation_sends_the_profile_and_records_usage(owner, stand_in, admin_db):
     answer = ask(owner, model_provider="anthropic", model="claude-opus-5-6", effort="low").json()
     expected = {"answer": "This is a simulated answer.", "model": "claude-opus-5-6"}
-    assert answer == {**expected, "simulated": True}
+    assert answer == {**expected, "simulated": True, "steps": []}
     headers, body = stand_in.requests[0].headers, stand_in.requests[0].body
     assert headers["Authorization"] == "Bearer test-anthropic"
     assert "Check every figure." in body["system"]

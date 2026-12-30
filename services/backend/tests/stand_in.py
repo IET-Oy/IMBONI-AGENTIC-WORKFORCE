@@ -6,6 +6,8 @@ we send and how we handle answers. It does not prove that the real services acce
 Run by itself for browser tests: python -m tests.stand_in <port>
 """
 
+import base64
+import io
 import json
 import re
 import secrets
@@ -20,6 +22,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
+from PIL import Image, ImageDraw
 
 from tests.clamd import FakeClamd
 from tests.outside import Outsiders
@@ -147,9 +150,69 @@ def chief(asked: Asked) -> Say:
     return Say(calls=[("chief_plan", {"summary": "A simulated plan.", "items": items})])
 
 
+def employee(asked: Asked, **more: Any) -> dict[str, Any]:
+    """What the assistant writes in tests. The codes are looked up in the lists it was given."""
+
+    def code(kind: str, words: str) -> str:
+        found = re.search(rf"^({kind}\d+): .*{words}", asked.prompt, re.M)
+        return found[1] if found else ""
+
+    kpi = {"name": "Complaints answered in time", "period": "monthly", "measure": "on_time_rate"}
+    kpi |= {"goal": 90, "direction": "at_least", "unit": "%", "target": ""}
+    body = {
+        "display_name": "Echo",
+        "hashtag": "echo",
+        "job_title": "Customer Feedback Analyst",
+        "department": code("D", "Customer Service"),
+        "biography": "Simulated: Echo listens to customers.",
+        "job_description": "Simulated: analyses customer feedback.",
+        "responsibilities": ["Find recurring complaints", "Prepare satisfaction reports"],
+        "skills": ["Feedback analysis", "Reporting"],
+        "knowledge_needs": ["Customer survey results"],
+        "documents": [],
+        "system_instructions": "Check every figure. Leave decisions to people.",
+        "tone": "empathetic",
+        "model": "automatic",
+        "tools": ["documents.search", "reports.draft", "messages.post"],
+        "autonomy": "assisted",
+        "ask_first": ["external_communication"],
+        "kpis": [kpi],
+        "manager": code("P", "the person asking you"),
+        "reasons": {
+            "department": "Simulated reason: customers write to this department.",
+            "model": "Simulated reason: the work differs from day to day.",
+            "tools": "Simulated reason: it reads files and prepares reports.",
+            "permissions": "Simulated reason: people confirm what others see.",
+            "manager": "Simulated reason: you asked for it.",
+        },
+    }
+    return body | more
+
+
+def drawing() -> str:
+    """A picture that no AI drew: a head and shoulders in two plain shapes."""
+    image = Image.new("RGB", (1024, 1024), "#d8d2c4")
+    pen = ImageDraw.Draw(image)
+    pen.ellipse((330, 200, 694, 600), fill="#184878")
+    pen.ellipse((150, 660, 874, 1500), fill="#083868")
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return base64.b64encode(out.getvalue()).decode()
+
+
 def helpful(asked: Asked) -> Say:
     """The script for browser tests: search, draft, post if there is a channel to post in."""
     time.sleep(0.2)
+    if asked.schema and "knowledge_needs" in asked.schema["properties"]:
+        return Say(json.dumps(employee(asked)))
+    if "This is a test conversation" in asked.system:
+        done = [name for name, _ in asked.results]
+        if "documents_search" in asked.tools and "documents_search" not in done:
+            return Say(calls=[("documents_search", {"query": asked.prompt})])
+        if "messages_post" in asked.tools and "messages_post" not in done:
+            post = {"channel": "general", "body": "Simulated"}
+            return Say(calls=[("messages_post", post)])
+        return Say("This is a simulated answer.")
     if asked.schema and "biography" in asked.schema["properties"]:
         draft = {"biography": "A simulated biography.", "job_description": "A simulated job."}
         lists = {"responsibilities": ["Simulated work"], "skills": ["Simulation"]}
@@ -272,6 +335,8 @@ class StandIn:
         self.failed: set[str] = set()
         self.embedded: list[tuple[str, list[str]]] = []
         self.no_embedding = 0  # a status to refuse with
+        self.drawn: list[tuple[str, str]] = []
+        self.no_drawing = 0  # a status to refuse with
         self.outside = Outsiders()
         outer = self
 
@@ -319,6 +384,11 @@ class StandIn:
                 if "embed" in self.path.lower():
                     self._embed(provider, body)
                     return
+                if "images/generations" in self.path or "imageConfig" in body.get(
+                    "generationConfig", {}
+                ):
+                    self._draw(provider, body)
+                    return
                 if provider == "fails-once" and self.path not in outer.failed:
                     outer.failed.add(self.path)
                     self._send(400, {"received": False, "simulated": True})
@@ -334,6 +404,25 @@ class StandIn:
                     self._send(said.status, {"type": "error", "error": error})
                 else:
                     self._send(200, _WRITE[provider](asked, said))
+
+            def _draw(self, provider: str, body: dict[str, Any]) -> None:
+                google = provider == "google"
+                prompt = body["contents"][0]["parts"][0]["text"] if google else body["prompt"]
+                outer.drawn.append((provider, prompt))
+                if outer.no_drawing:
+                    error = {"message": "account secret", "code": outer.no_drawing}
+                    self._send(outer.no_drawing, {"error": error})
+                elif google:
+                    part = {"inlineData": {"mimeType": "image/png", "data": drawing()}}
+                    found = {"content": {"role": "model", "parts": [part]}, "finishReason": "STOP"}
+                    used = {"promptTokenCount": 100, "candidatesTokenCount": 1200}
+                    self._send(200, {"candidates": [found], "usageMetadata": used})
+                else:
+                    split = {"text_tokens": 100, "image_tokens": 0}
+                    used = {"input_tokens": 100, "output_tokens": 1200, "total_tokens": 1300}
+                    used |= {"input_tokens_details": split}
+                    answer = {"created": 0, "data": [{"b64_json": drawing()}], "usage": used}
+                    self._send(200, answer)
 
             def _embed(self, provider: str, body: dict[str, Any]) -> None:
                 if provider == "openai":

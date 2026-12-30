@@ -28,7 +28,7 @@ test("an AI employee is created step by step, renamed and replaced without losin
   await next(page);
 
   await step(page, "Picture");
-  await expect(page.getByText("no image provider is connected")).toBeVisible();
+  await expect(page.getByText("Drawing a portrait with AI is awaiting credentials")).toBeVisible();
   const photo = await page.screenshot();
   await page.getByLabel("Picture", { exact: true }).setInputFiles({ name: "nia.png", mimeType: "image/png", buffer: photo });
   await expect(page.getByAltText("How the picture will look")).toBeVisible();

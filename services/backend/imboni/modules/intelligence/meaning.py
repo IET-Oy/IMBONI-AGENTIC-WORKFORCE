@@ -14,15 +14,12 @@ from imboni.ai.embedding import (
     estimated_tokens,
 )
 from imboni.ai.types import Problem, ProviderError
-from imboni.core.context import LOCK_COMPANY, Scope
-from imboni.core.db import fetch_one
-from imboni.core.errors import AppError
-from imboni.modules.intelligence.connections import AI, connections, key_of
+from imboni.core.context import Scope
+from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.metering import (
     AIFailure,
     Work,
-    money_left,
-    require_not_paused,
+    set_aside,
     settle,
 )
 
@@ -33,56 +30,6 @@ class MeaningSession(Protocol):
     def open(self) -> AbstractAsyncContextManager[Scope]: ...
 
     def settle(self) -> AbstractAsyncContextManager[Scope]: ...
-
-
-async def _reserve(
-    session: MeaningSession,
-    ai: AI,
-    work: Work,
-    user_id: UUID,
-    provider: MeaningProvider,
-    most: int,
-) -> tuple[UUID, str]:
-    async with session.open() as scope:
-        await scope.conn.execute(LOCK_COMPANY, (scope.tenant_id,))
-        await require_not_paused(scope)
-        connection = (await connections(scope, ai.providers))[provider]
-        if not connection.usable:
-            raise AppError(
-                503,
-                "ai_awaiting_credentials",
-                "The AI provider for search by meaning isn't connected or allowed.",
-            )
-        own, credit = await money_left(scope, work)
-        if most > own:
-            raise AppError(409, "ai_budget_reached", "The AI budget for this month is used.")
-        if connection.key_source == "platform" and most > credit:
-            raise AppError(
-                409, "ai_credit_used", "This month's AI credit on your plan has been used."
-            )
-        row = await fetch_one(
-            scope.conn,
-            "insert into app.ai_requests (tenant_id, purpose, provider, model, requested_by,"
-            " execution_id, agent_id, department_id, task_id, key_source, simulated,"
-            " reserved_micros) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
-            " returning id",
-            (
-                scope.tenant_id,
-                work.purpose,
-                provider,
-                EMBEDDERS[provider].model,
-                user_id,
-                work.execution_id,
-                work.agent_id,
-                work.department_id,
-                work.task_id,
-                connection.key_source,
-                ai.providers.simulated,
-                most,
-            ),
-        )
-        assert row is not None  # noqa: S101 - insert returning always returns a row
-        return row["id"], key_of(scope, ai, connection)
 
 
 async def measure(
@@ -96,7 +43,16 @@ async def measure(
 ) -> Vectors:
     # The provider counts tokens itself. Twice our estimate is a safe most.
     most = cost_micros(provider, estimated_tokens(texts) * 2)
-    request_id, key = await _reserve(session, ai, work, user_id, provider, most)
+    request_id, key = await set_aside(
+        session,
+        ai,
+        work,
+        user_id,
+        provider,
+        EMBEDDERS[provider].model,
+        most,
+        "The AI provider for search by meaning isn't connected or allowed.",
+    )
     started = time.monotonic()
     found: Vectors | None = None
     problem: Problem | Literal["stopped"] = "stopped"

@@ -25,6 +25,8 @@ export const ACTIONS: Record<string, string> = {
   "agent.created": "created the AI employee",
   "agent.updated": "changed the AI employee",
   "agent.status_changed": "changed the status of the AI employee",
+  "agent.proposed": "asked the assistant for a proposal for",
+  "agent.reviewed": "reviewed what the assistant wrote for",
   "agent.default_team_added": "added",
   "agent_template.created": "saved the template",
   "agent_template.deleted": "deleted the template",
@@ -153,6 +155,7 @@ const FIELDS: Record<string, string> = {
   requires_approval: "Needs approval", depends_on: "Waits for",
   plan_code: "Plan", next_plan_code: "Next plan", billing_interval: "Paid", next_interval: "Next period paid", price_cents: "Price", total_cents: "Total",
   cancel_at_period_end: "Ends with the period", paid_by: "Paid by", vat_id: "VAT number",
+  written_by: "Written by", proposal: "Proposal ID", changed_by_people: "Changed by people", knowledge_needs: "Needs to know", system_instructions: "Instructions",
   job_title: "Job title", portrait: "Picture", kpis: "KPIs", trial_ends_at: "Trial ends",
 };
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -169,7 +172,7 @@ function show(field: string, value: unknown): string {
   if (field === "working_days" && Array.isArray(value)) {
     return value.map((day) => WEEKDAYS[Number(day) - 1]).join(", ");
   }
-  if (field === "also_changed" && Array.isArray(value)) return value.map((key) => fieldName(String(key)).toLowerCase()).join(", ");
+  if ((field === "also_changed" || field === "changed_by_people") && Array.isArray(value)) return value.map((key) => fieldName(String(key)).toLowerCase()).join(", ");
   if (Array.isArray(value)) return value.map((item) => String(item)).join(", ");
   if (field === "work_start" || field === "work_end") return String(value).slice(0, 5);
   if (field.endsWith("_cents")) return (Number(value) / 100).toFixed(2);
