@@ -68,7 +68,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
       <GlassScreen dock={dock} className="flex flex-col overflow-hidden md:grid md:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside aria-label="Navigation" className="md:relative md:flex md:min-h-0 md:flex-col md:m-2 md:overflow-y-auto md:rounded-[calc(var(--pane-radius)-0.5rem)] md:bg-(--side) md:p-1 md:shadow-(--card-shadow) lg:m-3 lg:p-4">
           <Link href={home} className="mb-4 hidden rounded-lg pt-1 md:flex md:justify-center lg:justify-start">
-            <span className="lg:hidden"><Logo compact /></span>
+            <span className="lg:hidden"><Logo className="h-12" /></span>
             <span className="hidden lg:inline">
               <Logo />
               {product && <span className="text-muted mt-1 block text-sm font-medium">{product}</span>}
@@ -95,7 +95,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-3 px-3 pt-3 pb-1 md:px-8 md:pt-5">
-            <span className="md:hidden"><Logo /></span>
+            <span className="shrink-0 md:hidden"><Logo className="h-12" /></span>
             {product && <p className="text-muted text-sm font-medium lg:hidden">{product}</p>}
             <div className="flex flex-1 items-center justify-end gap-2 lg:justify-between">
               <FindPage groups={groups} />

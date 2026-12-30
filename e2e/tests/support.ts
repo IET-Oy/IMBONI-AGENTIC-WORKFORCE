@@ -152,12 +152,12 @@ export async function readable(page: Page) {
       const box = range.getBoundingClientRect();
       const [x, y, w, h] = [box.left, box.top, box.width, box.height].map(Math.round) as [number, number, number, number];
       if (w < 4 || h < 4 || x < 0 || y < 0 || x + w > image.width || y + h > image.height) continue;
-      // Text cut off where a list scrolls lies over something else there.
+      // Text cut off where a list scrolls lies over something else there, or under the bright rim of the sheet (2 pixels).
       let cut = false;
       for (let up: Element | null = element; up && !cut; up = up.parentElement) {
         if (getComputedStyle(up).overflowY === "visible") continue;
         const edge = up.getBoundingClientRect();
-        cut = box.top < edge.top || box.bottom > edge.bottom || box.left < edge.left - 1 || box.right > edge.right + 1;
+        cut = box.top < edge.top || box.bottom > edge.bottom - 2 || box.left < edge.left - 1 || box.right > edge.right + 1;
       }
       if (cut) continue;
       // Nor does text count that the floating navigation covers, even in part.

@@ -13,3 +13,4 @@ coloured round icons follow it. Its figures and its robot assistant are examples
 Then: "For logo use Imboni logo, then remove the white background". The logo is `Imboni_Logo.png` from the owner's Google Drive.
 Its background there is black; it was cut away, and the white of the eye stays.
 Later: "Logo in logo place only", so it stands only where the small logo was, and in the browser tab.
+Then: "imboni logo does not change". It is used complete, with the word IMBONI in it, and nothing beside it.
