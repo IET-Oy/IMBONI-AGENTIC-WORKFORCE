@@ -48,7 +48,7 @@ export function TrendTile({ label, value, note, days, icon: Icon, color }: { lab
       </span>
       <span>
         <svg aria-hidden viewBox="0 0 100 30" preserveAspectRatio="none" className="block h-7 w-full overflow-visible">
-          <path d={path} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <path d={path} fill="none" stroke={`light-dark(${color}, color-mix(in oklab, ${color}, white 45%))`} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
         <span className="text-muted mt-1 block text-sm">{note}</span>
       </span>

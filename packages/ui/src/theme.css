@@ -10,16 +10,16 @@
   /* Behind the light. */
   --canvas: var(--air);
   /* Tints on the glass. They have to stay readable over every part of the light: see e2e/tests/glass.spec.ts. */
-  --surface: light-dark(rgb(250 248 255 / 0.4), rgb(16 17 40 / 0.4));
-  --sunken: light-dark(rgb(60 56 150 / 0.08), rgb(226 226 255 / 0.09));
-  --line: light-dark(rgb(60 56 130 / 0.16), rgb(226 226 255 / 0.14));
-  --control: light-dark(#5e6090, #a3a4cc);
-  --ink: light-dark(#0c1030, #fafaff);
-  --muted: light-dark(#30355c, #e2e3f8);
-  --brand: light-dark(#2a2fc4, #c3c9ff);
-  --brand-strong: light-dark(#1d2199, #dbdfff);
-  --on-brand: light-dark(#ffffff, #12133a);
-  --brand-soft: light-dark(rgb(74 82 240 / 0.14), rgb(104 112 240 / 0.34));
+  --surface: light-dark(rgb(252 252 250 / 0.4), rgb(18 22 22 / 0.4));
+  --sunken: light-dark(rgb(30 44 42 / 0.07), rgb(236 240 236 / 0.09));
+  --line: light-dark(rgb(30 44 42 / 0.16), rgb(236 240 236 / 0.14));
+  --control: light-dark(#5b6664, #a4aeab);
+  --ink: light-dark(#131a19, #fafbf9);
+  --muted: light-dark(#36413f, #e1e6e3);
+  --brand: light-dark(#0d4a42, #b5dfd2);
+  --brand-strong: light-dark(#08352f, #d5eee6);
+  --on-brand: light-dark(#ffffff, #0b2420);
+  --brand-soft: light-dark(rgb(22 84 75 / 0.12), rgb(46 122 108 / 0.36));
   --good: light-dark(#07493c, #8fe9db);
   --good-soft: light-dark(rgb(10 140 114 / 0.18), rgb(14 104 92 / 0.45));
   --warn: light-dark(#5e3800, #fbc86c);
@@ -27,10 +27,10 @@
   --bad: light-dark(#8a1c12, #ffb8ad);
   --bad-soft: light-dark(rgb(220 60 45 / 0.15), rgb(134 34 24 / 0.45));
   /* Chart series, checked for contrast and colour blindness on the glass. */
-  --series-1: light-dark(#2b7cf0, #3a6fe6);
-  --series-2: light-dark(#a35f00, #c98a1c);
-  --series-3: light-dark(#7a18b8, #c478ee);
-  --series-4: light-dark(#0a8a66, #20a886);
+  --series-1: light-dark(#007f69, #1f9e85);
+  --series-2: light-dark(#a34526, #d0694c);
+  --series-3: light-dark(#46525a, #a3b0b6);
+  --series-4: light-dark(#b07409, #c08a28);
 }
 
 [data-look="evening"] { color-scheme: dark; }
@@ -79,7 +79,7 @@
   }
   /* The browser draws these lists itself, outside the glass. */
   option {
-    background: light-dark(#f6f6f9, #1e1e2a);
+    background: light-dark(#f7f7f5, #1f2424);
     color: var(--ink);
   }
   * {

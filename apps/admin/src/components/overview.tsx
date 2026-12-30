@@ -28,15 +28,15 @@ export function Overview() {
         <QueryState query={overview}>
           {(data) => {
             const tiles = [
-              ["Active companies", data.companies_active, "/companies?status=active", Building2, "#1f5fe0"],
-              ["New in 30 days", data.companies_new_30_days, "/companies", Sparkles, "#8a3ddb"],
-              ["In a trial", data.trials_running, "/companies?subscription=trialing", Hourglass, "#0f7f9c"],
-              ["Suspended companies", data.companies_suspended, "/companies?status=suspended", CirclePause, "#d96a00"],
-              ["Of those, unpaid", data.companies_suspended_for_billing, "/companies?status=suspended&subscription=suspended", Wallet, "#c9437c"],
+              ["Active companies", data.companies_active, "/companies?status=active", Building2, "#17594f"],
+              ["New in 30 days", data.companies_new_30_days, "/companies", Sparkles, "#46525a"],
+              ["In a trial", data.trials_running, "/companies?subscription=trialing", Hourglass, "#5f6d3a"],
+              ["Suspended companies", data.companies_suspended, "/companies?status=suspended", CirclePause, "#96661a"],
+              ["Of those, unpaid", data.companies_suspended_for_billing, "/companies?status=suspended&subscription=suspended", Wallet, "#9a4632"],
               ["Need help", data.support_open, "/companies?support=open", LifeBuoy, "#c22f22"],
-              ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound, "#128a68"],
-              ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended", UserRoundX, "#d96a00"],
-              ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled", CircleOff, "#5f6377"],
+              ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound, "#1f7a6c"],
+              ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended", UserRoundX, "#96661a"],
+              ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled", CircleOff, "#5f6866"],
             ] as const;
             return (
               <div className="space-y-4">
