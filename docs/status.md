@@ -122,7 +122,7 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Administrators and platform audit log | Implemented |
 | Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 
-Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 5 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image of prompt 5 was built and all four services started from it. The image with the reader for scans **hasn't been built yet**.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 5 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
 
 ## Known limits
 
