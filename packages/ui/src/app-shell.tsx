@@ -39,8 +39,8 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
   const [profile, setProfile] = useState(false);
   const current = (href: string) => (pathname === href || (href !== home && pathname.startsWith(`${href}/`)) ? "page" : undefined);
   const primary = groups.flatMap((group) => group.items).filter((item) => item.primary);
-  const tab = "text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-14 flex-col items-center justify-center gap-1 text-center text-xs font-medium";
-  const row = "lg:min-h-10 text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-11 items-center gap-3 rounded-full px-2 text-sm font-medium transition-colors";
+  const tab = "text-muted hover:bg-sunken aria-[current=page]:bg-accent aria-[current=page]:text-white aria-[current=page]:shadow-(--control-shadow) flex min-h-14 flex-col items-center justify-center gap-1 text-center text-xs font-medium";
+  const row = "lg:min-h-10 text-muted hover:bg-sunken aria-[current=page]:bg-accent aria-[current=page]:text-white aria-[current=page]:shadow-(--control-shadow) flex min-h-11 items-center gap-3 rounded-full px-2 text-sm font-medium transition-colors";
   const list = (onNavigate?: () => void) =>
     groups.map((group) => (
       <div key={group.label} className="mb-3">

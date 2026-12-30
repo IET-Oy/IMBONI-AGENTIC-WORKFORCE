@@ -9,7 +9,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
       {options.map(([key, text]) => (
         <button
           key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}
-          className="text-muted aria-pressed:bg-selected aria-pressed:text-ink aria-pressed:shadow-(--control-shadow) min-h-11 rounded-full px-3 text-sm font-semibold sm:px-4"
+          className="text-muted aria-pressed:bg-accent aria-pressed:text-white aria-pressed:shadow-(--control-shadow) min-h-11 rounded-full px-3 text-sm font-semibold sm:px-4"
         >
           {text}
         </button>

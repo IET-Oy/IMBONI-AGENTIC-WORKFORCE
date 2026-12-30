@@ -69,23 +69,23 @@ function Clock({ data }: { data: Data }) {
 
 function Figures({ data }: { data: Data }) {
   const { workspace, can } = useWorkspace();
-  const tiles: { label: string; value: number; path: string; icon: LucideIcon; needs?: Permission; urgent?: boolean; note?: string }[] = [
-    { label: "Active tasks", value: data.tasks_active, path: "/tasks", icon: ListTodo, needs: "tasks.read" },
-    { label: "Overdue tasks", value: data.tasks_overdue, path: "/tasks?view=overdue", icon: AlarmClock, needs: "tasks.read", urgent: data.tasks_overdue > 0, note: data.tasks_overdue > 0 ? "needs attention" : "none late" },
-    { label: "Pending approvals", value: data.approvals_pending, path: "/approvals", icon: ShieldCheck, needs: "approvals.read", note: data.approvals_pending > 0 ? "to be decided" : "none waiting" },
-    { label: "AI employees", value: data.ai_employees, path: "/agents", icon: Bot, needs: "agents.read" },
-    { label: "Departments", value: data.departments, path: "/departments", icon: Building2 },
-    { label: "Active people", value: data.active_people, path: "/members", icon: UsersRound, needs: "members.read" },
+  const tiles: { label: string; value: number; path: string; icon: LucideIcon; color: string; needs?: Permission; urgent?: boolean; note?: string }[] = [
+    { label: "Active tasks", value: data.tasks_active, path: "/tasks", icon: ListTodo, color: "#1f5fe0", needs: "tasks.read" },
+    { label: "Overdue tasks", value: data.tasks_overdue, path: "/tasks?view=overdue", icon: AlarmClock, color: "#d96a00", needs: "tasks.read", urgent: data.tasks_overdue > 0, note: data.tasks_overdue > 0 ? "needs attention" : "none late" },
+    { label: "Pending approvals", value: data.approvals_pending, path: "/approvals", icon: ShieldCheck, color: "#128a68", needs: "approvals.read", note: data.approvals_pending > 0 ? "to be decided" : "none waiting" },
+    { label: "AI employees", value: data.ai_employees, path: "/agents", icon: Bot, color: "#8a3ddb", needs: "agents.read" },
+    { label: "Departments", value: data.departments, path: "/departments", icon: Building2, color: "#c9437c" },
+    { label: "Active people", value: data.active_people, path: "/members", icon: UsersRound, color: "#0f7f9c", needs: "members.read" },
   ];
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
         <Clock data={data} />
         <ul className="grid grid-cols-2 gap-3 md:gap-4">
-          {tiles.filter((tile) => !tile.needs || can(tile.needs)).map(({ path, label, value, note, icon, urgent }) => (
+          {tiles.filter((tile) => !tile.needs || can(tile.needs)).map(({ path, label, value, note, icon, color, urgent }) => (
             <li key={label}>
               <Link href={`/w/${workspace.id}${path}`} className="glass-card hover:border-control hover:bg-sunken transition-colors block h-full rounded-xl border p-4">
-                <Tile label={label} value={value} note={note} icon={icon} urgent={urgent} />
+                <Tile label={label} value={value} note={note} icon={icon} color={color} urgent={urgent} />
               </Link>
             </li>
           ))}

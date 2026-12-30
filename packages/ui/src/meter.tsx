@@ -14,11 +14,11 @@ export function Meter({ label, used, limit, text, icon: Icon }: { label: string;
   );
 }
 
-/** A number as a widget of a phone's home screen: a round button, the number and what it counts. */
-export function Tile({ label, value, note, icon: Icon, urgent = false }: { label: string; value: number; note?: string; icon: LucideIcon; urgent?: boolean }) {
+/** A number as a widget of a phone's home screen: a round coloured button, the number and what it counts. */
+export function Tile({ label, value, note, icon: Icon, color, urgent = false }: { label: string; value: number; note?: string; icon: LucideIcon; color: string; urgent?: boolean }) {
   return (
     <span className="flex h-full flex-wrap items-center gap-3">
-      <span className={`grid size-12 shrink-0 place-items-center rounded-full ${urgent ? "bg-bad text-canvas" : value > 0 ? "bg-ink text-canvas" : "bg-sunken"}`}>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full text-white shadow-(--control-lift)" style={{ background: urgent ? "#c22f22" : color }}>
         <Icon aria-hidden className="size-5" />
       </span>
       <span className="order-last min-w-0 basis-full self-start sm:order-none sm:flex-1 sm:basis-0 sm:self-auto">

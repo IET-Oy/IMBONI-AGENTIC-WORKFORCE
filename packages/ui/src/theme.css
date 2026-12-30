@@ -27,7 +27,7 @@
   --bad: light-dark(#8a1c12, #ffb8ad);
   --bad-soft: light-dark(rgb(220 60 45 / 0.15), rgb(134 34 24 / 0.45));
   /* Chart series, checked for contrast and colour blindness on the glass. */
-  --series-1: light-dark(#007d63, #2aa586);
+  --series-1: light-dark(#1f5fe0, #5b8bf5);
   --series-2: light-dark(#a35f00, #c98a1c);
 }
 

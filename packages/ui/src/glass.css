@@ -9,6 +9,7 @@
  * glass-dock     the small sheet with shortcuts beside the large one.
  * glass-control  buttons, fields and other things to touch.
  * app-icon       the small coloured icon of a page, as on a phone. Its colour is --app.
+ * bg-accent      violet to blue, for the page you are on, the chosen period and the main button. White text reads on all of it.
  * switch         a checkbox that looks like the switch of a phone.
  *
  * Every page looks the same: pink, lavender, blue and cyan light in clear glass. The evening look is the same light at night.
@@ -148,6 +149,10 @@ body::before {
   color: #fff;
   background: linear-gradient(rgb(255 255 255 / 0.16), transparent), var(--app, #6b6f78);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 3px var(--shade-soft);
+}
+
+@utility bg-accent {
+  background: linear-gradient(100deg, #8a3ddb, #4a4fe6 55%, #1f5fe0);
 }
 
 @utility switch {
