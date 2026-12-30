@@ -748,6 +748,74 @@
         }
       }
     },
+    "/v1/accounts/{account_id}/remove-second-step": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Remove Second Step",
+        "operationId": "removeSecondStep",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveSecondStep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/plans": {
       "get": {
         "tags": [
@@ -2560,6 +2628,10 @@
           "is_staff": {
             "type": "boolean",
             "title": "Is Staff"
+          },
+          "has_two_step": {
+            "type": "boolean",
+            "title": "Has Two Step"
           }
         },
         "type": "object",
@@ -2570,7 +2642,8 @@
           "status",
           "created_at",
           "company_count",
-          "is_staff"
+          "is_staff",
+          "has_two_step"
         ],
         "title": "Account"
       },
@@ -4975,6 +5048,21 @@
           "reference"
         ],
         "title": "RecordPayment"
+      },
+      "RemoveSecondStep": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "RemoveSecondStep"
       },
       "Report": {
         "properties": {

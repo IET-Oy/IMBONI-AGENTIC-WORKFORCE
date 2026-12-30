@@ -74,30 +74,48 @@
   background: var(--air) center / cover no-repeat;
   transition: background-image 600ms ease, background-color 600ms ease;
   &::after { content: ""; position: absolute; inset: 0; background: var(--dusk); }
-  &[data-scene="river"] {
-    background-color: #8fa9b8;
-    background-image: url("./scenes/river.webp");
-    @media (max-width: 41rem) { background-image: url("./scenes/river-small.webp"); }
+  &[data-scene="flock"] {
+    background-color: #b2c8b9;
+    background-image: url("./scenes/flock.webp");
+    background-position: center 60%;
+    @media (max-width: 41rem) { background-image: url("./scenes/flock-small.webp"); }
   }
-  &[data-scene="kites"] {
-    background-color: #c9ae6e;
-    background-image: url("./scenes/kites.webp");
-    @media (max-width: 41rem) { background-image: url("./scenes/kites-small.webp"); }
+  &[data-scene="gulls"] {
+    background-color: #abc2d3;
+    background-image: url("./scenes/gulls.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/gulls-small.webp"); }
   }
-  &[data-scene="waves"] {
-    background-color: #6fb3b3;
-    background-image: url("./scenes/waves.webp");
-    @media (max-width: 41rem) { background-image: url("./scenes/waves-small.webp"); }
+  &[data-scene="ferry"] {
+    background-color: #a9b8c8;
+    background-image: url("./scenes/ferry.webp");
+    background-position: center 94%;
+    @media (max-width: 41rem) { background-image: url("./scenes/ferry-small.webp"); }
   }
-  &[data-scene="boat"] {
-    background-color: #7f9db3;
-    background-image: url("./scenes/boat.webp");
-    @media (max-width: 41rem) { background-image: url("./scenes/boat-small.webp"); }
+  &[data-scene="surf"] {
+    background-color: #9dbdd2;
+    background-image: url("./scenes/surf.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/surf-small.webp"); }
   }
-  &[data-scene="lagoon"] {
-    background-color: #2f6fae;
-    background-image: url("./scenes/lagoon.webp");
-    @media (max-width: 41rem) { background-image: url("./scenes/lagoon-small.webp"); }
+  &[data-scene="trawler"] {
+    background-color: #7798ab;
+    background-image: url("./scenes/trawler.webp");
+    background-position: center 70%;
+    @media (max-width: 41rem) { background-image: url("./scenes/trawler-small.webp"); }
+  }
+  &[data-scene="lake"] {
+    background-color: #759ab0;
+    background-image: url("./scenes/lake.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/lake-small.webp"); }
+  }
+  &[data-scene="harbour"] {
+    background-color: #aba8a8;
+    background-image: url("./scenes/harbour.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/harbour-small.webp"); }
+  }
+  &[data-scene="forest"] {
+    background-color: #899ca9;
+    background-image: url("./scenes/forest.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/forest-small.webp"); }
   }
 }
 

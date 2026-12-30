@@ -19,6 +19,7 @@ from imboni.platform.service import (
     Overview,
     Plan,
     PlatformAuditEntry,
+    RemoveSecondStep,
     SavePlan,
     ServiceSettings,
     Session,
@@ -94,6 +95,11 @@ async def list_accounts(
 @router.put("/accounts/{account_id}/status", operation_id="setAccountStatus")
 async def set_account_status(account_id: UUID, body: SetAccountStatus, staff: Staff) -> Account:
     return await service.set_account_status(staff, account_id, body)
+
+
+@router.post("/accounts/{account_id}/remove-second-step", operation_id="removeSecondStep")
+async def remove_second_step(account_id: UUID, body: RemoveSecondStep, staff: Staff) -> Account:
+    return await service.remove_second_step(staff, account_id, body)
 
 
 @router.get("/plans", operation_id="listPlans")

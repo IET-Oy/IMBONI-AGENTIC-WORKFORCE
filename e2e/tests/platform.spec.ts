@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { healthy, makeAdministrator, newCompany, open, readable, secondPerson, setUpSecondStep, confirmSecondStep, signInToPlatform as signIn } from "./support";
+import { atHome, healthy, PASSWORD, makeAdministrator, newCompany, open, readable, secondPerson, setUpSecondStep, confirmSecondStep, signInToPlatform as signIn } from "./support";
 
 test("an administrator suspends a customer without seeing its content", async ({ page, browser }) => {
   test.setTimeout(90_000);
@@ -142,4 +142,37 @@ test("nothing is loaded from or sent to places that the page doesn't need", asyn
   const headers = (await request.get("/login")).headers();
   expect(headers["strict-transport-security"]).toContain("max-age");
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+});
+
+test("support removes the second step of someone who lost their phone", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const email = await newCompany(page, "Marula Foods");
+  await open(page, "Settings");
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await setUpSecondStep(page, "Turn on two-step sign-in");
+  await expect(page.getByText("Two-step sign-in is on")).toBeVisible();
+
+  const iet = await secondPerson(browser, page);
+  const staff = await newCompany(iet, "IET Oy", "Eero Staff");
+  makeAdministrator(staff);
+  const admin = await secondPerson(browser, page);
+  await signIn(admin, staff);
+  await setUpSecondStep(admin);
+  await open(admin, "Accounts");
+  await admin.getByLabel("Search by name or email").fill(email);
+  await admin.getByRole("button", { name: `Lost phone… ${email}` }).click();
+  await admin.getByLabel("Reason").fill("Called the number in their contract");
+  await healthy(admin);
+  await admin.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(admin.getByText(`The second step of ${email} was removed`)).toBeVisible();
+  await expect(admin.getByRole("button", { name: `Lost phone… ${email}` })).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await atHome(page, "Marula Foods");
+  await iet.context().close();
+  await admin.context().close();
 });

@@ -1,6 +1,6 @@
 # Production readiness report
 
-30 December 2026, after Prompt 9.
+30 December 2026, after Prompt 9 and two-step sign-in for customers.
 
 ## Verdict: not ready for production
 
@@ -14,7 +14,7 @@ The code passes its checks. What stops a launch is that **Imboni has never run w
 | Real AI answers: one run with each provider that is offered | IET adds the keys |
 | Real email for confirming accounts and new passwords | IET connects a provider |
 | One real payment, and a refund, with Flutterwave | IET's Flutterwave account |
-| Privacy policy, terms, contact address, and the right to use the five background photos | IET, with a lawyer |
+| Privacy policy, terms, contact address, and the right to use the eight background photos | IET, with a lawyer |
 | A security test by someone who didn't build it | IET |
 
 ## How to read this
@@ -24,14 +24,14 @@ The code passes its checks. What stops a launch is that **Imboni has never run w
 - **Failed**: required, and not there or not working.
 - **Untested**: built, never tried where it counts.
 
-What ran: **518 backend tests, 115 browser tests** (one more is skipped on phones, where dragging isn't offered), **88 unit tests**, a load test, a backup check and a full restore. The same tests run on GitHub at every change.
+What ran: **522 backend tests, 121 browser tests** (one more is skipped on phones, where dragging isn't offered), **88 unit tests**, a load test, a backup check and a full restore. The same tests run on GitHub at every change.
 
 ## Security
 
 | Requirement | Result | Why |
 |---|---|---|
 | Sign-in and sessions | **Passed** | Forged, expired and foreign tokens are refused. Signing out ends the token at once. Administrators need a second step, checked by the API on every route |
-| Two-step sign-in for customers | **Failed** | Not offered yet |
+| Two-step sign-in for customers | **Passed** | People turn it on themselves, and an owner can ask it of the whole company. A stolen password then opens nothing: tried on every company route, and for changing the password or removing the second step. Untested on the hosted project |
 | Tenant isolation and RLS | **Passed** | Every table has forced RLS. Every company route was called with another company's IDs. Tests find new tables and routes by themselves |
 | Backend authorization, roles and permissions | **Passed** | Read from the database on every request, and again when an action is carried out |
 | Storing secrets | **Partial** | Companies' keys are encrypted and never return to a browser, and none are in the repository's history. The key that encrypts them can't be exchanged without entering them all again |

@@ -13,6 +13,7 @@ import { Pagination } from "@ui/pagination";
 import { QueryState } from "@ui/query-state";
 import { SearchField } from "@ui/search-field";
 import { formatDate, formatDateTime } from "@ui/time";
+import { TwoStepCard } from "@ui/two-step";
 import { useSave, type FormValues } from "@ui/use-save";
 import { useUrlState } from "@ui/use-url-state";
 import { api, auditQuery, PLATFORM, plansQuery, sessionQuery, settingsQuery, staffQuery, unwrap, type Plan, type StaffMember } from "@/lib/api";
@@ -134,6 +135,7 @@ export function ServiceSettings() {
         {(data) => <div className="grid max-w-2xl gap-4">{SWITCHES.map((item) => <Switch key={item.title} item={item} settings={data} />)}</div>}
       </QueryState>
       <div className="mt-4 max-w-2xl"><BillingSetupCard /></div>
+      <div className="mt-4 max-w-2xl"><TwoStepCard required="Administrators always need it, so you will have to set it up again." /></div>
     </>
   );
 }

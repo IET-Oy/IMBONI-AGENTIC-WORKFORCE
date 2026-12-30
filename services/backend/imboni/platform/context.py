@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from imboni.core.db import Connection, fetch_one, user_transaction
 from imboni.core.errors import AppError
-from imboni.core.security import CurrentIdentity
+from imboni.core.security import CurrentIdentity, two_step_required
 
 
 @dataclass(frozen=True)
@@ -66,9 +66,7 @@ async def _staff(request: Request, identity: CurrentIdentity) -> AsyncIterator[S
             raise AppError(403, "not_platform_staff", "This account has no platform access.")
         if not identity.two_step:
             # A stolen password alone must never open every customer's account.
-            raise AppError(
-                403, "two_step_required", "Confirm your sign-in with a code from your app."
-            )
+            raise two_step_required("Administrators always sign in with a second step.")
         user = await fetch_one(
             conn, "select email, full_name from app.users where id = %s", (identity.user_id,)
         )

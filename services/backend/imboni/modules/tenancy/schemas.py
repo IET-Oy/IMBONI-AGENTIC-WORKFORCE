@@ -74,8 +74,13 @@ class WorkspaceSettings(CreateWorkspace):
         return self
 
 
+class SignInRules(BaseModel):
+    require_two_step: bool
+
+
 class WorkspaceDetail(WorkspaceSettings):
     id: UUID
+    require_two_step: bool
     status: Literal["active", "suspended", "cancelled"]
     # It only has to pay, and its billing page still works.
     suspended_for_billing: bool

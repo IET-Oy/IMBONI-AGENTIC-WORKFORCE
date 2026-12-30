@@ -414,6 +414,74 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/sign-in-rules": {
+      "put": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Set Sign In Rules",
+        "operationId": "setSignInRules",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRules"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/deactivate": {
       "post": {
         "tags": [
@@ -28993,6 +29061,19 @@
         ],
         "title": "Share"
       },
+      "SignInRules": {
+        "properties": {
+          "require_two_step": {
+            "type": "boolean",
+            "title": "Require Two Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "require_two_step"
+        ],
+        "title": "SignInRules"
+      },
       "SignInUrl": {
         "properties": {
           "url": {
@@ -33022,6 +33103,10 @@
             "format": "uuid",
             "title": "Id"
           },
+          "require_two_step": {
+            "type": "boolean",
+            "title": "Require Two Step"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -33091,6 +33176,7 @@
           "work_start",
           "work_end",
           "id",
+          "require_two_step",
           "status",
           "suspended_for_billing",
           "created_at",

@@ -142,7 +142,7 @@ const FIELDS: Record<string, string> = {
   assignee_name: "Assigned to", due_on: "Due", is_archived: "Archived", parent_name: "Part of", also_changed: "Also changed", max_autonomy: "Most independence allowed",
   handed_over_to: "Handed over to", tasks_moved: "Open tasks handed over", tasks_unassigned: "Open tasks left without anyone",
   max_items: "Pieces of work", max_rounds: "Plans", item_hours: "Hours for one piece", budget_micros: "Limit, in millionths of a dollar",
-  escalate_after_days: "Days until an overdue task is passed on", run_hours: "Hours a run may take", project_name: "Project", parent_title: "Part of",
+  escalate_after_days: "Days until an overdue task is passed on", require_two_step: "Second step for everyone", run_hours: "Hours a run may take", project_name: "Project", parent_title: "Part of",
   delete_on: "Delete on", ai_shared: "Every AI employee", agents: "AI employees", audience: "For whose work", ocr_languages: "Languages in scans",
   meaning_provider: "Search by meaning", conversation_file_days: "Days to keep files of conversations", task_file_days: "Days to keep files of tasks",
   task_note_days: "Days to keep notes for one task", agent_note_days: "Days to keep notes for all work",

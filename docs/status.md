@@ -32,7 +32,7 @@ Updated 2026-12-30, after Prompt 9 (production readiness). **Imboni is not ready
 
 | Feature | Status |
 |---|---|
-| Frosted cards that float over five photos, on every page of the company app and platform administration, with content shown as on a phone | Implemented |
+| Frosted cards that float over eight photos, on every page of the company app and platform administration, with content shown as on a phone | Implemented |
 | Day (the default) and evening looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
 | Layouts for phones, folded and unfolded phones, tablets, desktops and large monitors | Implemented. Tested at those sizes in Chromium, not on real devices |
 | Finding a page by name (Ctrl or Command with K), and a dock with shortcuts on large screens | Implemented |
@@ -164,11 +164,12 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Accounts: search, suspend, reactivate | Implemented |
 | Plans, prices and limits | Implemented |
 | Platform health: services, requests, failures, answer time, scheduled jobs, AI services, waiting work, errors with a reference, database, processes | Implemented, measured by Imboni itself. An address for a watcher outside exists (`/status`), but **no watcher is set up** |
-| Two-step sign-in for administrators | Implemented and required. Not offered in the company app yet |
+| Two-step sign-in for administrators | Implemented and required |
+| Removing the second step of someone who lost their phone, with a reason in the audit log | Implemented |
 | Opening and closing company registration, pausing AI for every company | Implemented |
 | Administrators and platform audit log | Implemented |
 
-Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 8 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 9, without the two-step migration, and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
 
 ## Protection and recovery
 
@@ -176,6 +177,7 @@ Nothing is deployed. A Supabase project for testing exists in Frankfurt with the
 |---|---|
 | Limits on requests, for a sign-in, an address and refused sign-ins, and on the size of what is sent | Implemented in both APIs, counted per process |
 | Signing out, or changing the password, ends the other tokens at once | Implemented |
+| Two-step sign-in for customers with an authenticator app, a spare app, and a rule that everyone in the company needs it | Implemented. Text messages and single-use spare codes are **unavailable** |
 | Logs without names, texts or keys, and a reference for every request | Implemented |
 | Encrypted backup of the database and the files, a monthly check, and a restore into a new project | Scripts, tried locally. **Not scheduled**, and never tried on the hosted services |
 | Known security holes in packages | Checked in CI, with weekly suggestions for updates |
@@ -196,10 +198,9 @@ The page says only what this list says. The dashboard on it is marked as an exam
 
 ## Known limits
 
-- A new administrator sets up two-step sign-in with the password alone, so do it the same day. Customers can't use two steps yet.
+- A new administrator sets up two-step sign-in with the password alone, so do it the same day. The same is true for someone who joins a company that asks for it.
 - The limits on requests count per process. A flood from many addresses has to be stopped by the host in front.
 - The key that locks companies' saved keys can't be exchanged without them entering those keys again.
 - Everyone whose role can see tasks, messages or documents sees the whole company's. Department limits apply to changing them, not to reading. Documents are the exception: each can be limited.
 - Files uploaded before a language was added in the document settings stay as they were read. Choose *Read again* on their page.
 - If the database fails at the exact moment a document is saved, its file remains in storage until a daily job removes it.
-- The CI workflow has not run on GitHub yet.

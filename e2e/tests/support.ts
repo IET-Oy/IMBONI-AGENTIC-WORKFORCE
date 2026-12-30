@@ -248,13 +248,16 @@ export async function signInToPlatform(page: Page, email: string) {
 }
 
 /** Sets up an authenticator app, as every administrator has to the first time. Returns its secret. */
-export async function setUpSecondStep(page: Page) {
-  await expect(page.getByRole("heading", { name: "Protect your sign-in" })).toBeVisible();
+export async function setUpSecondStep(page: Page, title = "Protect your sign-in") {
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByRole("img", { name: /authenticator app/ })).toBeVisible();
   const secret = (await page.locator("code").textContent())!;
   await confirmSecondStep(page, secret);
   return secret;
 }
+
+/** One code works once, so wait for the next. */
+export const nextCode = (page: Page) => page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
 
 export async function confirmSecondStep(page: Page, secret: string) {
   await page.getByLabel("Code").fill(oneTimeCode(secret));

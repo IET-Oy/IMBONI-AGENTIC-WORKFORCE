@@ -21,6 +21,7 @@ from imboni.modules.tenancy.schemas import (
     InvitationToken,
     Member,
     MemberStatus,
+    SignInRules,
     UpdateMember,
     WorkspaceDetail,
     WorkspaceRef,
@@ -49,6 +50,13 @@ async def get_workspace(ctx: Workspace) -> WorkspaceDetail:
 @router.put("/workspaces/{workspace_id}", operation_id="updateWorkspace")
 async def update_workspace(body: WorkspaceSettings, ctx: CanUpdate) -> WorkspaceDetail:
     return await workspaces.update(ctx, body)
+
+
+@router.put("/workspaces/{workspace_id}/sign-in-rules", operation_id="setSignInRules")
+async def set_sign_in_rules(
+    body: SignInRules, ctx: Workspace, identity: CurrentIdentity
+) -> WorkspaceDetail:
+    return await workspaces.set_sign_in_rules(ctx, body, two_step=identity.two_step)
 
 
 class ConfirmDeactivation(BaseModel):

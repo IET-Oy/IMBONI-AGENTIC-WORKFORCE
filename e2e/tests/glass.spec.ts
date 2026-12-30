@@ -56,7 +56,7 @@ for (const look of ["day", "evening"] as const) {
       expect(await spare(), name).toEqual([0, 0]);
       await readable(page);
     }
-    expect(photos.size).toBe(5);
+    expect(photos.size).toBe(8);
     // A new page starts at its top, although the sheet stays where it is.
     await open(page, "Governance");
     await expect.poll(() => page.locator("#content").evaluate((element) => element.scrollTop)).toBe(0);

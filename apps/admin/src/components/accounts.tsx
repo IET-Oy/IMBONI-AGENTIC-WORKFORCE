@@ -19,6 +19,7 @@ const PAGE_SIZE = 25;
 export function Accounts() {
   const url = useUrlState();
   const [changing, setChanging] = useState<Account>();
+  const [unlocking, setUnlocking] = useState<Account>();
   const status = known(url.get("status"), ACCOUNT_STATUS);
   const accounts = useQuery(accountsQuery({ q: url.get("q") || undefined, status, page: url.page, page_size: PAGE_SIZE }));
   return (
@@ -43,6 +44,7 @@ export function Accounts() {
                     </div>
                     {account.is_staff && <Badge>Administrator</Badge>}
                     <Badge tone={ACCOUNT_STATUS[account.status].tone}>{ACCOUNT_STATUS[account.status].label}</Badge>
+                    {account.has_two_step && <Button variant="quiet" aria-label={`Lost phone… ${account.email}`} onClick={() => setUnlocking(account)}>Lost phone…</Button>}
                     {!account.is_staff && (
                       <Button variant="quiet" aria-label={`${account.status === "active" ? "Suspend" : "Reactivate"} ${account.email}`} onClick={() => setChanging(account)}>
                         {account.status === "active" ? "Suspend" : "Reactivate"}
@@ -56,8 +58,26 @@ export function Accounts() {
           )}
         </QueryState>
       </Card>
+      {unlocking && <LostPhoneDialog account={unlocking} onClose={() => setUnlocking(undefined)} />}
       {changing && <StatusDialog account={changing} onClose={() => setChanging(undefined)} />}
     </>
+  );
+}
+
+function LostPhoneDialog({ account, onClose }: { account: Account; onClose: () => void }) {
+  const save = useSave({
+    save: (values: FormValues) => unwrap(api.POST("/v1/accounts/{account_id}/remove-second-step", {
+      params: { path: { account_id: account.id } }, body: { reason: values.text("reason") },
+    })),
+    message: `The second step of ${account.email} was removed`,
+    refresh: PLATFORM,
+    onDone: onClose,
+  });
+  return (
+    <FormDialog title="Remove the second step?" submit="Remove" tone="danger" saving={save} onSubmit={(values) => save.mutate(values)} onClose={onClose}>
+      <p className="text-sm wrap-break-word"><strong>First make sure that it is really them</strong>, for example by calling a number you already know. After this, the password alone opens {account.email}, and they are signed out everywhere.</p>
+      <TextArea label="Reason" name="reason" minLength={3} maxLength={500} hint="Kept in the platform audit log. Say how you checked who they are." required />
+    </FormDialog>
   );
 }
 

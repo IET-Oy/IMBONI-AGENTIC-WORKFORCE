@@ -1,13 +1,21 @@
 "use client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { ToastProvider } from "./toast";
 import { ApiError } from "./api";
+import { TwoStep } from "./two-step";
 
+/** Wherever the API asks for a second step, that takes the place of the page. Then the page starts again. */
 export function Providers({ children }: { children: ReactNode }) {
+  const [asked, setAsked] = useState("");
   const [client] = useState(
-    () =>
-      new QueryClient({
+    () => {
+      const onError = (error: Error) => {
+        if (error instanceof ApiError && error.code === "two_step_required") setAsked(error.message);
+      };
+      return new QueryClient({
+        queryCache: new QueryCache({ onError }),
+        mutationCache: new MutationCache({ onError }),
         defaultOptions: {
           queries: {
             staleTime: 15_000,
@@ -16,11 +24,12 @@ export function Providers({ children }: { children: ReactNode }) {
               count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
           },
         },
-      }),
+      });
+    },
   );
   return (
     <QueryClientProvider client={client}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>{asked ? <TwoStep reason={asked} done={() => { client.clear(); setAsked(""); }} /> : children}</ToastProvider>
     </QueryClientProvider>
   );
 }

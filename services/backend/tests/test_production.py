@@ -4,6 +4,7 @@ hostile instructions, outages and recovery."""
 import io
 import json
 import logging
+import re
 import subprocess
 import sys
 import time
@@ -27,12 +28,14 @@ from imboni.main import create_app
 from imboni.platform.main import create_platform_app
 from imboni.platform.operations import _job_state, _provider_state
 from tests.conftest import (
+    PASSWORD,
     PUBLISHABLE_KEY,
     SECRET_KEY,
     SUPABASE_URL,
     Account,
     api_settings,
     role_url,
+    two_step,
 )
 from tests.stand_in import Say, plan, result
 from tests.test_engine import give, hire, look, start, steps, use
@@ -178,6 +181,112 @@ def test_every_platform_route_needs_the_second_step(sign_up, platform_client, ad
             assert "items" not in answer.text
             looked += 1
     assert looked > 25
+
+
+# Two steps for everyone --------------------------------------------------------------------------
+
+
+def confirmed(account):
+    """The same person, signed in with their second step."""
+    again = Account(account.client, account.id, account.email, two_step(account.token))
+    again.workspace = account.workspace
+    return again
+
+
+def password_token(email):
+    answer = httpx.post(
+        f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
+        headers={"apikey": PUBLISHABLE_KEY},
+        json={"email": email, "password": PASSWORD},
+    )
+    answer.raise_for_status()
+    return answer.json()["access_token"]
+
+
+def with_password(account):
+    """A new sign-in with the password alone, as a thief would have."""
+    thief = Account(account.client, account.id, account.email, password_token(account.email))
+    thief.workspace = account.workspace
+    return thief
+
+
+def test_whoever_turns_it_on_is_safe_from_a_stolen_password(owner):
+    both = confirmed(owner)
+    assert both.call("GET", "/v1/me").is_success
+    assert both.ws("GET").is_success
+    thief = with_password(owner)
+    for method, path in (
+        ("GET", "/v1/me"),
+        ("POST", "/v1/me/deactivate"),
+        ("POST", "/v1/workspaces"),
+    ):
+        body = {"name": "New", "country": "FI", "currency": "EUR", "timezone": "Europe/Helsinki"}
+        assert code(thief.call(method, path, json=body)) == (403, "two_step_required"), path
+    assert code(thief.ws("GET", "/members")) == (403, "two_step_required")
+    # Nor can the thief add an app, change the password or remove the second step.
+    headers = {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {thief.token}"}
+    auth = f"{SUPABASE_URL}/auth/v1"
+    new = {"factor_type": "totp", "friendly_name": "thief"}
+    assert httpx.post(f"{auth}/factors", headers=headers, json=new).status_code == 403
+    change = httpx.put(f"{auth}/user", headers=headers, json={"password": "another-long-one"})
+    assert change.status_code in (400, 401, 403), change.text
+    mine = httpx.get(f"{auth}/user", headers=headers).json()["factors"][0]["id"]
+    assert httpx.delete(f"{auth}/factors/{mine}", headers=headers).status_code >= 400
+
+
+def test_every_company_route_needs_the_second_step(owner):
+    """New routes are found by themselves."""
+    confirmed(owner)
+    headers = {"Authorization": f"Bearer {with_password(owner).token}"}
+    looked = 0
+    for path, methods in owner.client.app.openapi()["paths"].items():
+        if not path.startswith("/v1/workspaces/{workspace_id}"):
+            continue
+        address = path.replace("{workspace_id}", owner.workspace)
+        address = re.sub(r"{\w+}", owner.id, address)
+        for method in methods:
+            answer = owner.client.request(method, address, headers=headers, json={})
+            assert answer.status_code in (403, 422), (method, path, answer.status_code)
+            if answer.status_code == 403:
+                assert answer.json()["error"]["code"] == "two_step_required", (method, path)
+            looked += 1
+    assert looked > 100
+
+
+def test_a_company_can_ask_everyone_for_it(owner, join):
+    guest = join(owner, "administrator")
+    rules = {"require_two_step": True}
+    assert guest.ws("PUT", "/sign-in-rules", json=rules).status_code == 403
+    assert code(owner.ws("PUT", "/sign-in-rules", json=rules)) == (409, "two_step_first")
+    boss = confirmed(owner)
+    assert boss.ws("PUT", "/sign-in-rules", json=rules).json()["require_two_step"] is True
+    # Their own account is open, but this company isn't.
+    assert guest.call("GET", "/v1/me").is_success
+    assert code(guest.ws("GET")) == (403, "two_step_required")
+    assert code(guest.ws("GET", "/billing")) == (403, "two_step_required")
+    assert confirmed(guest).ws("GET").is_success
+    entries = boss.ws("GET", "/audit-log").json()["items"]
+    assert entries[0]["details"] == {"require_two_step": {"from": False, "to": True}}
+    assert boss.ws("PUT", "/sign-in-rules", json={"require_two_step": False}).is_success
+
+
+def test_support_helps_someone_who_lost_their_phone(owner, staff):
+    both = confirmed(owner)
+    path = f"/v1/accounts/{owner.id}/remove-second-step"
+    found = staff.call("GET", "/v1/accounts", params={"q": owner.email}).json()["items"][0]
+    assert found["has_two_step"] is True
+    assert staff.call("POST", path, json={"reason": ""}).status_code == 422
+    answer = staff.call("POST", path, json={"reason": "Called them back"})
+    assert answer.json()["has_two_step"] is False
+    # Signed out everywhere, and the password alone is enough again.
+    assert both.call("GET", "/v1/me").status_code == 401
+    assert with_password(owner).ws("GET").is_success
+    entry = staff.call("GET", "/v1/audit").json()["items"][0]
+    assert entry["action"] == "account.second_step_removed"
+    assert entry["details"] == {"reason": "Called them back"}
+    assert code(staff.call("POST", path, json={"reason": "Again"})) == (409, "no_second_step")
+    own = f"/v1/accounts/{staff.id}/remove-second-step"
+    assert code(staff.call("POST", own, json={"reason": "Mine"})) == (409, "own_account")
 
 
 # Answers and logs -----------------------------------------------------------------------------

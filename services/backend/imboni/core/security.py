@@ -19,6 +19,10 @@ _bearer = HTTPBearer(auto_error=False, description="Supabase access token")
 ALGORITHMS = ["ES256", "RS256", "EdDSA"]
 
 
+def two_step_required(message: str) -> AppError:
+    return AppError(403, "two_step_required", message)
+
+
 @dataclass(frozen=True)
 class Identity:
     user_id: UUID

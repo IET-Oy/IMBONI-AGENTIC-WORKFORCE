@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/accounts/{account_id}/remove-second-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Second Step */
+        post: operations["removeSecondStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/plans": {
         parameters: {
             query?: never;
@@ -628,6 +645,8 @@ export interface components {
             company_count: number;
             /** Is Staff */
             is_staff: boolean;
+            /** Has Two Step */
+            has_two_step: boolean;
         };
         /** AddStaff */
         AddStaff: {
@@ -1607,6 +1626,11 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** RemoveSecondStep */
+        RemoveSecondStep: {
+            /** Reason */
+            reason: string;
+        };
         /** Report */
         Report: {
             /**
@@ -2367,6 +2391,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetAccountStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    removeSecondStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveSecondStep"];
             };
         };
         responses: {

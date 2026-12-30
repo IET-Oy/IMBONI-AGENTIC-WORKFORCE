@@ -44,6 +44,8 @@ The two APIs, the worker and the engine are one codebase and one container image
 
 Permissions are read on every request, so a changed role applies immediately. The apps hide buttons people can't use, but that is only for convenience.
 
+**Two-step sign-in.** Supabase Auth keeps the authenticator apps and checks the codes; a token says whether a code was given. `core/context.py` refuses (`two_step_required`) a token without one when the person has an app (`app.has_second_step()`), or when the company asks it of everyone (`tenants.require_two_step`). In the browser, `providers.tsx` sees that answer from any request and shows the code page in place of the app. Work that AI employees do for someone isn't affected.
+
 ## Platform administration
 
 Administrators see registration details, owners' names and emails, plans and usage totals. Their database role has no access to tasks, messages, documents, reports, approvals or AI employees, so a mistake in the platform API can't reveal them. Being an administrator gives no access to any company. IET Oy's own workspace is an ordinary company in the company app.
@@ -134,7 +136,7 @@ The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performa
 
 Both apps float over a photo. The sheet that holds a page is clear, and the cards, the menu and the panes on it are frosted glass. All of it comes from `packages/ui`:
 
-- `scene.tsx` chooses which of the five photos in `scenes/` a page has. **Adding a page:** add the last part of its address there.
+- `scene.tsx` chooses which of the eight photos in `scenes/` a page has: calm ones behind long lists, and never the same as its neighbour in the menu. **Adding a page:** add the last part of its address there.
   Each photo is there twice, the small one for phones. The product owner supplied them.
 - `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
   for the one sheet, `glass-card` for the cards, `glass-plate` for titles and filters between them, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.

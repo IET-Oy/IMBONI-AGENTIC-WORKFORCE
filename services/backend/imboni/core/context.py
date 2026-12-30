@@ -15,7 +15,7 @@ from fastapi import Depends, Request
 from imboni.core.db import Connection, fetch_one, set_tenant, user_transaction
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
-from imboni.core.security import CurrentIdentity, Identity
+from imboni.core.security import CurrentIdentity, Identity, two_step_required
 
 
 @asynccontextmanager
@@ -23,13 +23,17 @@ async def _active_user(request: Request, identity: Identity) -> AsyncIterator[Co
     async with user_transaction(request.app.state.pool, identity.user_id) as conn:
         user = await fetch_one(
             conn,
-            "select status, app.session_is_open(%s) as signed_in from app.users where id = %s",
+            "select status, app.session_is_open(%s) as signed_in, app.has_second_step() as two_step"
+            " from app.users where id = %s",
             (identity.session_id, identity.user_id),
         )
         if user is None or not user["signed_in"]:
             raise AppError(401, "not_authenticated", "Sign in to continue.")
         if user["status"] != "active":
             raise AppError(403, "account_inactive", f"Your account is {user['status']}.")
+        if user["two_step"] and not identity.two_step:
+            # Whoever turned it on must not be reachable with the password alone.
+            raise two_step_required("Your account is protected with a second step.")
         yield conn
 
 
@@ -131,7 +135,7 @@ async def get_workspace_context(
 ) -> WorkspaceContext:
     row = await fetch_one(
         conn,
-        "select t.status, t.suspended_for"
+        "select t.status, t.suspended_for, t.require_two_step"
         " from app.memberships m join app.tenants t on t.id = m.tenant_id"
         " where m.tenant_id = %s and m.user_id = %s and m.status = 'active'",
         (workspace_id, identity.user_id),
@@ -139,6 +143,8 @@ async def get_workspace_context(
     if row is None:
         # The same answer whether the workspace is missing or belongs to someone else.
         raise AppError(404, "workspace_not_found", "Workspace not found.")
+    if row["require_two_step"] and not identity.two_step:
+        raise two_step_required("This company asks everyone to sign in with a second step.")
     path = f"/v1/workspaces/{workspace_id}"
     # Always possible: a company that can't work must still be able to see why, and to pay.
     is_billing = request.url.path.lower().startswith(f"{path}/billing")

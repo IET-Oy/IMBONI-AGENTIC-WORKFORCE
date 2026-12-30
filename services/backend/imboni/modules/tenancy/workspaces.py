@@ -2,13 +2,18 @@ from uuid import UUID
 
 from psycopg.errors import CheckViolation
 
-from imboni.core.context import WorkspaceContext, load_context, lock_workspace
+from imboni.core.context import WorkspaceContext, load_context, lock_workspace, not_allowed
 from imboni.core.db import Connection, fetch_one, set_tenant
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.tenancy.schemas import CreateWorkspace, WorkspaceDetail, WorkspaceSettings
+from imboni.modules.tenancy.schemas import (
+    CreateWorkspace,
+    SignInRules,
+    WorkspaceDetail,
+    WorkspaceSettings,
+)
 from imboni.modules.workforce import departments
 
 
@@ -78,6 +83,34 @@ async def update(ctx: WorkspaceContext, body: WorkspaceSettings) -> WorkspaceDet
             target_id=ctx.tenant_id,
             target_label=body.name,
             details=changes,
+        )
+    return await detail(ctx)
+
+
+async def set_sign_in_rules(
+    ctx: WorkspaceContext, body: SignInRules, *, two_step: bool
+) -> WorkspaceDetail:
+    ctx = await lock_workspace(ctx)
+    if not ctx.is_owner:
+        raise not_allowed("Only an owner can change how people sign in.")
+    if body.require_two_step and not two_step:
+        # Or the owner could shut everyone out, themselves first.
+        raise AppError(409, "two_step_first", "Turn on two-step sign-in for yourself first.")
+    before = await detail(ctx)
+    if before.require_two_step != body.require_two_step:
+        await ctx.conn.execute(
+            "update app.tenants set require_two_step = %s where id = %s",
+            (body.require_two_step, ctx.tenant_id),
+        )
+        await audit.record(
+            ctx,
+            "workspace.updated",
+            target_type="workspace",
+            target_id=ctx.tenant_id,
+            target_label=before.name,
+            details={
+                "require_two_step": {"from": before.require_two_step, "to": body.require_two_step}
+            },
         )
     return await detail(ctx)
 

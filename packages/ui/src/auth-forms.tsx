@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "./button";
-import { Notice } from "./feedback";
+import { Loading, Notice } from "./feedback";
 import { TextField } from "./field";
+import { SignOutButton } from "./sign-out";
 import { supabase } from "./supabase";
+import { CodeForm } from "./two-step";
 
 const PASSWORD_MIN = 10;
 const link = "text-brand font-semibold underline underline-offset-4";
@@ -144,6 +146,12 @@ export function ForgotPasswordForm() {
 }
 
 export function ResetPasswordForm() {
+  // The link in an email alone must not open an account that has a second step.
+  const [step, setStep] = useState<"looking" | "code" | "password">("looking");
+  useEffect(() => {
+    supabase().auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) =>
+      setStep(data?.nextLevel === "aal2" && data.currentLevel !== "aal2" ? "code" : "password"));
+  }, []);
   const form = useAuthForm(async ({ password = "" }) => {
     const { auth } = supabase();
     const { error } = await auth.updateUser({ password });
@@ -153,6 +161,8 @@ export function ResetPasswordForm() {
     go("/");
     return null;
   });
+  if (step === "looking") return <Loading rows={2} />;
+  if (step === "code") return <CodeForm reason="Your account is protected with a second step." done={() => setStep("password")} cancel={<SignOutButton />} />;
   return (
     <Form form={form} submitLabel="Save new password">
       <TextField

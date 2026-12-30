@@ -5,11 +5,12 @@ import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Dialog } from "@ui/dialog";
 import { Badge, Card, Notice, PageHeader } from "@ui/feedback";
-import { SelectField, TextArea, TextField } from "@ui/field";
+import { Checkbox, SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
 import { useToast } from "@ui/toast";
+import { TwoStepCard } from "@ui/two-step";
 import { useSave } from "@ui/use-save";
 import WorkspaceFields from "@/components/workspace-fields";
 import { supabase } from "@ui/supabase";
@@ -24,11 +25,39 @@ export function SettingsPage() {
       <div className="max-w-2xl space-y-6">
         <CompanySettings />
         <Profile />
+        <SignIn />
         <SupportRequests />
         <Leave />
         <CloseAccount />
         <DeactivateCompany />
       </div>
+    </>
+  );
+}
+
+/** Everyone decides for themselves, unless an owner asks it of the whole company. */
+function SignIn() {
+  const { workspace, can, open } = useWorkspace();
+  const owner = can("workspace.deactivate"); // Only owners have it.
+  const asked = workspace.require_two_step;
+  const save = useSave({
+    save: (require_two_step: boolean) => unwrap(api.PUT("/v1/workspaces/{workspace_id}/sign-in-rules", { params: { path: { workspace_id: workspace.id } }, body: { require_two_step } })),
+    message: (saved) => (saved.require_two_step ? "Everyone now needs a second step" : "The second step is now each person's choice"),
+    refresh: workspaceKey(workspace.id),
+  });
+  return (
+    <>
+      <TwoStepCard onAdded={() => save.reset()} required={asked ? `${workspace.name} asks everyone for it, so you will have to set it up again to open it.` : undefined} />
+      {(owner || asked) && (
+        <Card className="p-5">
+          <h2 className="text-lg font-semibold">How people sign in</h2>
+          {save.error && <div className="mt-3"><Notice tone="error">{save.error.message}</Notice></div>}
+          {owner ? (
+            <Checkbox label="Everyone needs two-step sign-in" checked={save.isPending ? save.variables : asked} disabled={!open || save.isPending} onChange={(event) => save.mutate(event.target.checked)}
+              hint={`Who doesn't have it yet sets it up the next time they open ${workspace.name}.`} />
+          ) : <p className="mt-1 text-sm">{workspace.name} asks everyone to sign in with a second step.</p>}
+        </Card>
+      )}
     </>
   );
 }

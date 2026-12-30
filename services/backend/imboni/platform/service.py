@@ -114,10 +114,15 @@ class Account(BaseModel):
     created_at: datetime
     company_count: int
     is_staff: bool
+    has_two_step: bool
 
 
 class SetAccountStatus(BaseModel):
     status: Literal["active", "suspended"]
+    reason: Annotated[str, text(500, 3)]
+
+
+class RemoveSecondStep(BaseModel):
     reason: Annotated[str, text(500, 3)]
 
 
@@ -372,7 +377,9 @@ _ACCOUNT = """
     select u.id, u.email, u.full_name, u.status, u.created_at,
       (select count(*) from app.memberships m
         where m.user_id = u.id and m.status = 'active') as company_count,
-      exists (select 1 from app.platform_staff s where s.user_id = u.id and s.is_active) as is_staff
+      exists (select 1 from app.platform_staff s
+        where s.user_id = u.id and s.is_active) as is_staff,
+      app.platform_has_second_step(u.id) as has_two_step
     from app.users u where true
 """
 
@@ -414,6 +421,28 @@ async def set_account_status(
             details={"reason": body.reason},
         )
     return Account.model_validate({**row, "status": body.status})
+
+
+async def remove_second_step(
+    staff: StaffContext, account_id: UUID, body: RemoveSecondStep
+) -> Account:
+    """For someone who lost their phone. They sign in again with their password alone."""
+    if account_id == staff.user_id:
+        raise AppError(409, "own_account", "You can't change your own account here.")
+    row = await fetch_one(staff.conn, _ACCOUNT + " and u.id = %s", (account_id,))
+    if row is None:
+        raise AppError(404, "account_not_found", "Account not found.")
+    if not row["has_two_step"]:
+        raise AppError(409, "no_second_step", "This account has no second step.")
+    await staff.conn.execute("select app.platform_remove_second_step(%s)", (account_id,))
+    await staff.record(
+        "account.second_step_removed",
+        target_type="account",
+        target_id=account_id,
+        target_label=row["email"],
+        details={"reason": body.reason},
+    )
+    return Account.model_validate({**row, "has_two_step": False})
 
 
 _PLAN = """

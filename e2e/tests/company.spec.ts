@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { atHome, healthy, join, linkFromEmail, newCompany, open } from "./support";
+import { atHome, confirmSecondStep, healthy, join, linkFromEmail, newCompany, nextCode, open, readable, secondPerson, setUpSecondStep } from "./support";
 
 test("someone joins by invitation, and roles apply", async ({ page, browser }) => {
   await newCompany(page, "Baobab Logistics");
@@ -221,4 +221,76 @@ test("an API outage is shown as an error, not as empty data", async ({ page }) =
   await page.unroute("**/members?**");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("cell", { name: /^Amina Owner/ })).toBeVisible();
+});
+
+test("two-step sign-in is turned on, asked for, asked of everyone and turned off", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const email = await newCompany(page, "Baobab Legal");
+  const { guest } = await join(browser, page, "Baobab Legal", "Neema Guest", "Employee");
+  await open(page, "Settings");
+  await page.getByLabel("Everyone needs two-step sign-in").click();
+  await expect(page.getByText("Turn on two-step sign-in for yourself first")).toBeVisible();
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await healthy(page);
+  await readable(page);
+  const secret = await setUpSecondStep(page, "Turn on two-step sign-in");
+  await expect(page.getByText("Two-step sign-in is on")).toBeVisible();
+  await expect(page.getByText("Authenticator app 1")).toBeVisible();
+  await expect(page.getByText("Turn on two-step sign-in for yourself first")).toHaveCount(0);
+  await healthy(page);
+  await expect(page.getByText("Two-step sign-in is on")).toHaveCount(0, { timeout: 15_000 });
+  await page.getByRole("heading", { name: "Two-step sign-in" }).scrollIntoViewIfNeeded();
+  await readable(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${test.info().project.name}-two-step.png` });
+
+  // Now the owner can ask it of everyone. The guest's page gives way, and comes back afterwards.
+  await page.getByLabel("Everyone needs two-step sign-in").click();
+  await expect(page.getByText("Everyone now needs a second step")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText("This company asks everyone to sign in with a second step.")).toBeVisible();
+  await healthy(guest);
+  await setUpSecondStep(guest);
+  await atHome(guest, "Baobab Legal");
+  await guest.context().close();
+
+  // The link for a new password isn't enough on its own.
+  const elsewhere = await secondPerson(browser, page);
+  await elsewhere.goto("/forgot-password");
+  await elsewhere.getByLabel("Email").fill(email);
+  await elsewhere.getByRole("button", { name: "Send reset link" }).click();
+  await expect(elsewhere.getByText("a reset link is on its way")).toBeVisible();
+  await expect(async () => expect(await linkFromEmail(email)).toContain("type=recovery")).toPass();
+  await elsewhere.goto(await linkFromEmail(email));
+  await expect(elsewhere.getByText("Your account is protected with a second step.")).toBeVisible();
+  await expect(elsewhere.getByLabel("New password")).toHaveCount(0);
+  await healthy(elsewhere);
+  await nextCode(elsewhere);
+  await confirmSecondStep(elsewhere, secret);
+  await elsewhere.getByLabel("New password").fill("a-brand-new-password");
+  await elsewhere.getByRole("button", { name: "Save new password" }).click();
+  await atHome(elsewhere, "Baobab Legal");
+
+  // The new password alone opens nothing.
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("a-brand-new-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Confirm it's you" })).toBeVisible();
+  await healthy(page);
+  await readable(page);
+  await nextCode(page);
+  await confirmSecondStep(page, secret);
+  await atHome(page, "Baobab Legal");
+
+  await open(page, "Settings");
+  await page.getByLabel("Everyone needs two-step sign-in").click();
+  await expect(page.getByText("The second step is now each person's choice")).toBeVisible();
+  await page.getByRole("button", { name: "Remove authenticator app 1" }).click();
+  await page.getByRole("button", { name: "Turn off", exact: true }).click();
+  await expect(page.getByText("Two-step sign-in is off")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn on" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await elsewhere.context().close();
 });

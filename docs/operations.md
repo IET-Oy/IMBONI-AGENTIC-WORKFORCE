@@ -137,7 +137,7 @@ One company seeing another's data is always the most serious kind: close the com
 | `SUPABASE_SECRET_KEY` | Create a second key in Supabase, enter it, then delete the old one | None |
 | AI, OAuth and Flutterwave keys | New one at the service, enter it, delete the old one | None |
 | `IMBONI_ENCRYPTION_KEY` | **Can't be exchanged yet.** With a new one, companies have to enter their AI keys and connect their services again | Only if it leaked |
-| An administrator's lost phone | The database owner deletes the authenticator in Supabase, under Authentication > Users. The person sets up a new one the same day | Until then the password alone could set one up |
+| Someone's lost phone | **First make sure it is really them**, for example by calling a number you already know. Then Platform app, Accounts: *Lost phone…*. For an administrator, another administrator does it. If there is no other, the database owner deletes the authenticator in Supabase, under Authentication > Users | They are signed out everywhere, and the password alone opens the account. An administrator, or someone in a company that asks for two steps, sets up a new app the same day |
 
 Replace them once a year, and the same day when someone who knew them leaves.
 
