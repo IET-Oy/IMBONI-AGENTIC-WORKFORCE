@@ -71,7 +71,7 @@ test("a team runs its work: tasks, messages, documents, approvals and a report",
   await dialog.getByLabel("Title").fill("Count the stock");
   await dialog.getByLabel("Assign to").selectOption({ label: "Lindiwe Staff" });
   await dialog.getByRole("button", { name: "Create task" }).click();
-  await expect(page.getByRole("button", { name: "Count the stock" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Count the stock" })).toBeVisible();
 
   await open(guest, "Tasks");
   await guest.getByLabel("Status of Count the stock").selectOption("done");
@@ -144,7 +144,7 @@ test("a custom role limits what someone can do", async ({ page, browser }) => {
   await guest.context().close();
 });
 
-const PAGES = ["Chief of Staff", "Tasks", "AI work", "Approvals", "Messages", "Documents", "Reports", "AI employees", "Departments", "People", "Roles", "AI settings", "Integrations", "Audit log", "Settings"];
+const PAGES = ["Chief of Staff", "Tasks", "Workflows", "AI work", "Approvals", "Messages", "Documents", "Reports", "AI employees", "Departments", "People", "Roles", "AI settings", "Integrations", "Audit log", "Settings"];
 
 test("every page of the company app is accessible and fits the screen", async ({ page }) => {
   test.setTimeout(90_000);

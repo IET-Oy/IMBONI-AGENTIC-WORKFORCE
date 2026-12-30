@@ -14,6 +14,8 @@ from imboni.modules.notifications.service import notify
 log = logging.getLogger("imboni.engine")
 Origin = Literal["system", "model", "person"]
 LIVE = "('queued', 'running', 'waiting_approval', 'waiting_colleague')"
+# Trying again from the last saved step can't change these.
+FINAL_ERRORS = ("access_lost", "no_result", "ai_declined", "ai_answer_too_long")
 _CLEAR = "lease_token = null, lease_until = null"
 
 
@@ -72,7 +74,8 @@ async def _task(scope: Scope, execution_id: UUID) -> dict[str, Any]:
     row = await fetch_one(
         scope.conn,
         "select e.parent_id, e.requested_by, e.task_id, t.title, t.status, t.initiative_id,"
-        " a.display_name"
+        " a.display_name, exists (select from app.workflow_steps s where s.tenant_id = e.tenant_id"
+        "   and s.task_id = e.task_id and s.kind in ('ai_agent', 'delegate')) as is_step"
         " from app.executions e join app.tasks t on t.id = e.task_id"
         " join app.agents a on a.id = e.agent_id where e.id = %s and e.tenant_id = %s",
         (execution_id, scope.tenant_id),
@@ -161,8 +164,8 @@ async def failed(scope: Scope, execution_id: UUID, code: str, message: str) -> N
             target_label=task["title"],
             details={"from": task["status"], "to": "blocked"},
         )
-    if task["initiative_id"]:
-        return  # the coordinator raises an issue with the next step
+    if task["initiative_id"] or task["is_step"]:
+        return  # the coordinator or the workflow tells people, with the next step
     await notify(
         scope,
         task["requested_by"],
@@ -198,6 +201,19 @@ async def try_again(
         "retrying",
         f"{message} It will be tried again.",
         details={"code": code, "in_seconds": round(wait), "attempt": row["attempt"] + 2},
+    )
+
+
+async def requeue(ctx: WorkspaceContext, execution_id: UUID) -> None:
+    """After a failure, at a person's word. Goes on from the last saved step."""
+    await ctx.conn.execute(
+        "update app.executions set status = 'queued', finished_at = null, error_code = null,"
+        " error_message = null, attempt = 0, available_at = now(), cancel_requested_at = null"
+        " where id = %s and tenant_id = %s",
+        (execution_id, ctx.tenant_id),
+    )
+    await event(
+        ctx, execution_id, "requested", "Asked to go on from the last saved step", origin="person"
     )
 
 
@@ -241,7 +257,7 @@ async def succeeded(ctx: WorkspaceContext, execution_id: UUID, result: dict[str,
     await _close_open_parts(ctx, execution_id)
     await _forget_steps(ctx, execution_id)
     task = await _task(ctx, execution_id)
-    if task["parent_id"] or task["initiative_id"]:
+    if task["parent_id"] or task["initiative_id"] or task["is_step"]:
         return
     done = result["outcome"] == "completed"
     await notify(

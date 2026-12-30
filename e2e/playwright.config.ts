@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const STAND_IN = 8200;
 const AI = {
   IMBONI_AI_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
+  // Workflows send here as well, instead of to outside addresses.
+  IMBONI_WEBHOOK_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
   IMBONI_ANTHROPIC_API_KEY: "simulated", IMBONI_OPENAI_API_KEY: "simulated", IMBONI_GOOGLE_API_KEY: "",
 };
 

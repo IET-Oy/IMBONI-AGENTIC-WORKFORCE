@@ -66,7 +66,8 @@ async def update(ctx: WorkspaceContext, body: WorkspaceSettings) -> WorkspaceDet
         await ctx.conn.execute(
             "update app.company_settings set currency = %(currency)s, timezone = %(timezone)s,"
             " working_days = %(working_days)s::smallint[], work_start = %(work_start)s,"
-            " work_end = %(work_end)s where tenant_id = %(id)s",
+            " work_end = %(work_end)s, escalate_after_days = %(escalate_after_days)s"
+            " where tenant_id = %(id)s",
             params,
         )
         await audit.record(

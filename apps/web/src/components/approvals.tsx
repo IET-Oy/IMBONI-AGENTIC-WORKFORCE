@@ -41,7 +41,7 @@ export function Approvals() {
         action={can("approvals.request") && open && <Button onClick={() => setAsking(true)}><Plus aria-hidden className="size-4" /> Ask for approval</Button>}
       />
       <div className="mb-6">
-        <Notice>If an AI employee asked to do something, approving lets it do exactly that, once. Other decisions are only recorded, so someone still has to act on them.</Notice>
+        <Notice>If an AI employee, a workflow or a finished task is waiting, your decision takes effect at once, for exactly what is shown. Requests that people write are only recorded, so someone still has to act on them.</Notice>
       </div>
       <Segmented
         label="View" value={view} options={can("approvals.decide") ? VIEWS : VIEWS.filter(([key]) => key !== "for_me")}
@@ -85,7 +85,7 @@ function ApprovalRow({ approval, onDecide }: { approval: Approval; onDecide: (de
         <Badge tone={TONE[approval.status]}>{words(approval.status)}</Badge>
       </div>
       {approval.details && <p className="wrap-break-word whitespace-pre-line">{approval.details}</p>}
-      {approval.execution_id && <ExactAction approval={approval} />}
+      <ExactAction approval={approval} />
       <p className="text-muted">
         {approval.agent_name ? `${approval.agent_name} (AI) for ${approval.requested_by_name}` : approval.requested_by_name} · {approval.department_name ?? "Whole company"} · {formatDateTime(approval.created_at, workspace.timezone)}
       </p>
@@ -117,12 +117,16 @@ function ApprovalRow({ approval, onDecide }: { approval: Approval; onDecide: (de
 function ExactAction({ approval }: { approval: Approval }) {
   const { workspace } = useWorkspace();
   const toolName = useToolName();
+  const [path, label] = approval.workflow_run_id ? [`workflows/runs/${approval.workflow_run_id}`, "See the workflow run"]
+    : approval.task_id ? [`tasks/${approval.task_id}`, "See the task"] : [`work/${approval.execution_id}`, "See the work"];
+  if (!approval.workflow_run_id && !approval.task_id && !approval.execution_id) return null;
   return (
     <div className="bg-sunken space-y-2 rounded-lg p-3">
-      {approval.tool && approval.arguments && <><p className="font-medium">{toolName(approval.tool)}</p><Values of={approval.arguments} /></>}
+      {approval.tool && <p className="font-medium">{toolName(approval.tool)}</p>}
+      {approval.arguments && <Values of={approval.arguments} />}
       <p className="text-muted">
         {approval.used_at ? `Used ${formatDateTime(approval.used_at, workspace.timezone)}. ` : approval.status === "pending" && approval.expires_at ? `Expires ${formatDateTime(approval.expires_at, workspace.timezone)}. ` : ""}
-        <Link href={`/w/${workspace.id}/work/${approval.execution_id}`} className="text-brand font-semibold underline underline-offset-4">See the work</Link>
+        <Link href={`/w/${workspace.id}/${path}`} className="text-brand font-semibold underline underline-offset-4">{label}</Link>
       </p>
     </div>
   );
@@ -165,7 +169,7 @@ function DecideDialog({ approval, decision, onClose }: { approval: Approval; dec
   return (
     <FormDialog title={`${verb} this request?`} submit={verb} tone={decision === "rejected" ? "danger" : undefined} saving={save} onSubmit={(values) => save.mutate(values)} onClose={onClose}>
       <p className="wrap-break-word">{approval.title}</p>
-      {approval.execution_id && <ExactAction approval={approval} />}
+      <ExactAction approval={approval} />
       <TextArea label="Note (optional)" name="note" maxLength={1000} hint="Everyone who can see approvals can read this. A decision can't be changed later." />
     </FormDialog>
   );

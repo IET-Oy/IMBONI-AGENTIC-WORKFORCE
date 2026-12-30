@@ -26,7 +26,9 @@ Risk = Literal["low", "medium", "high"]
 class Evidence(BaseModel):
     """A record the platform itself saw this tool read or make. Not the model's claim."""
 
-    type: Literal["document", "task", "message", "draft", "note", "approval", "run", "issue"]
+    type: Literal[
+        "document", "task", "message", "draft", "note", "approval", "run", "issue", "workflow"
+    ]
     id: str
     label: str
     did: Literal["read", "created", "answered"]

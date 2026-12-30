@@ -1,22 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { healthy, newCompany, open } from "./support";
+import { expect, test } from "@playwright/test";
+import { healthy, newCompany, open, team } from "./support";
 
 /** AI answers here come from tests/stand_in.py. */
-async function team(page: Page, names: string[]) {
-  await open(page, "AI employees");
-  await page.getByRole("button", { name: "Add the default team" }).click();
-  await expect(page.getByRole("link", { name: "MAYA", exact: true })).toBeVisible();
-  const list = page.url();
-  for (const name of names) {
-    await page.goto(`${list}?q=${name}`);
-    await page.getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "Activate" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
-    await expect(page.getByText(`${name} is now active`)).toBeVisible();
-  }
-}
-
 test("the CEO gives a request, starts the plan, follows the work and accepts the report", async ({ page }) => {
   test.setTimeout(240_000);
   await newCompany(page, "Rift Valley Builders");

@@ -91,3 +91,19 @@ export async function join(browser: Browser, page: Page, company: string, name: 
   await expect(guest.getByRole("heading", { name: company, level: 1 })).toBeVisible();
   return { guest, email };
 }
+
+/** Adds the default AI employees and activates the named ones. */
+export async function team(page: Page, names: string[]) {
+  await open(page, "AI employees");
+  await page.getByRole("button", { name: "Add the default team" }).click();
+  await expect(page.getByRole("link", { name: "MAYA", exact: true })).toBeVisible();
+  const list = page.url();
+  for (const name of names) {
+    await page.goto(`${list}?q=${name}`);
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Activate" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
+    await expect(page.getByText(`${name} is now active`)).toBeVisible();
+  }
+}

@@ -427,6 +427,16 @@ export interface components {
              */
             max_model_tier: "economy" | "standard" | "advanced";
             /**
+             * Max Workflows
+             * @default 10
+             */
+            max_workflows: number;
+            /**
+             * Max Workflow Runs Per Day
+             * @default 100
+             */
+            max_workflow_runs_per_day: number;
+            /**
              * Is Active
              * @default true
              */
@@ -544,6 +554,16 @@ export interface components {
              */
             max_model_tier: "economy" | "standard" | "advanced";
             /**
+             * Max Workflows
+             * @default 10
+             */
+            max_workflows: number;
+            /**
+             * Max Workflow Runs Per Day
+             * @default 100
+             */
+            max_workflow_runs_per_day: number;
+            /**
              * Is Active
              * @default true
              */
@@ -603,6 +623,16 @@ export interface components {
              * @enum {string}
              */
             max_model_tier: "economy" | "standard" | "advanced";
+            /**
+             * Max Workflows
+             * @default 10
+             */
+            max_workflows: number;
+            /**
+             * Max Workflow Runs Per Day
+             * @default 100
+             */
+            max_workflow_runs_per_day: number;
             /**
              * Is Active
              * @default true

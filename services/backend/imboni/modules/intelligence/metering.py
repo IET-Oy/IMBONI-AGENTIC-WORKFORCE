@@ -102,6 +102,11 @@ async def money_left(ctx: WorkspaceContext, work: Work) -> tuple[int, int]:
               where r.tenant_id = %(tenant)s and x.initiative_id = i.id)
             from app.tasks t join app.initiatives i on i.id = t.initiative_id
             where t.tenant_id = %(tenant)s and t.id = %(task)s),
+          (select w.budget_micros - (select {policy.SPENT} from app.ai_requests r
+              join app.tasks x on x.id = r.task_id
+              where r.tenant_id = %(tenant)s and x.workflow_run_id = w.id)
+            from app.tasks t join app.workflow_runs w on w.id = t.workflow_run_id
+            where t.tenant_id = %(tenant)s and t.id = %(task)s),
           (select b.monthly_micros - (select {policy.SPENT} from month where agent_id = %(agent)s)
             from app.ai_budgets b where b.tenant_id = %(tenant)s and b.agent_id = %(agent)s),
           (select b.monthly_micros - (select {policy.SPENT} from month

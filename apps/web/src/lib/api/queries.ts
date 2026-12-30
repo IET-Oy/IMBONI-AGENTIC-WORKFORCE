@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap, type AgentProfile, type Initiative, type Run, type RunDetail } from "./client";
+import { api, unwrap, type AgentProfile, type Graph, type Initiative, type Run, type RunDetail, type WorkflowRunDetail } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -194,6 +194,48 @@ export const objectivesQuery = (id: string) =>
 
 export const playbooksQuery = (id: string) =>
   list(id, "playbooks", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/playbooks", { params: { path: at(id) } })));
+
+export const taskQuery = (id: string, taskId: string) => ({
+  ...one(id, "task", taskId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/tasks/{task_id}", { params: { path: { ...at(id), task_id: taskId } } }))),
+  refetchInterval: 15_000,
+});
+
+export const projectsQuery = (id: string, query: QueryOf<"listProjects">) =>
+  list(id, "projects", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/projects", { params: { path: at(id), query } })));
+
+export const workflowsQuery = (id: string, query: QueryOf<"listWorkflows">) =>
+  list(id, "workflows", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/workflows", { params: { path: at(id), query } })));
+
+export const workflowQuery = (id: string, workflowId: string) =>
+  one(id, "workflow", workflowId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/workflows/{workflow_id}", { params: { path: { ...at(id), workflow_id: workflowId } } })));
+
+/** Only the server decides whether a workflow is finished: it also knows who still works here. */
+export const workflowCheckQuery = (id: string, graph: Graph) =>
+  list(id, "workflow-check", graph, () =>
+    unwrap(api.POST("/v1/workspaces/{workspace_id}/workflows/check", { params: { path: at(id) }, body: { graph } })));
+
+export const workflowOverviewQuery = (id: string, days: number) => ({
+  ...list(id, "workflow-overview", { days }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/workflow-overview", { params: { path: at(id), query: { days } } }))),
+  refetchInterval: 10_000,
+});
+
+export const workflowRunsQuery = (id: string, query: QueryOf<"listWorkflowRuns">) => ({
+  ...list(id, "workflow-runs", query, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/workflow-runs", { params: { path: at(id), query } }))),
+  refetchInterval: 5_000,
+});
+
+export const workflowRunQuery = (id: string, runId: string) => ({
+  ...one(id, "workflow-run", runId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/workflow-runs/{workflow_run_id}", { params: { path: { ...at(id), workflow_run_id: runId } } }))),
+  refetchInterval: (query: { state: { data?: WorkflowRunDetail } }) => (query.state.data?.finished_at ? false : 2_000),
+});
+
+export const connectionsQuery = (id: string) =>
+  list(id, "connections", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/connections", { params: { path: at(id) } })));
 
 /** A picture never changes under the same id, so it is fetched once and kept outside the workspace key. */
 export const portraitQuery = (id: string, portraitId: string) =>

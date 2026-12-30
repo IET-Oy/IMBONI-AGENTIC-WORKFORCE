@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, KeyRound, LayoutDashboard, ListTodo, MessagesSquare, Network, Plug, Plus,
-  ScrollText, Settings, ShieldCheck, SlidersHorizontal, UsersRound, type LucideIcon,
+  ScrollText, Settings, ShieldCheck, SlidersHorizontal, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ import { meQuery, workspaceQuery } from "@/lib/api/queries";
 import { Notifications } from "./notifications";
 import { WorkspaceContext } from "./workspace-context";
 
-type Item = { path: string; label: string; icon: LucideIcon; needs?: Permission; primary?: boolean };
+type Item = { path: string; label: string; icon: LucideIcon; needs?: Permission | Permission[]; primary?: boolean };
 const NAV: { label: string; items: Item[] }[] = [
   {
     label: "Work",
@@ -24,6 +24,7 @@ const NAV: { label: string; items: Item[] }[] = [
       { path: "", label: "Dashboard", icon: LayoutDashboard, primary: true },
       { path: "/chief", label: "Chief of Staff", icon: Network, needs: "agents.read" },
       { path: "/tasks", label: "Tasks", icon: ListTodo, needs: "tasks.read", primary: true },
+      { path: "/workflows", label: "Workflows", icon: Workflow, needs: ["workflows.read", "workflows.run"] },
       { path: "/work", label: "AI work", icon: BriefcaseBusiness, needs: "agents.read" },
       { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
       { path: "/messages", label: "Messages", icon: MessagesSquare, needs: "messages.read", primary: true },
@@ -94,7 +95,7 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
   const groups = NAV.map(({ label, items }) => ({
     label,
     items: items
-      .filter((item) => !item.needs || my_permissions.includes(item.needs))
+      .filter((item) => !item.needs || [item.needs].flat().some((p) => my_permissions.includes(p)))
       .map(({ path, ...item }) => ({ ...item, href: `/w/${id}${path}` })),
   }));
   return (

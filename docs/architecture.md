@@ -27,9 +27,9 @@ flowchart LR
 | `services/backend/imboni/modules` | Company features, one folder each |
 | `services/backend/imboni/platform` | Platform API |
 | `services/backend/imboni/worker.py` | Background jobs |
-| `services/backend/imboni/engine.py` | The process that does the work of AI employees |
+| `services/backend/imboni/engine.py` | The process that does the work of AI employees and moves workflows on |
 | `services/backend/imboni/ai` | The only code that talks to AI providers |
-| `services/backend/imboni/adapters` | Other outside services. Only file storage so far |
+| `services/backend/imboni/adapters` | Other outside services: file storage and outgoing webhooks |
 | `supabase/migrations` | Database schema, permissions and policies |
 | `e2e` | Browser tests across both apps |
 
@@ -98,6 +98,21 @@ No API can do this. Administrators can add others from then on.
 **Limits.** Pieces of work, plans, hours and spending per request are set per company. Work passed on can go two levels deep and never back to someone already in the chain.
 
 **Not a gatekeeper.** Anyone may still give a department's AI employee a task directly.
+
+## How workflows run
+
+1. The builder saves a *draft*, which may be unfinished. `modules/workflows/checks.py` decides what is wrong with it; the browser only shows the answer. A *version* never changes, and only one without problems can be activated.
+2. A run copies nothing: it points to its version and has one row per step in `workflow_steps`. The engine (`modules/execution/flows.py`) moves one run at a time, in one transaction that holds the company's lock.
+3. AI steps create a task and an ordinary AI run, so profile, tools, model, budgets and approvals apply as always. Approval steps create an ordinary approval.
+4. Sending outside can't be undone, so it is saved before and after. If the engine stops in between, a person decides whether to send again.
+
+**Whose rights.** A run has the rights of the person who started it, or who activated the workflow if it started by itself. They are checked again at every step. If that person leaves, the workflow stops starting.
+
+**Outside addresses.** HTTPS and public addresses only, checked again at each request. Addresses and signing keys are encrypted with `IMBONI_ENCRYPTION_KEY`. Each message carries `Idempotency-Key`, the same for every repeat of a step, and `X-Imboni-Signature: t=<time>,v1=<HMAC-SHA256 of "time.body">`.
+
+**Adding a kind of step:** add its settings to `modules/workflows/graph.py`, its rules to `checks.py`, what it does to `flows.py`, and its name, values and form to `apps/web/src/lib/workflow.ts` and `workflow-step-form.tsx`.
+
+The full design is in `docs/superpowers/specs/2026-12-30-tasks-and-workflows-design.md`.
 
 ## More on AI work
 

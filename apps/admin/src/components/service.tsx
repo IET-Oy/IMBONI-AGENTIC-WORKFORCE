@@ -32,6 +32,7 @@ export function Plans() {
                     <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">{plan.name} {!plan.is_active && <Badge>Retired</Badge>}</h2>
                     <p>{plan.max_users} people · {plan.max_agents} AI employees · {formatBytes(plan.max_storage_mb * 1024 * 1024)} · {plan.trial_days ? `${plan.trial_days}-day trial` : "no trial"}</p>
                     <p>{plan.max_ai_runs_per_day} pieces of AI work a day · ${plan.monthly_ai_credit_usd} AI credit a month · models up to {plan.max_model_tier}</p>
+                    <p>{plan.max_workflows} active workflows · {plan.max_workflow_runs_per_day} workflow runs a day</p>
                     <p className="text-muted">Used by {plan.company_count} {plan.company_count === 1 ? "company" : "companies"} · code {plan.code}</p>
                   </div>
                   <Button variant="quiet" aria-label={`Edit ${plan.name}`} onClick={() => setEditing(plan)}>Edit</Button>
@@ -53,6 +54,7 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
         name: values.text("name"), max_users: values.number("max_users"), max_agents: values.number("max_agents"),
         max_storage_mb: values.number("max_storage_mb"), trial_days: values.number("trial_days"),
         max_ai_runs_per_day: values.number("max_ai_runs_per_day"), monthly_ai_credit_usd: values.number("monthly_ai_credit_usd"),
+        max_workflows: values.number("max_workflows"), max_workflow_runs_per_day: values.number("max_workflow_runs_per_day"),
         max_model_tier: values.text("max_model_tier") as Plan["max_model_tier"], is_active: plan ? !values.checked("retired") : true,
       };
       return unwrap(plan
@@ -75,6 +77,8 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
         <TextField label="Trial days" name="trial_days" type="number" min={0} defaultValue={plan?.trial_days ?? 0} required />
         <TextField label="AI work a day" name="max_ai_runs_per_day" type="number" min={0} defaultValue={plan?.max_ai_runs_per_day ?? 50} required />
         <TextField label="Monthly AI credit (USD)" name="monthly_ai_credit_usd" type="number" min={0} defaultValue={plan?.monthly_ai_credit_usd ?? 20} required />
+        <TextField label="Active workflows" name="max_workflows" type="number" min={0} defaultValue={plan?.max_workflows ?? 10} required />
+        <TextField label="Workflow runs a day" name="max_workflow_runs_per_day" type="number" min={0} defaultValue={plan?.max_workflow_runs_per_day ?? 100} required />
       </div>
       <SelectField label="Strongest models allowed" name="max_model_tier" options={["economy", "standard", "advanced"].map((value) => ({ value, label: words(value) }))} defaultValue={plan?.max_model_tier ?? "advanced"} />
       {plan && <Checkbox label="Retired" name="retired" defaultChecked={!plan.is_active} hint="Companies on it keep it, but it can't be given to others." />}

@@ -134,6 +134,47 @@ async def require_ai_request(ctx: WorkspaceContext) -> None:
         )
 
 
+class WorkflowPlan(BaseModel):
+    max_workflows: int
+    active_workflows: int
+    max_workflow_runs_per_day: int
+    workflow_runs_today: int
+
+
+async def workflow_plan(ctx: WorkspaceContext) -> WorkflowPlan:
+    row = await fetch_one(
+        ctx.conn,
+        "select p.max_workflows, p.max_workflow_runs_per_day,"  # noqa: S608 - constants
+        " (select count(*) from app.workflows w where w.tenant_id = s.tenant_id"
+        "   and w.status = 'active') as active_workflows,"
+        f" (select count(*) from app.workflow_runs where tenant_id = s.tenant_id and {TODAY})"
+        " as workflow_runs_today"
+        " from app.subscriptions s join app.plans p on p.code = s.plan_code"
+        " where s.tenant_id = %s",
+        (ctx.tenant_id,),
+    )
+    return WorkflowPlan.model_validate(row)
+
+
+async def require_free_workflow(ctx: WorkspaceContext) -> None:
+    plan = await workflow_plan(ctx)
+    if plan.active_workflows >= plan.max_workflows:
+        raise AppError(
+            409, "workflow_limit_reached", "Your plan's limit for active workflows is reached."
+        )
+
+
+async def require_workflow_run(ctx: WorkspaceContext) -> None:
+    plan = await workflow_plan(ctx)
+    if plan.workflow_runs_today >= plan.max_workflow_runs_per_day:
+        raise AppError(
+            429,
+            "workflow_run_limit_reached",
+            f"Your plan includes {plan.max_workflow_runs_per_day} workflow runs a day, and"
+            " today's are used.",
+        )
+
+
 async def require_storage(ctx: WorkspaceContext, size: int) -> None:
     current = await get_subscription(ctx)
     if current.storage_used_bytes + size > current.storage_limit_bytes:

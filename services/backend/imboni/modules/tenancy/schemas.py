@@ -64,6 +64,8 @@ class WorkspaceSettings(CreateWorkspace):
     working_days: Weekdays
     work_start: time
     work_end: time
+    # Days after its due date until an overdue task goes to a manager. 0: never.
+    escalate_after_days: Annotated[int, Field(ge=0, le=60)] = 2
 
     @model_validator(mode="after")
     def _hours_differ(self) -> "WorkspaceSettings":

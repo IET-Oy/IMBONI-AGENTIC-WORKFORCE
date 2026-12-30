@@ -9,8 +9,10 @@ from pydantic import BaseModel, Field
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.fields import text
+from imboni.core.permissions import Permission
 from imboni.modules.execution import lead
 from imboni.modules.execution.gateway import Rights, Run, offered
+from imboni.modules.tasks import details
 from imboni.modules.workforce.agents import Limits, colleagues
 from imboni.modules.workforce.departments import DepartmentConfig
 from imboni.modules.workforce.studio import Place, compile_instructions
@@ -132,6 +134,13 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
             "Your notes:\n"
             + "\n".join(f"- {n['content']}{' (this task)' if n['for_task'] else ''}" for n in notes)
         )
+    if run.part is None and not run.parent_id and ctx.can(Permission.TASKS_READ):
+        if comments := await details.recent_comments(ctx, run.task_id):
+            request.append("Comments on this task:\n" + "\n".join(comments))
+        if ctx.can(Permission.DOCUMENTS_READ) and "documents.search" in {t.code for t in tools}:
+            if files := await details.attachments(ctx, run.task_id):
+                names = "\n".join(f"- {name}" for name in files.values())
+                request.append(f"Files attached to this task, which you may search:\n{names}")
     if run.part == "chief":
         request += await lead.chief_brief(ctx, run.task_id, agent)
     elif run.part == "item":

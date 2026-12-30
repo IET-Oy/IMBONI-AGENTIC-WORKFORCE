@@ -108,6 +108,8 @@ class SavePlan(BaseModel):
     # What a company may spend each month on the platform's own provider keys.
     monthly_ai_credit_usd: Annotated[int, Field(ge=0, le=1_000_000)] = 20
     max_model_tier: Literal["economy", "standard", "advanced"] = "advanced"
+    max_workflows: Annotated[int, Field(ge=0, le=100_000)] = 10
+    max_workflow_runs_per_day: Annotated[int, Field(ge=0, le=1_000_000)] = 100
     is_active: bool = True
 
 
@@ -340,6 +342,7 @@ async def set_account_status(
 _PLAN = """
     select p.code, p.name, p.max_users, p.max_agents, p.max_storage_mb, p.trial_days, p.is_active,
       p.max_ai_runs_per_day, p.monthly_ai_credit_usd, p.max_model_tier,
+      p.max_workflows, p.max_workflow_runs_per_day,
       (select count(*) from app.subscriptions s where s.plan_code = p.code) as company_count
     from app.plans p
 """
@@ -362,10 +365,11 @@ async def create_plan(staff: StaffContext, body: CreatePlan) -> Plan:
         await staff.conn.execute(
             "insert into app.plans"
             " (code, name, max_users, max_agents, max_storage_mb, trial_days, is_active,"
-            " max_ai_runs_per_day, monthly_ai_credit_usd, max_model_tier)"
+            " max_ai_runs_per_day, monthly_ai_credit_usd, max_model_tier, max_workflows,"
+            " max_workflow_runs_per_day)"
             " values (%(code)s, %(name)s, %(max_users)s, %(max_agents)s, %(max_storage_mb)s,"
             " %(trial_days)s, %(is_active)s, %(max_ai_runs_per_day)s, %(monthly_ai_credit_usd)s,"
-            " %(max_model_tier)s)",
+            " %(max_model_tier)s, %(max_workflows)s, %(max_workflow_runs_per_day)s)",
             body.model_dump(),
         )
     except UniqueViolation as exc:
@@ -389,7 +393,9 @@ async def update_plan(staff: StaffContext, code: str, body: SavePlan) -> Plan:
         " max_agents = %(max_agents)s, max_storage_mb = %(max_storage_mb)s,"
         " trial_days = %(trial_days)s, is_active = %(is_active)s,"
         " max_ai_runs_per_day = %(max_ai_runs_per_day)s,"
-        " monthly_ai_credit_usd = %(monthly_ai_credit_usd)s, max_model_tier = %(max_model_tier)s"
+        " monthly_ai_credit_usd = %(monthly_ai_credit_usd)s, max_model_tier = %(max_model_tier)s,"
+        " max_workflows = %(max_workflows)s,"
+        " max_workflow_runs_per_day = %(max_workflow_runs_per_day)s"
         " where code = %(code)s",
         {**body.model_dump(), "code": code},
     )

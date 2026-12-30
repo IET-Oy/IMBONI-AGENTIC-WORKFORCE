@@ -34,6 +34,8 @@ class Settings(ApiSettings):
     imboni_encryption_key: SecretStr | None = None
     # For tests: a stand-in for every AI provider, on this machine only. Shown as simulated.
     imboni_ai_test_server: str | None = None
+    # For tests: receives everything that workflows send outside. Shown as simulated.
+    imboni_webhook_test_server: str | None = None
 
 
 class PlatformSettings(ApiSettings):

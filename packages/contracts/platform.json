@@ -1516,6 +1516,20 @@
             "title": "Max Model Tier",
             "default": "advanced"
           },
+          "max_workflows": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Workflows",
+            "default": 10
+          },
+          "max_workflow_runs_per_day": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Workflow Runs Per Day",
+            "default": 100
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1830,6 +1844,20 @@
             "title": "Max Model Tier",
             "default": "advanced"
           },
+          "max_workflows": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Workflows",
+            "default": 10
+          },
+          "max_workflow_runs_per_day": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Workflow Runs Per Day",
+            "default": 100
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1957,6 +1985,20 @@
             ],
             "title": "Max Model Tier",
             "default": "advanced"
+          },
+          "max_workflows": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Workflows",
+            "default": 10
+          },
+          "max_workflow_runs_per_day": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Workflow Runs Per Day",
+            "default": 100
           },
           "is_active": {
             "type": "boolean",

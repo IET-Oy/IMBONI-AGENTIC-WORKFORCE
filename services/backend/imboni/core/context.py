@@ -70,6 +70,8 @@ class WorkspaceContext:
     department_scoped: bool
     permissions: frozenset[Permission]
     agent: ActingAgent | None = None
+    # The workflow that does this for the person, for the audit log.
+    workflow: str | None = None
 
     def can(self, permission: Permission) -> bool:
         return permission in self.permissions
@@ -191,7 +193,7 @@ async def lock_workspace(
     """Serialise changes that depend on limits or authority, and recheck on current data."""
     await ctx.conn.execute("select 1 from app.tenants where id = %s for update", (ctx.tenant_id,))
     current = await load_context(ctx.conn, ctx.tenant_id, ctx.user_id)
-    current = replace(current, agent=ctx.agent)
+    current = replace(current, agent=ctx.agent, workflow=ctx.workflow)
     if permission:
         current.require(permission)
     return current

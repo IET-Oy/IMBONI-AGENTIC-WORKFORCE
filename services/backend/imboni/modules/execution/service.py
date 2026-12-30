@@ -38,8 +38,6 @@ _VIEWS: dict[RunView, list[RunStatus] | None] = {
     "finished": ["succeeded", "cancelled"],
     "failed": ["failed"],
 }
-# Trying again from the last saved step can't change these.
-_FINAL_ERRORS = ("access_lost", "no_result", "ai_declined", "ai_answer_too_long")
 
 
 class StartRun(BaseModel):
@@ -99,7 +97,9 @@ class Source(BaseModel):
 
 
 class RecordedAction(BaseModel):
-    type: Literal["document", "task", "message", "draft", "note", "approval", "run", "issue"]
+    type: Literal[
+        "document", "task", "message", "draft", "note", "approval", "run", "issue", "workflow"
+    ]
     id: str
     label: str
     did: Literal["read", "created", "answered"]
@@ -192,6 +192,8 @@ _SELECT = """
         is true as can_cancel,
       e.status = 'failed' and e.parent_id is null and t.initiative_id is null
         and e.requested_by = %(user)s and %(start)s
+        and not exists (select from app.workflow_steps s where s.tenant_id = e.tenant_id
+          and s.task_id = e.task_id and s.kind in ('ai_agent', 'delegate'))
         and not e.error_code = any(%(final)s) and not exists (select from app.executions later
           where later.task_id = e.task_id and later.parent_id is null
             and later.created_at > e.created_at) as can_retry
@@ -219,7 +221,7 @@ def _params(ctx: WorkspaceContext) -> dict[str, Any]:
         "manage": ctx.can(Permission.TASKS_MANAGE),
         "scoped": ctx.department_scoped,
         "my_department": ctx.department_id,
-        "final": list(_FINAL_ERRORS),
+        "final": list(lifecycle.FINAL_ERRORS),
     }
 
 
@@ -304,6 +306,8 @@ async def start(ctx: WorkspaceContext, ai: AI, task_id: UUID, body: StartRun) ->
         raise not_allowed("Only people who may change this task can start work on it.")
     if task.initiative_id and await _is_lead(ctx, task_id):
         raise AppError(409, "ask_the_chief", "Write to the Chief of Staff about this instead.")
+    if task.workflow_run_id and await _is_step(ctx, task_id):
+        raise AppError(409, "workflow_step", "Its workflow starts this. Try again on the run.")
     if task.assignee_agent_id is None:
         raise AppError(409, "no_ai_employee", "Assign the task to an AI employee first.")
     if task.status in ("done", "cancelled"):
@@ -353,15 +357,7 @@ async def retry(ctx: WorkspaceContext, ai: AI, execution_id: UUID) -> RunDetail:
     await metering.require_not_paused(ctx)
     await metering.require_provider(ctx, ai)
     await agents.get_active(ctx, row["agent_id"])
-    await ctx.conn.execute(
-        "update app.executions set status = 'queued', finished_at = null, error_code = null,"
-        " error_message = null, attempt = 0, available_at = now(), cancel_requested_at = null"
-        " where id = %s and tenant_id = %s",
-        (execution_id, ctx.tenant_id),
-    )
-    await lifecycle.event(
-        ctx, execution_id, "requested", "Asked to go on from the last saved step", origin="person"
-    )
+    await lifecycle.requeue(ctx, execution_id)
     task = await tasks.get(ctx, row["task_id"])
     if task.can_set_status:
         await tasks.set_status(ctx, task.id, "in_progress")
@@ -373,6 +369,16 @@ async def _is_lead(ctx: WorkspaceContext, task_id: UUID) -> bool:
     row = await fetch_one(
         ctx.conn,
         "select 1 from app.initiatives where tenant_id = %s and lead_task_id = %s",
+        (ctx.tenant_id, task_id),
+    )
+    return row is not None
+
+
+async def _is_step(ctx: WorkspaceContext, task_id: UUID) -> bool:
+    row = await fetch_one(
+        ctx.conn,
+        "select 1 from app.workflow_steps where tenant_id = %s and task_id = %s"
+        " and kind in ('ai_agent', 'delegate')",
         (ctx.tenant_id, task_id),
     )
     return row is not None

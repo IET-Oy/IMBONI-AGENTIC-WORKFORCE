@@ -14,7 +14,7 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from imboni.core.context import WorkspaceContext, lock_workspace, not_allowed
+from imboni.core.context import Scope, WorkspaceContext, lock_workspace, not_allowed
 from imboni.core.db import fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import LongText, Title, text
@@ -54,6 +54,9 @@ class Approval(RequestApproval):
     execution_id: UUID | None
     tool: str | None
     arguments: dict[str, Any] | None
+    # Set when it is about a finished task or a step of a workflow.
+    task_id: UUID | None
+    workflow_run_id: UUID | None
     expires_at: datetime | None
     used_at: datetime | None
     can_withdraw: bool
@@ -63,10 +66,12 @@ _SELECT = """
     select a.id, a.title, a.details, a.department_id, a.status, a.decision_note, a.decided_at,
       a.created_at, d.name as department_name, a.agent_id, g.display_name as agent_name,
       a.execution_id, a.tool, a.arguments, a.expires_at, a.used_at,
+      a.task_id, a.workflow_run_id,
       coalesce(nullif(r.full_name, ''), r.email, 'Former member') as requested_by_name,
       case when a.decided_by is not null
         then coalesce(nullif(b.full_name, ''), b.email, 'Former member') end as decided_by_name,
-      a.status = 'pending' and (a.requested_by <> %(user)s or a.agent_id is not null)
+      a.status = 'pending' and (a.requested_by <> %(user)s or a.agent_id is not null
+          or a.requester_may_decide)
         and coalesce(a.expires_at > now(), true) and %(decide)s
         and (not %(scoped)s
           or (a.department_id is not null and a.department_id = %(my_department)s)) is true
@@ -148,9 +153,9 @@ async def decide(ctx: WorkspaceContext, approval_id: UUID, body: DecideApproval)
     # Locking reloads the decider's authority, so a role removed a moment ago counts.
     ctx = await lock_workspace(ctx, Permission.APPROVALS_DECIDE)
     approval = await _pending(ctx, approval_id)
-    if approval.can_withdraw and approval.agent_id is None:
-        raise not_allowed("Someone else has to decide on your own request.")
     ctx.require_in(Permission.APPROVALS_DECIDE, approval.department_id)
+    if not approval.can_decide and approval.can_withdraw and approval.agent_id is None:
+        raise not_allowed("Someone else has to decide on your own request.")
     if not approval.can_decide:
         raise AppError(409, "approval_expired", "This request has expired.")
     await ctx.conn.execute(
@@ -166,7 +171,28 @@ async def decide(ctx: WorkspaceContext, approval_id: UUID, body: DecideApproval)
         target_label=approval.title,
         details={"note": body.note} if body.note else None,
     )
+    await _record_task(ctx, approval)
     return await get(ctx, approval_id)
+
+
+async def _record_task(ctx: WorkspaceContext, approval: Approval) -> None:
+    """The database moved the task on together with the decision. This is the record of it."""
+    if approval.task_id is None:
+        return
+    task = await fetch_one(
+        ctx.conn,
+        "select title, status from app.tasks where id = %s and tenant_id = %s",
+        (approval.task_id, ctx.tenant_id),
+    )
+    assert task is not None  # noqa: S101 - a foreign key keeps it
+    await audit.record(
+        ctx,
+        "task.status_changed",
+        target_type="task",
+        target_id=approval.task_id,
+        target_label=task["title"],
+        details={"from": "in_review", "to": task["status"]},
+    )
 
 
 async def withdraw(ctx: WorkspaceContext, approval_id: UUID) -> Approval:
@@ -174,6 +200,8 @@ async def withdraw(ctx: WorkspaceContext, approval_id: UUID) -> Approval:
     approval = await _pending(ctx, approval_id)
     if not approval.can_withdraw:
         raise not_allowed("Only the person who asked can withdraw a request.")
+    if approval.workflow_run_id:
+        raise AppError(409, "stop_the_run", "Stop the workflow run instead.")
     await ctx.conn.execute(
         "update app.approvals set status = 'withdrawn', decided_at = now()"
         " where id = %s and tenant_id = %s",
@@ -186,7 +214,115 @@ async def withdraw(ctx: WorkspaceContext, approval_id: UUID) -> Approval:
         target_id=approval_id,
         target_label=approval.title,
     )
+    await _record_task(ctx, approval)
     return await get(ctx, approval_id)
+
+
+async def _ask(
+    ctx: WorkspaceContext,
+    *,
+    title: str,
+    details: str,
+    department_id: UUID | None,
+    requester_may_decide: bool,
+    task_id: UUID | None = None,
+    workflow_run_id: UUID | None = None,
+    arguments: dict[str, Any] | None = None,
+    action_hash: bytes | None = None,
+    hours: int | None = None,
+) -> UUID:
+    row = await fetch_one(
+        ctx.conn,
+        "insert into app.approvals (tenant_id, department_id, title, details, requested_by,"
+        " requester_may_decide, task_id, workflow_run_id, arguments, action_hash, expires_at)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now() + make_interval(hours => %s))"
+        " returning id",
+        (
+            ctx.tenant_id,
+            department_id,
+            title[:200],
+            details[:5000],
+            ctx.user_id,
+            requester_may_decide,
+            task_id,
+            workflow_run_id,
+            Jsonb(arguments) if arguments is not None else None,
+            action_hash,
+            hours,
+        ),
+    )
+    assert row is not None  # noqa: S101 - insert returning always returns a row
+    await audit.record(
+        ctx,
+        "approval.requested",
+        target_type="approval",
+        target_id=row["id"],
+        target_label=title[:200],
+    )
+    approval_id: UUID = row["id"]
+    return approval_id
+
+
+async def ask_for_task(
+    ctx: WorkspaceContext,
+    task_id: UUID,
+    *,
+    title: str,
+    details: str,
+    department_id: UUID | None,
+    requester_may_decide: bool,
+) -> UUID:
+    """The database closes the task, or sends it back, together with the decision."""
+    return await _ask(
+        ctx,
+        title=title,
+        details=details,
+        department_id=department_id,
+        requester_may_decide=requester_may_decide,
+        task_id=task_id,
+    )
+
+
+async def withdraw_for_task(ctx: WorkspaceContext, task_id: UUID) -> None:
+    await ctx.conn.execute(
+        "update app.approvals set status = 'withdrawn', decided_at = now()"
+        " where tenant_id = %s and task_id = %s and status = 'pending'",
+        (ctx.tenant_id, task_id),
+    )
+
+
+async def ask_for_run(
+    ctx: WorkspaceContext,
+    run_id: UUID,
+    *,
+    title: str,
+    details: str,
+    department_id: UUID | None,
+    requester_may_decide: bool,
+    hours: int | None,
+    arguments: dict[str, Any] | None = None,
+    fingerprint: bytes | None = None,
+) -> UUID:
+    """A question of a workflow. With a fingerprint it allows exactly one action, once."""
+    return await _ask(
+        ctx,
+        title=title,
+        details=details,
+        department_id=department_id,
+        requester_may_decide=requester_may_decide,
+        workflow_run_id=run_id,
+        arguments=arguments,
+        action_hash=fingerprint,
+        hours=hours,
+    )
+
+
+async def withdraw_for_run(scope: Scope, run_id: UUID) -> None:
+    await scope.conn.execute(
+        "update app.approvals set status = 'withdrawn', decided_at = now()"
+        " where tenant_id = %s and workflow_run_id = %s and status = 'pending'",
+        (scope.tenant_id, run_id),
+    )
 
 
 @dataclass(frozen=True)
@@ -249,7 +385,7 @@ class Verdict:
     message: str = ""
 
 
-async def use(ctx: WorkspaceContext, approval_id: UUID, action: Action) -> Verdict:
+async def use(ctx: WorkspaceContext, approval_id: UUID, fingerprint: bytes) -> Verdict:
     """Checked at the moment of the action. Uses the approval up, in the action's transaction."""
     row = await fetch_one(
         ctx.conn,
@@ -277,10 +413,8 @@ async def use(ctx: WorkspaceContext, approval_id: UUID, action: Action) -> Verdi
         return Verdict("refused", "This approval was already used.")
     if not row["authorised"]:
         return Verdict("refused", "The person who approved this may no longer approve it.")
-    if bytes(row["action_hash"]) != action.fingerprint:
-        return Verdict(
-            "refused", "The action or your profile changed after the approval. Ask again."
-        )
+    if row["action_hash"] is None or bytes(row["action_hash"]) != fingerprint:
+        return Verdict("refused", "What was approved has changed since. Ask again.")
     await ctx.conn.execute(
         "update app.approvals set used_at = now() where id = %s and tenant_id = %s",
         (approval_id, ctx.tenant_id),

@@ -43,6 +43,7 @@ function CompanySettings() {
         body: {
           name: text("name"), country: text("country"), currency: text("currency"), timezone: text("timezone"),
           working_days: form.getAll("working_days").map(Number), work_start: text("work_start"), work_end: text("work_end"),
+          escalate_after_days: Number(text("escalate_after_days")),
           legal_name: text("legal_name"), registration_number: text("registration_number"), industry: text("industry"),
           website: text("website"), about: text("about"),
         },
@@ -96,6 +97,10 @@ function CompanySettings() {
             <TextField label="Day starts" name="work_start" type="time" defaultValue={workspace.work_start.slice(0, 5)} required />
             <TextField label="Day ends" name="work_end" type="time" defaultValue={workspace.work_end.slice(0, 5)} required />
           </div>
+          <TextField
+            label="Pass on overdue tasks after (days)" name="escalate_after_days" type="number" min={0} max={60} defaultValue={workspace.escalate_after_days} required
+            hint="When a task is this many days late, the department's manager is told, or the owners. 0 means never."
+          />
           {editable && <Button type="submit" busy={save.isPending}>Save company settings</Button>}
         </fieldset>
       </form>

@@ -52,7 +52,7 @@ docker exec supabase_db_imboni-workforce psql -U postgres -c "select app.grant_p
 
 ### AI work
 
-The engine does the work of AI employees. Start it in its own terminal:
+The engine does the work of AI employees and runs workflows. Start it in its own terminal:
 
 ```bash
 cd services/backend && uv run python -m imboni.engine
@@ -67,6 +67,8 @@ cd services/backend && uv run python -m tests.stand_in 8200
 ```
 
 Then set `IMBONI_AI_TEST_SERVER=http://127.0.0.1:8200` and `IMBONI_ANTHROPIC_API_KEY=simulated` in `services/backend/.env`, and restart the API and the engine. The app labels every answer as simulated.
+
+To let workflows send without reaching anyone outside, also set `IMBONI_WEBHOOK_TEST_SERVER=http://127.0.0.1:8200`. Everything then goes to the stand-in, whatever address a connection has. Never set either test server in a deployment.
 
 ### Background jobs
 

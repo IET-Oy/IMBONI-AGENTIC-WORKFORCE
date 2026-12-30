@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import Title, text
+from imboni.core.pagination import PageParams
 from imboni.core.permissions import Permission
 from imboni.modules.communication import service as communication
 from imboni.modules.coordination import state
@@ -20,7 +21,10 @@ from imboni.modules.coordination.messages import Priority
 from imboni.modules.execution.base import Created, Evidence, Job, Output, Tool
 from imboni.modules.execution.lead import CHIEF_TOOLS
 from imboni.modules.knowledge import service as knowledge
+from imboni.modules.tasks import details
 from imboni.modules.tasks import service as tasks
+from imboni.modules.workflows import runs
+from imboni.modules.workflows import service as workflows
 from imboni.modules.workforce.agents import colleagues
 
 # Reading ------------------------------------------------------------------------------
@@ -36,11 +40,11 @@ class Passages(Output):
 
 
 async def search_documents(job: Job, body: SearchDocuments) -> Passages:
-    # Files a person attached to an initiative, for the work they were named for.
+    # Files a person attached to the task, or to an initiative for the work they were named for.
     shared = (
         await state.shared_documents(job.ctx, job.task_id, lead=job.part == "chief")
         if job.part
-        else {}
+        else await details.attachments(job.ctx, job.task_id)
     )
     found = await knowledge.find_passages(job.ctx, job.agent.id, body.query, 8, list(shared))
     documents = {p.document_id: p.document for p in found}
@@ -53,7 +57,7 @@ async def search_documents(job: Job, body: SearchDocuments) -> Passages:
 
 
 class ReadTasks(BaseModel):
-    status: Literal["open", "in_progress", "blocked", "done", "all"] = Field(
+    status: Literal["open", "in_progress", "blocked", "in_review", "done", "all"] = Field(
         description="Which tasks to list"
     )
     words: Annotated[str, text(100)] | None = Field(description="Only tasks with these words")
@@ -127,12 +131,58 @@ async def create_task(job: Job, body: CreateTask) -> Created:
     if body.assignee_agent_id and body.assignee_agent_id not in colleagues(job.agent):
         raise AppError(422, "not_a_colleague", "Choose one of your colleagues, or nobody.")
     task = await tasks.create(
-        job.ctx, tasks.SaveTask(**body.model_dump(), department_id=job.agent.department_id)
+        job.ctx,
+        tasks.SaveTask(**body.model_dump(), department_id=job.agent.department_id),
+        source_run_id=await _source_run(job),
     )
     return Created(
         id=str(task.id),
         message="The task was added. Nobody has started it.",
         evidence=[Evidence(type="task", id=str(task.id), label=task.title, did="created")],
+    )
+
+
+async def _source_run(job: Job) -> UUID | None:
+    """The workflow run that led to this work, so that workflows can't start each other for ever."""
+    row = await fetch_one(
+        job.ctx.conn,
+        "select source_run_id from app.tasks where id = %s and tenant_id = %s",
+        (job.task_id, job.ctx.tenant_id),
+    )
+    return row["source_run_id"] if row else None
+
+
+class Given(BaseModel):
+    key: Annotated[str, text(40, 1)]
+    value: Annotated[str, text(5000)]
+
+
+class RunWorkflow(BaseModel):
+    workflow: Annotated[str, text(120, 2)] = Field(description="The workflow's name")
+    values: Annotated[list[Given], Field(max_length=10)] = Field(
+        description="What the workflow asks for when it starts, or an empty list"
+    )
+
+
+async def run_workflow(job: Job, body: RunWorkflow) -> Created:
+    ready = await workflows.search(
+        job.ctx, PageParams(page=1, page_size=100), query=None, status="active"
+    )
+    usable = {w.name.lower(): w for w in ready.items if w.can_start}
+    chosen = usable.get(body.workflow.lower())
+    if chosen is None:
+        names = ", ".join(w.name for w in usable.values()) or "none"
+        raise AppError(404, "workflow_not_found", f"No such workflow. You can start: {names}.")
+    run_id = await runs.start(
+        job.ctx,
+        chosen.id,
+        runs.StartWorkflow(input={v.key: v.value for v in body.values}),
+        source_run_id=await _source_run(job),
+    )
+    return Created(
+        id=str(run_id),
+        message=f"“{chosen.name}” has started. It goes on by itself; you don't get its result.",
+        evidence=[Evidence(type="workflow", id=str(run_id), label=chosen.name, did="created")],
     )
 
 
@@ -301,6 +351,19 @@ _TOOLS: tuple[Tool[Any], ...] = (
         input=CreateTask,
         output=Created,
         run=create_task,
+    ),
+    Tool(
+        code="workflows.run",
+        version=1,
+        name="Run a workflow",
+        description="Start one of the company's active workflows. If you don't know their names,"
+        " a wrong name returns the list.",
+        kind="act",
+        risk="medium",
+        permission=Permission.WORKFLOWS_RUN,
+        input=RunWorkflow,
+        output=Created,
+        run=run_workflow,
     ),
     Tool(
         code="messages.post",

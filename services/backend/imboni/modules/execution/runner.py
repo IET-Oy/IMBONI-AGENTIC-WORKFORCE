@@ -315,14 +315,19 @@ def _graph(runner: Runner) -> Any:
 async def _finish(session: RunSession, result: dict[str, Any]) -> None:
     async with session.open("update") as ctx:
         run = await load_run(ctx, session.claim.execution_id)
-        # The coordinator closes the work of an initiative.
-        if run.parent_id is None and run.part is None and ctx.can(Permission.TASKS_READ):
+        # The coordinator closes the work of an initiative, and a workflow that of its steps.
+        own = run.parent_id is None and run.part is None and not run.is_step
+        if own and ctx.can(Permission.TASKS_READ):
             task = await tasks.get(ctx, run.task_id)
             holder = await rights(ctx, run)
             if task.can_set_status and task.status in ("open", "in_progress", "blocked"):
                 if result["outcome"] == "needs_person":
                     await tasks.set_status(ctx, run.task_id, "blocked")
-                elif holder.autonomy in ("approved_autonomous", "controlled_autonomous"):
+                elif (
+                    holder.autonomy in ("approved_autonomous", "controlled_autonomous")
+                    and not task.waiting_for
+                    and not task.open_subtasks
+                ):
                     await tasks.set_status(ctx, run.task_id, "done")
                 # Otherwise it only prepares work, so a person marks the task as done.
         await lifecycle.succeeded(ctx, run.id, result)

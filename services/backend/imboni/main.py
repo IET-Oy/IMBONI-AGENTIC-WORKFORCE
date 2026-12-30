@@ -25,8 +25,10 @@ from imboni.modules.notifications.router import router as notifications_router
 from imboni.modules.reporting.router import router as reporting_router
 from imboni.modules.roles.router import router as roles_router
 from imboni.modules.tasks.router import agent_router as agent_work_router
+from imboni.modules.tasks.router import project_router
 from imboni.modules.tasks.router import router as tasks_router
 from imboni.modules.tenancy.router import router as tenancy_router
+from imboni.modules.workflows.router import router as workflows_router
 from imboni.modules.workforce.router import router as workforce_router
 
 ROUTERS = (
@@ -40,6 +42,8 @@ ROUTERS = (
     workforce_router,
     tasks_router,
     agent_work_router,
+    project_router,
+    workflows_router,
     communication_router,
     agent_messages_router,
     knowledge_router,

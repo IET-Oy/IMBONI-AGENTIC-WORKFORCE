@@ -1,4 +1,4 @@
-"""Tells one person about the AI work they asked for."""
+"""Tells one person about work that concerns them."""
 
 from datetime import datetime
 from typing import Literal
@@ -19,6 +19,15 @@ Kind = Literal[
     "chief_question",
     "issue_raised",
     "report_ready",
+    "task_assigned",
+    "task_commented",
+    "task_review",
+    "task_reviewed",
+    "task_overdue",
+    "task_escalated",
+    "workflow_waiting",
+    "workflow_failed",
+    "workflow_message",
 ]
 
 
@@ -26,9 +35,11 @@ class Notification(BaseModel):
     id: UUID
     kind: Kind
     title: str
-    # One of the two says where to look.
+    # At least one of these says where to look.
     execution_id: UUID | None
     initiative_id: UUID | None
+    task_id: UUID | None
+    workflow_run_id: UUID | None
     is_read: bool
     created_at: datetime
 
@@ -46,11 +57,22 @@ async def notify(
     execution_id: UUID | None = None,
     *,
     initiative_id: UUID | None = None,
+    task_id: UUID | None = None,
+    workflow_run_id: UUID | None = None,
 ) -> None:
     await scope.conn.execute(
         "insert into app.notifications (tenant_id, user_id, kind, title, execution_id,"
-        " initiative_id) values (%s, %s, %s, %s, %s, %s)",
-        (scope.tenant_id, user_id, kind, title[:300], execution_id, initiative_id),
+        " initiative_id, task_id, workflow_run_id) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (
+            scope.tenant_id,
+            user_id,
+            kind,
+            title[:300],
+            execution_id,
+            initiative_id,
+            task_id,
+            workflow_run_id,
+        ),
     )
 
 
@@ -63,7 +85,7 @@ async def latest(ctx: WorkspaceContext) -> Notifications:
     )
     rows = await fetch_all(
         ctx.conn,
-        "select id, kind, title, execution_id, initiative_id, "
+        "select id, kind, title, execution_id, initiative_id, task_id, workflow_run_id,"
         " read_at is not null as is_read, created_at"
         " from app.notifications where tenant_id = %s and user_id = %s"
         " order by created_at desc limit 20",

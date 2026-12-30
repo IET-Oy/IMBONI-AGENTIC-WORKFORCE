@@ -1335,6 +1335,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/tasks/{task_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Task Progress */
+        put: operations["setTaskProgress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/tasks/{task_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Task Comment */
+        post: operations["addTaskComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/tasks/{task_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Task Document */
+        post: operations["addTaskDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/tasks/{task_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Task Document */
+        delete: operations["removeTaskDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/agents/{agent_id}/work": {
         parameters: {
             query?: never;
@@ -1347,6 +1415,318 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Projects */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create Project */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project */
+        get: operations["getProject"];
+        /** Update Project */
+        put: operations["updateProject"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflows */
+        get: operations["listWorkflows"];
+        put?: never;
+        /** Create Workflow */
+        post: operations["createWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Workflow */
+        post: operations["checkWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow */
+        get: operations["getWorkflow"];
+        /** Save Workflow */
+        put: operations["saveWorkflow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows/{workflow_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Workflow Version */
+        post: operations["saveWorkflowVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows/{workflow_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Workflow */
+        post: operations["activateWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows/{workflow_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Workflow Status */
+        put: operations["setWorkflowStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflows/{workflow_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Workflow */
+        post: operations["startWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow Overview */
+        get: operations["getWorkflowOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflow Runs */
+        get: operations["listWorkflowRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-runs/{workflow_run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow Run */
+        get: operations["getWorkflowRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-runs/{workflow_run_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Workflow Run */
+        post: operations["pauseWorkflowRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-runs/{workflow_run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Workflow Run */
+        post: operations["resumeWorkflowRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-runs/{workflow_run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Workflow Run */
+        post: operations["cancelWorkflowRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/workflow-runs/{workflow_run_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Workflow Run */
+        post: operations["retryWorkflowRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Connections */
+        get: operations["listConnections"];
+        put?: never;
+        /** Create Connection */
+        post: operations["createConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Connection */
+        put: operations["updateConnection"];
+        post?: never;
+        /** Delete Connection */
+        delete: operations["deleteConnection"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1697,6 +2077,14 @@ export interface components {
             /** Models */
             models: components["schemas"]["ProviderModel"][];
         };
+        /** Activate */
+        Activate: {
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+        };
         /**
          * ActivityData
          * @description Counts of records in this product. Nothing here is estimated.
@@ -1718,6 +2106,26 @@ export interface components {
             documents_uploaded: number;
             /** Departments */
             departments: components["schemas"]["DepartmentActivity"][];
+        };
+        /** AddComment */
+        AddComment: {
+            /** Body */
+            body: string;
+            /** Reply To Id */
+            reply_to_id?: string | null;
+        };
+        /** AddDocument */
+        AddDocument: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "attachment" | "deliverable";
         };
         /** Added */
         Added: {
@@ -1903,6 +2311,37 @@ export interface components {
             channel_id: string;
             /** Channel Name */
             channel_name: string;
+        };
+        /** AgentNode */
+        AgentNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ai_agent";
+            /** Agent Id */
+            agent_id?: string | null;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction: string;
+            /** Due In Days */
+            due_in_days?: number | null;
         };
         /** AgentProfile */
         AgentProfile: {
@@ -2155,12 +2594,57 @@ export interface components {
             arguments: {
                 [key: string]: unknown;
             } | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
             /** Expires At */
             expires_at: string | null;
             /** Used At */
             used_at: string | null;
             /** Can Withdraw */
             can_withdraw: boolean;
+        };
+        /** ApprovalNode */
+        ApprovalNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "approval";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Someone Else
+             * @default false
+             */
+            someone_else: boolean;
+            /** Wait Hours */
+            wait_hours?: number | null;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -2268,6 +2752,10 @@ export interface components {
             is_archived: boolean;
             /** Last Message At */
             last_message_at: string | null;
+        };
+        /** CheckGraph */
+        CheckGraph: {
+            graph: components["schemas"]["Graph"];
         };
         /** Chief */
         Chief: {
@@ -2430,6 +2918,62 @@ export interface components {
              */
             created_at: string;
         };
+        /** Comment */
+        Comment: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reply To Id */
+            reply_to_id: string | null;
+            /** Author Name */
+            author_name: string;
+            /** Is Ai */
+            is_ai: boolean;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ConditionNode */
+        ConditionNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "condition";
+            /**
+             * Match
+             * @default all
+             * @enum {string}
+             */
+            match: "all" | "any";
+            /**
+             * Rules
+             * @default []
+             */
+            rules: components["schemas"]["Rule"][];
+        };
         /** ConfirmDeactivation */
         ConfirmDeactivation: {
             /** Company Name */
@@ -2439,6 +2983,31 @@ export interface components {
         ConfirmPlan: {
             /** Version */
             version: number;
+        };
+        /** Connection */
+        Connection: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Host */
+            host: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Requires Approval */
+            requires_approval: boolean;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CreateAgent */
         CreateAgent: {
@@ -2676,7 +3245,7 @@ export interface components {
             /** Documents */
             documents: number;
             /** Task Trend */
-            task_trend: components["schemas"]["DayCount"][];
+            task_trend: components["schemas"]["imboni__modules__reporting__service__DayCount"][];
         };
         /**
          * DataScope
@@ -2706,18 +3275,6 @@ export interface components {
             /** Requests */
             requests: number;
         };
-        /** DayCount */
-        DayCount: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Created */
-            created: number;
-            /** Completed */
-            completed: number;
-        };
         /** DecideApproval */
         DecideApproval: {
             /**
@@ -2730,6 +3287,80 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** DelayNode */
+        DelayNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "delay";
+            /**
+             * Amount
+             * @default 1
+             */
+            amount: number;
+            /**
+             * Unit
+             * @default hours
+             * @enum {string}
+             */
+            unit: "minutes" | "hours" | "days";
+        };
+        /**
+         * DelegateNode
+         * @description One AI employee passes work on to a colleague. Neither gets more freedom by it.
+         */
+        DelegateNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "delegate";
+            /** From Agent Id */
+            from_agent_id?: string | null;
+            /** Agent Id */
+            agent_id?: string | null;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction: string;
+            /**
+             * Deliverable
+             * @default
+             */
+            deliverable: string;
+            /** Due In Days */
+            due_in_days?: number | null;
         };
         /** Department */
         Department: {
@@ -2932,6 +3563,52 @@ export interface components {
              */
             brief: string;
         };
+        /** Edge */
+        Edge: {
+            /** Source */
+            source: string;
+            /**
+             * Port
+             * @default next
+             * @enum {string}
+             */
+            port: "next" | "yes" | "no" | "approved" | "rejected";
+            /** Target */
+            target: string;
+        };
+        /** EndNode */
+        EndNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "end";
+            /**
+             * Outcome
+             * @default success
+             * @enum {string}
+             */
+            outcome: "success" | "failure";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -2942,6 +3619,30 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /** EventNode */
+        EventNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event";
+            /** Event */
+            event?: ("task.created" | "task.completed" | "task.overdue" | "document.ready" | "approval.decided") | null;
         };
         /** ExecutiveReport */
         ExecutiveReport: {
@@ -3000,6 +3701,35 @@ export interface components {
             /** Cost Micros */
             cost_micros: number;
         };
+        /** FailingStep */
+        FailingStep: {
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+            /** Workflow Name */
+            workflow_name: string;
+            /** Step Name */
+            step_name: string;
+            /** Failures */
+            failures: number;
+            /** Last Error */
+            last_error: string;
+        };
+        /** Graph */
+        Graph: {
+            /**
+             * Nodes
+             * @default []
+             */
+            nodes: (components["schemas"]["StartNode"] | components["schemas"]["ScheduleNode"] | components["schemas"]["EventNode"] | components["schemas"]["ConditionNode"] | components["schemas"]["AgentNode"] | components["schemas"]["TaskNode"] | components["schemas"]["DelegateNode"] | components["schemas"]["IntegrationNode"] | components["schemas"]["ApprovalNode"] | components["schemas"]["TransformNode"] | components["schemas"]["NotifyNode"] | components["schemas"]["DelayNode"] | components["schemas"]["EndNode"])[];
+            /**
+             * Edges
+             * @default []
+             */
+            edges: components["schemas"]["Edge"][];
+        };
         /**
          * Health
          * @description From this company's own requests in the last hour.
@@ -3013,6 +3743,22 @@ export interface components {
             typical_latency_ms: number | null;
             /** Last Error */
             last_error: string | null;
+        };
+        /** HistoryEntry */
+        HistoryEntry: {
+            /** Actor Label */
+            actor_label: string;
+            /** Action */
+            action: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Initiative */
         Initiative: {
@@ -3154,6 +3900,18 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** InputField */
+        InputField: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+        };
         /** Integration */
         Integration: {
             /** Provider */
@@ -3167,6 +3925,35 @@ export interface components {
              * @enum {string}
              */
             status: "unavailable" | "disconnected" | "connected" | "error";
+        };
+        /** IntegrationNode */
+        IntegrationNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "integration";
+            /** Connection Id */
+            connection_id?: string | null;
+            /**
+             * Payload
+             * @default []
+             */
+            payload: components["schemas"]["PayloadField"][];
         };
         /** Invitation */
         Invitation: {
@@ -3341,6 +4128,30 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** LogLine */
+        LogLine: {
+            /** Id */
+            id: number;
+            /** Step Id */
+            step_id: string | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "system" | "person";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "info" | "warning" | "error";
+            /** Message */
+            message: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Me */
         Me: {
@@ -3519,6 +4330,12 @@ export interface components {
              */
             created_at: string;
         };
+        /** NewConnection */
+        NewConnection: {
+            connection: components["schemas"]["Connection"];
+            /** Signing Key */
+            signing_key: string;
+        };
         /** Notification */
         Notification: {
             /**
@@ -3530,13 +4347,17 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready";
+            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message";
             /** Title */
             title: string;
             /** Execution Id */
             execution_id: string | null;
             /** Initiative Id */
             initiative_id: string | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
             /** Is Read */
             is_read: boolean;
             /**
@@ -3551,6 +4372,43 @@ export interface components {
             unread: number;
             /** Items */
             items: components["schemas"]["Notification"][];
+        };
+        /** NotifyNode */
+        NotifyNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "notification";
+            /**
+             * To
+             * @default requester
+             * @enum {string}
+             */
+            to: "requester" | "member" | "department_manager";
+            /** Member Id */
+            member_id?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
         };
         /** Objective */
         Objective: {
@@ -3585,6 +4443,49 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * Overview
+         * @description Counted from real runs in the last days shown, except what is going on right now.
+         */
+        Overview: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Days */
+            days: number;
+            /** Running */
+            running: number;
+            /** Waiting For Person */
+            waiting_for_person: number;
+            /** Paused */
+            paused: number;
+            /** Started */
+            started: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Average Seconds */
+            average_seconds: number | null;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Active Workflows */
+            active_workflows: number;
+            /** Max Workflows */
+            max_workflows: number;
+            /** Runs Today */
+            runs_today: number;
+            /** Max Runs Per Day */
+            max_runs_per_day: number;
+            /** By Day */
+            by_day: components["schemas"]["imboni__modules__workflows__runs__DayCount"][];
+            /** Failing Steps */
+            failing_steps: components["schemas"]["FailingStep"][];
         };
         /** Page[AgentMessage] */
         Page_AgentMessage_: {
@@ -3718,6 +4619,17 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[Project] */
+        Page_Project_: {
+            /** Items */
+            items: components["schemas"]["Project"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[ReportSummary] */
         Page_ReportSummary_: {
             /** Items */
@@ -3762,11 +4674,43 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[WorkflowRun] */
+        Page_WorkflowRun_: {
+            /** Items */
+            items: components["schemas"]["WorkflowRun"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[WorkflowSummary] */
+        Page_WorkflowSummary_: {
+            /** Items */
+            items: components["schemas"]["WorkflowSummary"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** PayloadField */
+        PayloadField: {
+            /** Key */
+            key: string;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "workspace.update" | "workspace.deactivate" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "reports.read" | "reports.create";
+        Permission: "workspace.update" | "workspace.deactivate" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "reports.read" | "reports.create";
         /** PermissionInfo */
         PermissionInfo: {
             code: components["schemas"]["Permission"];
@@ -3840,6 +4784,16 @@ export interface components {
             missing: string[];
             limits: components["schemas"]["Limits"];
         };
+        /**
+         * Problem
+         * @description Something to put right before the workflow can be activated.
+         */
+        Problem: {
+            /** Node Id */
+            node_id?: string | null;
+            /** Message */
+            message: string;
+        };
         /** Procedure */
         Procedure: {
             /** Title */
@@ -3877,6 +4831,49 @@ export interface components {
              * @description How to work, what to check and what to avoid
              */
             system_instructions: string;
+        };
+        /**
+         * Project
+         * @description The numbers are counted from its tasks.
+         */
+        Project: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Department Id */
+            department_id?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "completed" | "archived";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Department Name */
+            department_name: string | null;
+            /** Tasks */
+            tasks: number;
+            /** Tasks Done */
+            tasks_done: number;
+            /** Tasks Overdue */
+            tasks_overdue: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Can Edit */
+            can_edit: boolean;
         };
         /** ProposedItem */
         ProposedItem: {
@@ -3969,7 +4966,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue";
+            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue" | "workflow";
             /** Id */
             id: string;
             /** Label */
@@ -4251,6 +5248,25 @@ export interface components {
             /** Is Owner */
             is_owner: boolean;
         };
+        /** Rule */
+        Rule: {
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+            /**
+             * Operator
+             * @default equals
+             * @enum {string}
+             */
+            operator: "equals" | "not_equals" | "contains" | "not_contains" | "greater_than" | "less_than" | "is_empty" | "is_not_empty";
+            /**
+             * Compare
+             * @default
+             */
+            compare: string;
+        };
         /** Run */
         Run: {
             /**
@@ -4465,6 +5481,23 @@ export interface components {
             /** Budget Micros */
             budget_micros: number;
         };
+        /** SaveConnection */
+        SaveConnection: {
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Requires Approval
+             * @default true
+             */
+            requires_approval: boolean;
+        };
         /** SaveDepartment */
         SaveDepartment: {
             /**
@@ -4521,6 +5554,31 @@ export interface components {
              */
             document_ids: string[];
         };
+        /** SaveDraft */
+        SaveDraft: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Run Hours
+             * @default 168
+             */
+            run_hours: number;
+            /**
+             * Budget Micros
+             * @default 5000000
+             */
+            budget_micros: number;
+            graph: components["schemas"]["Graph"];
+            /** Revision */
+            revision: number;
+        };
         /** SaveKey */
         SaveKey: {
             /**
@@ -4576,6 +5634,26 @@ export interface components {
             /** Max Minutes */
             max_minutes: number;
         };
+        /** SaveProject */
+        SaveProject: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Department Id */
+            department_id?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "completed" | "archived";
+        };
         /** SaveRole */
         SaveRole: {
             /** Name */
@@ -4616,6 +5694,20 @@ export interface components {
             assignee_member_id?: string | null;
             /** Assignee Agent Id */
             assignee_agent_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Parent Task Id */
+            parent_task_id?: string | null;
+            /**
+             * Depends On
+             * @default []
+             */
+            depends_on: string[];
+            /**
+             * Requires Approval
+             * @default false
+             */
+            requires_approval: boolean;
         };
         /** SaveTemplate */
         SaveTemplate: {
@@ -4631,6 +5723,64 @@ export interface components {
              * @default
              */
             description: string;
+        };
+        /** SaveVersion */
+        SaveVersion: {
+            /** Revision */
+            revision: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ScheduleNode */
+        ScheduleNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "schedule";
+            /**
+             * Every
+             * @default day
+             * @enum {string}
+             */
+            every: "hour" | "day" | "week" | "month";
+            /**
+             * At
+             * @default 09:00
+             */
+            at: string;
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
+            /**
+             * Day Of Month
+             * @default 1
+             */
+            day_of_month: number;
+            /**
+             * Working Days Only
+             * @default false
+             */
+            working_days_only: boolean;
         };
         /** SendMessage */
         SendMessage: {
@@ -4662,6 +5812,11 @@ export interface components {
             /** Due On */
             due_on: string | null;
         };
+        /** SetProgress */
+        SetProgress: {
+            /** Progress */
+            progress: number;
+        };
         /** SetProvider */
         SetProvider: {
             /** Enabled */
@@ -4678,7 +5833,15 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "open" | "in_progress" | "blocked" | "done" | "cancelled";
+            status: "open" | "in_progress" | "blocked" | "in_review" | "done" | "cancelled";
+        };
+        /** SetWorkflowStatus */
+        SetWorkflowStatus: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "inactive" | "archived";
         };
         /** Share */
         Share: {
@@ -4725,6 +5888,36 @@ export interface components {
             /** Budget Micros */
             budget_micros?: number | null;
         };
+        /**
+         * StartNode
+         * @description A person starts it and fills these in.
+         */
+        StartNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "start";
+            /**
+             * Fields
+             * @default []
+             */
+            fields: components["schemas"]["InputField"][];
+        };
         /** StartRun */
         StartRun: {
             /**
@@ -4743,6 +5936,62 @@ export interface components {
              * @default auto
              */
             complexity: "auto" | ("simple" | "standard" | "complex");
+        };
+        /** StartWorkflow */
+        StartWorkflow: {
+            /**
+             * Input
+             * @default {}
+             */
+            input: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * StartedBy
+         * @description What became of a schedule or an event that could start it.
+         */
+        StartedBy: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "schedule" | "event";
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "started" | "skipped";
+            /** Reason */
+            reason: string;
+            /** Run Id */
+            run_id: string | null;
+        };
+        /** Step */
+        Step: {
+            /** Key */
+            key: string;
+            /**
+             * Operation
+             * @default text
+             * @enum {string}
+             */
+            operation: "text" | "uppercase" | "lowercase" | "shorten" | "add" | "subtract" | "multiply" | "divide" | "round" | "add_days";
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+            /**
+             * Argument
+             * @default
+             */
+            argument: string;
         };
         /** Subscription */
         Subscription: {
@@ -4793,6 +6042,20 @@ export interface components {
             assignee_member_id?: string | null;
             /** Assignee Agent Id */
             assignee_agent_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Parent Task Id */
+            parent_task_id?: string | null;
+            /**
+             * Depends On
+             * @default []
+             */
+            depends_on: string[];
+            /**
+             * Requires Approval
+             * @default false
+             */
+            requires_approval: boolean;
             /**
              * Id
              * Format: uuid
@@ -4802,7 +6065,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "open" | "in_progress" | "blocked" | "done" | "cancelled";
+            status: "open" | "in_progress" | "blocked" | "in_review" | "done" | "cancelled";
             /** Department Name */
             department_name: string | null;
             /** Assignee Name */
@@ -4813,8 +6076,24 @@ export interface components {
             created_by_agent_name: string | null;
             /** Initiative Id */
             initiative_id: string | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
+            /** Project Name */
+            project_name: string | null;
+            /** Parent Title */
+            parent_title: string | null;
+            /** Progress */
+            progress: number;
+            /** Subtasks */
+            subtasks: number;
+            /** Open Subtasks */
+            open_subtasks: number;
+            /** Waiting For */
+            waiting_for: number;
             /** Is Overdue */
             is_overdue: boolean;
+            /** Escalated At */
+            escalated_at: string | null;
             /** Completed At */
             completed_at: string | null;
             /**
@@ -4831,6 +6110,211 @@ export interface components {
             can_edit: boolean;
             /** Can Set Status */
             can_set_status: boolean;
+        };
+        /** TaskDetail */
+        TaskDetail: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Due On */
+            due_on?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /** Assignee Member Id */
+            assignee_member_id?: string | null;
+            /** Assignee Agent Id */
+            assignee_agent_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Parent Task Id */
+            parent_task_id?: string | null;
+            /**
+             * Depends On
+             * @default []
+             */
+            depends_on: string[];
+            /**
+             * Requires Approval
+             * @default false
+             */
+            requires_approval: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "in_progress" | "blocked" | "in_review" | "done" | "cancelled";
+            /** Department Name */
+            department_name: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /** Created By Name */
+            created_by_name: string;
+            /** Created By Agent Name */
+            created_by_agent_name: string | null;
+            /** Initiative Id */
+            initiative_id: string | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
+            /** Project Name */
+            project_name: string | null;
+            /** Parent Title */
+            parent_title: string | null;
+            /** Progress */
+            progress: number;
+            /** Subtasks */
+            subtasks: number;
+            /** Open Subtasks */
+            open_subtasks: number;
+            /** Waiting For */
+            waiting_for: number;
+            /** Is Overdue */
+            is_overdue: boolean;
+            /** Escalated At */
+            escalated_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Set Status */
+            can_set_status: boolean;
+            /** Waits For */
+            waits_for: components["schemas"]["TaskLink"][];
+            /** Needed By */
+            needed_by: components["schemas"]["TaskLink"][];
+            /** Subtask List */
+            subtask_list: components["schemas"]["TaskLink"][];
+            /** Documents */
+            documents: components["schemas"]["TaskDocument"][] | null;
+            /** Comments */
+            comments: components["schemas"]["Comment"][];
+            /** History */
+            history: components["schemas"]["HistoryEntry"][];
+            /** Approval Id */
+            approval_id: string | null;
+            /** Can Comment */
+            can_comment: boolean;
+        };
+        /** TaskDocument */
+        TaskDocument: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "attachment" | "deliverable";
+            /** Added By Name */
+            added_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TaskLink */
+        TaskLink: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "in_progress" | "blocked" | "in_review" | "done" | "cancelled";
+            /** Assignee Name */
+            assignee_name: string | null;
+        };
+        /** TaskNode */
+        TaskNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "task";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Assignee Member Id */
+            assignee_member_id?: string | null;
+            /** Assignee Agent Id */
+            assignee_agent_id?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Due In Days */
+            due_in_days?: number | null;
+            /**
+             * Requires Approval
+             * @default false
+             */
+            requires_approval: boolean;
+            /**
+             * Wait
+             * @default true
+             */
+            wait: boolean;
         };
         /** Template */
         Template: {
@@ -4941,6 +6425,33 @@ export interface components {
             output_tokens: number;
             /** Cost Micros */
             cost_micros: number;
+        };
+        /** TransformNode */
+        TransformNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "transform";
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["Step"][];
         };
         /** UpdateAgent */
         UpdateAgent: {
@@ -5233,6 +6744,347 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** Workflow */
+        Workflow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "inactive" | "archived";
+            /** Trigger */
+            trigger: ("start" | "schedule" | "event") | null;
+            /** Active Version */
+            active_version: number | null;
+            /** Activated By Name */
+            activated_by_name: string | null;
+            /** Next Due At */
+            next_due_at: string | null;
+            /** Runs */
+            runs: number;
+            /** Live Runs */
+            live_runs: number;
+            /** Failed Runs */
+            failed_runs: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Start */
+            can_start: boolean;
+            /** Run Hours */
+            run_hours: number;
+            /** Budget Micros */
+            budget_micros: number;
+            /** Revision */
+            revision: number;
+            draft: components["schemas"]["Graph"];
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            /** Versions */
+            versions: components["schemas"]["WorkflowVersion"][];
+            /** Has Changes */
+            has_changes: boolean;
+            /** Fields */
+            fields: components["schemas"]["InputField"][];
+            /** Starts */
+            starts: components["schemas"]["StartedBy"][];
+        };
+        /** WorkflowRun */
+        WorkflowRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+            /** Workflow Name */
+            workflow_name: string;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "paused" | "succeeded" | "failed" | "cancelled";
+            /**
+             * Started By
+             * @enum {string}
+             */
+            started_by: "person" | "schedule" | "event" | "agent";
+            /** Requested By Name */
+            requested_by_name: string;
+            /** Started By Agent Name */
+            started_by_agent_name: string | null;
+            /** Message */
+            message: string;
+            /** Steps Done */
+            steps_done: number;
+            /** Steps Total */
+            steps_total: number;
+            /** Steps Failed */
+            steps_failed: number;
+            /** Waiting On */
+            waiting_on: string[];
+            /** Needs Person */
+            needs_person: boolean;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Budget Micros */
+            budget_micros: number;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Can Control */
+            can_control: boolean;
+            /** Can Retry */
+            can_retry: boolean;
+        };
+        /** WorkflowRunDetail */
+        WorkflowRunDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workflow Id
+             * Format: uuid
+             */
+            workflow_id: string;
+            /** Workflow Name */
+            workflow_name: string;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "paused" | "succeeded" | "failed" | "cancelled";
+            /**
+             * Started By
+             * @enum {string}
+             */
+            started_by: "person" | "schedule" | "event" | "agent";
+            /** Requested By Name */
+            requested_by_name: string;
+            /** Started By Agent Name */
+            started_by_agent_name: string | null;
+            /** Message */
+            message: string;
+            /** Steps Done */
+            steps_done: number;
+            /** Steps Total */
+            steps_total: number;
+            /** Steps Failed */
+            steps_failed: number;
+            /** Waiting On */
+            waiting_on: string[];
+            /** Needs Person */
+            needs_person: boolean;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Budget Micros */
+            budget_micros: number;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Can Control */
+            can_control: boolean;
+            /** Can Retry */
+            can_retry: boolean;
+            graph: components["schemas"]["Graph"];
+            /** Input */
+            input: {
+                [key: string]: unknown;
+            };
+            /** Steps */
+            steps: components["schemas"]["WorkflowStep"][];
+            /** Log */
+            log: components["schemas"]["LogLine"][];
+        };
+        /** WorkflowSettings */
+        WorkflowSettings: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Run Hours
+             * @default 168
+             */
+            run_hours: number;
+            /**
+             * Budget Micros
+             * @default 5000000
+             */
+            budget_micros: number;
+        };
+        /** WorkflowStep */
+        WorkflowStep: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Node Id */
+            node_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "waiting" | "sending" | "succeeded" | "failed" | "skipped" | "cancelled";
+            /** Port */
+            port: string | null;
+            /** Attempt */
+            attempt: number;
+            /** Wake At */
+            wake_at: string | null;
+            /** Input */
+            input: {
+                [key: string]: unknown;
+            } | null;
+            /** Output */
+            output: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Execution Id */
+            execution_id: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Cost Micros */
+            cost_micros: number;
+            /** Simulated */
+            simulated: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** WorkflowSummary */
+        WorkflowSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "inactive" | "archived";
+            /** Trigger */
+            trigger: ("start" | "schedule" | "event") | null;
+            /** Active Version */
+            active_version: number | null;
+            /** Activated By Name */
+            activated_by_name: string | null;
+            /** Next Due At */
+            next_due_at: string | null;
+            /** Runs */
+            runs: number;
+            /** Live Runs */
+            live_runs: number;
+            /** Failed Runs */
+            failed_runs: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Start */
+            can_start: boolean;
+        };
+        /** WorkflowVersion */
+        WorkflowVersion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Note */
+            note: string;
+            /** Created By Name */
+            created_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Is Active */
+            is_active: boolean;
+            graph: components["schemas"]["Graph"];
+        };
         /** WorkspaceDetail */
         WorkspaceDetail: {
             /** Name */
@@ -5280,6 +7132,11 @@ export interface components {
              * Format: time
              */
             work_end: string;
+            /**
+             * Escalate After Days
+             * @default 2
+             */
+            escalate_after_days: number;
             /**
              * Id
              * Format: uuid
@@ -5370,6 +7227,11 @@ export interface components {
              * Format: time
              */
             work_end: string;
+            /**
+             * Escalate After Days
+             * @default 2
+             */
+            escalate_after_days: number;
         };
         /** WorkspaceSummary */
         WorkspaceSummary: {
@@ -5387,6 +7249,30 @@ export interface components {
         WriteToChief: {
             /** Body */
             body: string;
+        };
+        /** DayCount */
+        imboni__modules__reporting__service__DayCount: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Created */
+            created: number;
+            /** Completed */
+            completed: number;
+        };
+        /** DayCount */
+        imboni__modules__workflows__runs__DayCount: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
         };
     };
     responses: never;
@@ -9258,9 +11144,10 @@ export interface operations {
             query?: {
                 q?: string | null;
                 view?: "all" | "mine" | "active" | "overdue";
-                status?: ("open" | "in_progress" | "blocked" | "done" | "cancelled") | null;
+                status?: ("open" | "in_progress" | "blocked" | "in_review" | "done" | "cancelled") | null;
                 department_id?: string | null;
                 agent_id?: string | null;
+                project_id?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -9363,7 +11250,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Task"];
+                    "application/json": components["schemas"]["TaskDetail"];
                 };
             };
             /** @description Client Error */
@@ -9476,6 +11363,183 @@ export interface operations {
             };
         };
     };
+    setTaskProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProgress"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addTaskComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddComment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addTaskDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    removeTaskDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getAgentWork: {
         parameters: {
             query?: never;
@@ -9496,6 +11560,1040 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgentWork"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("active" | "completed" | "archived") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Project_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listWorkflows: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("draft" | "active" | "inactive" | "archived") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_WorkflowSummary_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    checkWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckGraph"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveWorkflowVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    activateWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Activate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setWorkflowStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkflowStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWorkflow"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getWorkflowOverview: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listWorkflowRuns: {
+        parameters: {
+            query?: {
+                view?: "all" | "live" | "waiting" | "paused" | "succeeded" | "failed" | "cancelled";
+                workflow_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_WorkflowRun_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getWorkflowRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pauseWorkflowRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resumeWorkflowRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelWorkflowRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retryWorkflowRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connection"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveConnection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewConnection"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveConnection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connection"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

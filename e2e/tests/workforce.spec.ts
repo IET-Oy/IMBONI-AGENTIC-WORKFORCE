@@ -83,7 +83,7 @@ test("an AI employee is created step by step, renamed and replaced without losin
   await dialog.getByLabel("Title").fill("Check the budget");
   await dialog.getByLabel("Assign to").selectOption({ label: "AI: Nia (AI Finance Officer)" });
   await dialog.getByRole("button", { name: "Create task" }).click();
-  await expect(page.getByRole("button", { name: "Check the budget", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Check the budget", exact: true })).toBeVisible();
   await open(page, "Messages");
   await page.getByLabel("Message # general").fill("Please ask #nia_money");
   await page.getByRole("button", { name: "Send" }).click();

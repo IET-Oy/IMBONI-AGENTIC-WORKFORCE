@@ -61,6 +61,8 @@ class Run:
     complexity: Any
     initiative_id: UUID | None
     part: Part | None
+    # The workflow waits for this task and closes it.
+    is_step: bool
 
 
 @dataclass(frozen=True)
@@ -88,7 +90,9 @@ async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
         " e.instruction, e.category, e.complexity, i.id as initiative_id,"
         " case when i.id is null then null when e.parent_id is not null then 'asked'"
         " when i.lead_task_id <> e.task_id then 'item'"
-        " when i.chief_agent_id = e.agent_id then 'chief' else 'asked' end as part"
+        " when i.chief_agent_id = e.agent_id then 'chief' else 'asked' end as part,"
+        " exists (select from app.workflow_steps s where s.tenant_id = e.tenant_id"
+        "   and s.task_id = e.task_id and s.kind in ('ai_agent', 'delegate')) as is_step"
         " from app.executions e join app.tasks t on t.id = e.task_id"
         " left join app.initiatives i on i.id = t.initiative_id"
         " where e.id = %s and e.tenant_id = %s",
@@ -126,6 +130,14 @@ async def rights(ctx: WorkspaceContext, run: Run) -> Rights:
     if starter := await lead.started_alone(ctx, run.task_id):
         # The Chief started this without a person, so it counts as passed on by the Chief.
         higher_ids.append(starter)
+    # The same for a workflow step that a colleague passes on, or a run that an AI employee started.
+    behind = await fetch_all(
+        ctx.conn,
+        "select s.delegated_by, r.started_by_agent_id from app.workflow_steps s"
+        " join app.workflow_runs r on r.id = s.run_id where s.tenant_id = %s and s.task_id = %s",
+        (ctx.tenant_id, run.task_id),
+    )
+    higher_ids += [i for row in behind for i in row.values() if i]
     for agent_id in higher_ids:
         higher = await _own_rights(ctx, agent_id)
         own = Rights(
@@ -236,7 +248,7 @@ async def carry_out(session: RunSession, call: Call) -> Outcome:
                 )
                 if earlier is None:
                     return await _ask_first(job, run, tool, call, action)
-                verdict = await governance.use(ctx, earlier["approval_id"], action)
+                verdict = await governance.use(ctx, earlier["approval_id"], action.fingerprint)
                 if verdict.outcome == "waiting":
                     return Outcome("", waiting=True)
                 if verdict.outcome == "refused":

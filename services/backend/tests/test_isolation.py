@@ -103,6 +103,7 @@ def fill(account, admin_db):
         "provider": "openai",
     }
     ids |= fill_ai(account, admin_db, ids)
+    ids |= fill_workflow(account, admin_db, ids)
     account.add(f"/channels/{channel}/messages", body="Secret message for #ada")
     admin_db.execute(
         "insert into app.integrations (tenant_id, provider, status, connected_by)"
@@ -149,6 +150,36 @@ def fill_ai(account, admin_db, ids):
     ):
         admin_db.execute(statement, names)
     return {"execution_id": run, "memory_id": memory} | fill_initiative(account, admin_db, names)
+
+
+def fill_workflow(account, admin_db, ids):
+    """Projects, a task with everything on it, and a workflow with a run."""
+    project = account.add("/projects", name="Secret project")["id"]
+    first = account.add("/tasks", title="Secret first task", project_id=project)["id"]
+    second = account.add("/tasks", title="Secret second task", depends_on=[first])["id"]
+    account.add(f"/tasks/{second}/comments", body="Secret comment")
+    file = {"document_id": ids["document_id"], "kind": "attachment"}
+    account.add(f"/tasks/{second}/documents", **file)
+    connection = account.add("/connections", name="Secret hook", url="https://example.com/secret")
+    workflow = account.add("/workflows", name="Secret workflow")
+    path = f"/workflows/{workflow['id']}"
+    version = account.ws("POST", f"{path}/versions", json={"revision": 1}).json()["versions"][0]
+    active = account.ws("POST", f"{path}/activate", json={"version_id": version["id"]})
+    assert active.status_code == 200, active.text
+    run = account.add(f"{path}/runs")["id"]
+    admin_db.execute(
+        "insert into app.workflow_starts (tenant_id, workflow_id, kind, status, reason)"
+        " values (%s, %s, 'event', 'skipped', 'Secret reason')",
+        (account.workspace, workflow["id"]),
+    )
+    # The engine tests share one queue, and this run is not for them.
+    admin_db.execute("update app.workflow_runs set check_at = null where id = %s", (run,))
+    return {
+        "project_id": project,
+        "connection_id": connection["connection"]["id"],
+        "workflow_id": workflow["id"],
+        "workflow_run_id": run,
+    }
 
 
 def fill_initiative(account, admin_db, names):
@@ -305,6 +336,16 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/initiatives/{initiative_id}/reports/{executive_report_id}/review": {
             "decision": "accepted"
         },
+        "/tasks/{task_id}/progress": {"progress": 50},
+        "/tasks/{task_id}/comments": {"body": "Taken"},
+        "/tasks/{task_id}/documents": {"document_id": ids["document_id"], "kind": "attachment"},
+        "/projects/{project_id}": {"name": "Taken"},
+        "/workflows/{workflow_id}": {"name": "Taken", "graph": {}, "revision": 1},
+        "/workflows/{workflow_id}/versions": {"revision": 1},
+        "/workflows/{workflow_id}/activate": {"version_id": ids["workflow_id"]},
+        "/workflows/{workflow_id}/status": {"status": "inactive"},
+        "/workflows/{workflow_id}/runs": {},
+        "/connections/{connection_id}": {"name": "Taken"},
         "/issues/{issue_id}/resolve": {"action": "note", "note": "Taken"},
     }
     prefix = "/v1/workspaces/{workspace_id}"
@@ -343,6 +384,11 @@ def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
         ("POST", "/agents", {**agent, "document_ids": [ids["document_id"]]}),
         ("POST", "/agents", {**agent, "template_id": ids["template_id"]}),
         ("POST", "/tasks", {"title": "Task", "assignee_agent_id": ids["agent_id"]}),
+        ("POST", "/tasks", {"title": "Task", "project_id": ids["project_id"]}),
+        ("POST", "/tasks", {"title": "Task", "parent_task_id": ids["task_id"]}),
+        ("POST", "/tasks", {"title": "Task", "depends_on": [ids["task_id"]]}),
+        ("POST", "/projects", {"name": "Project", **foreign}),
+        ("POST", "/workflows", {"name": "Workflow", **foreign}),
         ("POST", "/departments", {"name": "Ops", "parent_id": ids["department_id"]}),
         ("POST", "/departments", {"name": "Ops", "document_ids": [ids["document_id"]]}),
         ("POST", "/departments", {"name": "Ops", "manager_member_id": ids["member_id"]}),

@@ -27,7 +27,7 @@ from imboni.main import create_app
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.vault import Vault
 from imboni.platform.main import create_platform_app
-from tests.stand_in import StandIn
+from tests.stand_in import Receiver, StandIn
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "http://127.0.0.1:54321")
 ADMIN_DB_URL = os.environ.get(
@@ -235,7 +235,16 @@ def stand_in(client: TestClient) -> Iterator[StandIn]:
 
 
 @pytest.fixture
-def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
+def receiver() -> Iterator[Receiver]:
+    """Stands in for every system outside that a workflow sends to."""
+    server = Receiver()
+    server.start()
+    yield server
+    server.server.shutdown()
+
+
+@pytest.fixture
+def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[..., int]:
     """Runs a real engine process's work until nothing is left. Returns how many pieces it did.
     Tests that use it share one queue, so mark them with the 'engine' group."""
     admin_db.execute(
@@ -249,10 +258,19 @@ def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
     admin_db.execute(
         "update app.documents set text_status = 'failed' where text_status = 'pending'"
     )
+    admin_db.execute(
+        "update app.workflow_runs set status = 'cancelled', finished_at = now(), check_at = null"
+        " where finished_at is null"
+    )
+    admin_db.execute(
+        "update app.workflow_starts set status = 'skipped', check_at = null"
+        " where status = 'waiting'"
+    )
+    admin_db.execute("update app.workflows set status = 'inactive' where status = 'active'")
 
     def run(most: int = 50) -> int:
         async def work() -> int:
-            worker = make_engine(stand_in.url)
+            worker = make_engine(stand_in.url, receiver.url)
             done = 0
             async with worker.open():
                 while await worker.read_once():
@@ -260,6 +278,8 @@ def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
                 await worker.housekeeping()
                 while done < most:
                     while await worker.coordinate_once():
+                        pass
+                    while await worker.start_workflow_once() or await worker.move_workflow_once():
                         pass
                     if not await worker.work_once():
                         break
@@ -271,12 +291,13 @@ def engine(stand_in: StandIn, admin_db: Any) -> Callable[..., int]:
     return run
 
 
-def make_engine(url: str) -> Engine:
+def make_engine(url: str, outside: str = "http://127.0.0.1:9") -> Engine:
     settings = api_settings(role_url("imboni_api")).model_dump()
     settings |= {
         "worker_database_url": role_url("imboni_worker"),
         "engine_retry_seconds": 0,
         "imboni_ai_test_server": url,
+        "imboni_webhook_test_server": outside,
         **{f"imboni_{name}_api_key": SecretStr(key) for name, key in KEYS.items()},
     }
     return Engine(EngineSettings(**settings))

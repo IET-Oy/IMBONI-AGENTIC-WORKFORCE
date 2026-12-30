@@ -42,12 +42,14 @@ async def record(
         " target_type, target_id, target_label, details)"
         " select %(tenant)s, case when %(agent)s::uuid is null then 'user' else 'agent' end,"
         " coalesce(%(agent)s, id),"
-        " concat(%(agent_name)s::text || ' (AI) for ', coalesce(nullif(full_name, ''), email)),"
+        " concat(%(agent_name)s::text || ' (AI) for ', coalesce(nullif(full_name, ''), email),"
+        " ' (workflow ' || %(workflow)s::text || ')'),"
         " %(action)s, %(type)s, %(id)s, %(label)s, %(details)s from app.users where id = %(user)s",
         {
             "tenant": ctx.tenant_id,
             "agent": ctx.agent and ctx.agent.id,
             "agent_name": ctx.agent and ctx.agent.name,
+            "workflow": ctx.workflow,
             "action": action,
             "type": target_type,
             "id": str(target_id),

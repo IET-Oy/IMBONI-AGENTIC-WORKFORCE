@@ -19,6 +19,7 @@ import psycopg
 from psycopg_pool import PoolTimeout
 
 from imboni.adapters.storage import Storage
+from imboni.adapters.webhooks import Webhooks
 from imboni.ai.providers import Providers
 from imboni.core.config import EngineSettings
 from imboni.core.db import (
@@ -30,8 +31,10 @@ from imboni.core.db import (
 )
 from imboni.core.errors import AppError
 from imboni.modules.execution.coordinator import InitiativeClaim, coordinate
+from imboni.modules.execution.flows import RunClaim, move
 from imboni.modules.execution.runner import give_back, run_claim
 from imboni.modules.execution.session import Claim, SystemScope
+from imboni.modules.execution.starts import StartClaim, begin
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.vault import Vault
 from imboni.modules.knowledge import extract
@@ -58,6 +61,7 @@ class Engine:
         self._storage = Storage(
             settings.supabase_url, settings.supabase_secret_key.get_secret_value()
         )
+        self._webhooks = Webhooks(settings.imboni_webhook_test_server)
         self.stopping = asyncio.Event()
 
     @contextlib.asynccontextmanager
@@ -76,6 +80,10 @@ class Engine:
             for _ in range(self._settings.engine_workers):
                 group.create_task(self._forever(self.work_once, IDLE_SECONDS))
             group.create_task(self._forever(self.coordinate_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.start_workflow_once, IDLE_SECONDS))
+            # Two, so that a slow receiver outside doesn't hold up every other workflow.
+            for _ in range(2):
+                group.create_task(self._forever(self.move_workflow_once, IDLE_SECONDS))
             group.create_task(self._forever(self.read_once, IDLE_SECONDS))
             group.create_task(self._forever(self.housekeeping, HOUSEKEEPING_SECONDS))
 
@@ -156,6 +164,27 @@ class Engine:
         await coordinate(self._data, InitiativeClaim(**row))
         return True
 
+    # Workflows -------------------------------------------------------------------------
+
+    async def start_workflow_once(self) -> bool:
+        """Start one workflow whose schedule is due or whose event happened."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_workflow_start()")
+        if row is None:
+            return False
+        await begin(self._data, StartClaim(**row))
+        return True
+
+    async def move_workflow_once(self) -> bool:
+        """Move one run on. If this fails, the claim makes sure that another try follows in
+        two minutes."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_workflow_run()")
+        if row is None:
+            return False
+        await move(self._data, RunClaim(**row), self._ai.vault, self._webhooks)
+        return True
+
     # Documents -------------------------------------------------------------------------
 
     async def read_once(self) -> bool:
@@ -211,6 +240,7 @@ class Engine:
     async def housekeeping(self) -> bool:
         async with self._queue.connection() as conn:
             await conn.execute("select app.engine_expire_approvals()")
+            await conn.execute("select app.engine_overdue_tasks()")
             await conn.execute("select app.worker_report('engine', null)")
         return False
 

@@ -104,6 +104,7 @@ IMPLEMENTED: frozenset[ToolCode] = frozenset(
         "reports.draft",
         "email.draft",
         "work.delegate",
+        "workflows.run",
     }
 )
 _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
@@ -130,7 +131,7 @@ _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
     ("web.research", "Research the web", "Look things up on public websites", True),
     ("crm.update", "Update the CRM", "Read and change customer records", True),
     ("accounting.read", "Read the accounts", "See invoices, bills and balances", True),
-    ("workflows.run", "Run workflows", "Start an approved automation", True),
+    ("workflows.run", "Run workflows", "Start one of the company's active workflows", False),
     ("systems.monitor", "Monitor systems", "Watch systems the company has authorised", True),
 )
 TOOLS = [
