@@ -1,25 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { execFileSync } from "node:child_process";
-import { healthy, newCompany, open, PASSWORD, secondPerson } from "./support";
-
-const ADMIN = "http://127.0.0.1:3100";
-
-/** The first administrator can only be named by the database owner, as in production. */
-function makeAdministrator(email: string) {
-  execFileSync("docker", [
-    "exec", "supabase_db_imboni-workforce", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1",
-    "-c", `select app.grant_platform_administrator('${email}')`,
-  ]);
-}
-
-async function signIn(page: Page, email: string) {
-  await page.goto(ADMIN);
-  await expect(page.getByRole("heading", { name: "Platform administration" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create an account" })).toHaveCount(0);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
+import { expect, test } from "@playwright/test";
+import { healthy, makeAdministrator, newCompany, open, readable, secondPerson, signInToPlatform as signIn } from "./support";
 
 test("an administrator suspends a customer without seeing its content", async ({ page, browser }) => {
   test.setTimeout(90_000);
@@ -74,10 +54,12 @@ test("every page of the admin app is accessible and fits the screen", async ({ p
   await signIn(admin, email);
   await expect(admin.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
   await healthy(admin);
-  for (const name of ["Companies", "Accounts", "Plans", "Settings", "Administrators", "Audit log"]) {
+  for (const name of ["Companies", "Accounts", "Billing", "Usage and costs", "Health", "Plans", "Settings", "Administrators", "Audit log"]) {
     await open(admin, name);
     await expect(admin.getByText("Loading", { exact: true })).toHaveCount(0);
     await healthy(admin);
+    await readable(admin);
+    if (process.env.SHOTS) await admin.screenshot({ path: `${process.env.SHOTS}/${test.info().project.name}-admin-${name}.png` });
     // Opened but not used: pausing or closing would stop the tests running beside this one.
     const opens = { Plans: "Add a plan", Settings: "Pause all AI…" }[name];
     if (!opens) continue;

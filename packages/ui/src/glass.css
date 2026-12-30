@@ -11,32 +11,32 @@
  * app-icon       the small coloured icon of a page, as on a phone. Its colour is --app.
  * switch         a checkbox that looks like the switch of a phone.
  *
- * Every page looks the same. The evening look is smoky glass with dark cards, the day look a light grey one.
+ * Every page looks the same: pink, lavender, blue and cyan light in clear glass. The evening look is the same light at night.
  * People choose: see look.tsx.
  */
 :root {
   /* Transparency: how much of its own colour each layer has. */
-  --air: light-dark(#e3e5e8, #262120);
-  --pane: light-dark(rgb(240 242 245 / 0.34), rgb(255 244 234 / 0.1));
-  --side: light-dark(rgb(255 255 255 / 0.2), rgb(20 14 11 / 0.2));
-  --well: light-dark(rgb(40 42 50 / 0.08), rgb(14 10 8 / 0.34));
-  --selected: light-dark(rgb(255 255 255 / 0.62), rgb(255 248 242 / 0.2));
-  --float: light-dark(rgb(238 240 243 / 0.95), rgb(24 20 18 / 0.94));
-  --glass-control: light-dark(rgb(255 255 255 / 0.3), rgb(18 13 11 / 0.24));
-  --glass-control-hover: light-dark(rgb(255 255 255 / 0.65), rgb(255 248 242 / 0.16));
-  --scrim: light-dark(rgb(40 42 50 / 0.3), rgb(8 6 5 / 0.58));
+  --air: light-dark(#d9daea, #1d1d42);
+  --pane: light-dark(rgb(233 228 250 / 0.24), rgb(226 226 255 / 0.08));
+  --side: light-dark(rgb(246 236 255 / 0.3), rgb(16 17 48 / 0.24));
+  --well: light-dark(rgb(60 56 150 / 0.09), rgb(10 10 36 / 0.36));
+  --selected: light-dark(rgb(255 255 255 / 0.56), rgb(226 226 255 / 0.2));
+  --float: light-dark(rgb(238 235 251 / 0.95), rgb(27 27 62 / 0.95));
+  --glass-control: light-dark(rgb(255 255 255 / 0.32), rgb(16 17 48 / 0.26));
+  --glass-control-hover: light-dark(rgb(255 255 255 / 0.6), rgb(226 226 255 / 0.16));
+  --scrim: light-dark(rgb(44 42 96 / 0.32), rgb(8 8 26 / 0.58));
   /* Backdrop blur. */
   --pane-blur: blur(18px) saturate(120%);
   --float-blur: blur(24px) saturate(140%);
   /* Lit edges and reflections. */
   --edge-lit: light-dark(rgb(255 255 255 / 0.9), rgb(255 250 245 / 0.46));
   --edge-dim: light-dark(rgb(255 255 255 / 0.5), rgb(255 250 245 / 0.12));
-  --sheen: light-dark(rgb(255 255 255 / 0.2), rgb(255 248 242 / 0.045));
+  --sheen: light-dark(rgb(255 255 255 / 0.2), rgb(226 226 255 / 0.045));
   --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 250 245 / 0.1));
   /* Shadows and elevation. */
   --hair: light-dark(rgb(74 66 98 / 0.07), transparent);
-  --shade: light-dark(rgb(40 42 54 / 0.28), rgb(0 0 0 / 0.58));
-  --shade-soft: light-dark(rgb(40 42 54 / 0.12), rgb(0 0 0 / 0.28));
+  --shade: light-dark(rgb(58 52 130 / 0.3), rgb(0 0 0 / 0.55));
+  --shade-soft: light-dark(rgb(58 52 130 / 0.13), rgb(0 0 0 / 0.28));
   --pane-shadow: 0 0 0 1px var(--hair), 0 2.5rem 5rem -1.5rem var(--shade), 0 0.75rem 1.75rem -0.5rem var(--shade-soft);
   --card-shadow: 0 0 0 1px var(--hair), inset 0 1px 0 var(--rim), 0 1.2rem 2.2rem -1.2rem var(--shade), 0 0.2rem 0.7rem -0.2rem var(--shade-soft);
   --float-shadow: 0 1.25rem 3rem -0.75rem var(--shade), 0 0.25rem 0.75rem -0.25rem var(--shade-soft);
@@ -49,9 +49,10 @@
   /* Animation. */
   --glass-ease: 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
   /* The light in the pane at the back. */
-  --glow-warm: light-dark(rgb(255 255 255 / 0.55), rgb(196 132 78 / 0.33));
-  --glow-cool: light-dark(rgb(200 206 214 / 0.7), rgb(122 138 160 / 0.36));
-  --glow-low: light-dark(rgb(208 210 214 / 0.6), rgb(134 106 86 / 0.34));
+  --glow-pink: light-dark(rgb(240 176 232 / 0.85), rgb(150 66 158 / 0.45));
+  --glow-violet: light-dark(rgb(196 178 246 / 0.8), rgb(92 74 190 / 0.5));
+  --glow-blue: light-dark(rgb(164 194 250 / 0.85), rgb(44 84 190 / 0.45));
+  --glow-cyan: light-dark(rgb(160 230 246 / 0.9), rgb(26 124 158 / 0.4));
 }
 
 body::before {
@@ -62,9 +63,11 @@ body::before {
   pointer-events: none;
   background:
     linear-gradient(118deg, transparent 12%, var(--sheen) 20% 27%, transparent 35% 70%, var(--sheen) 78%, transparent 86%),
-    radial-gradient(30vmax 75vmax at 45% -5%, var(--glow-warm), transparent),
-    radial-gradient(52vmax 48vmax at 0% 8%, var(--glow-cool), transparent),
-    radial-gradient(56vmax 42vmax at 88% 104%, var(--glow-low), transparent),
+    radial-gradient(38vmax 30vmax at 100% 0%, var(--glow-cyan), transparent),
+    radial-gradient(46vmax 34vmax at 34% 0%, var(--glow-pink), transparent),
+    radial-gradient(34vmax 44vmax at 0% 92%, var(--glow-pink), transparent),
+    radial-gradient(56vmax 60vmax at 96% 72%, var(--glow-blue), transparent),
+    radial-gradient(60vmax 60vmax at 30% 60%, var(--glow-violet), transparent),
     var(--air);
 }
 
@@ -179,9 +182,9 @@ body::before {
 /* People who ask their device for less transparency or more contrast get solid glass. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --pane: light-dark(#e9ebee, #332d2a);
-    --float: light-dark(#f4f5f7, #1a1614);
-    --surface: light-dark(#f4f5f7, #231e1c);
+    --pane: light-dark(#e6e2f6, #2a2a58);
+    --float: light-dark(#f3f1fb, #1b1b3c);
+    --surface: light-dark(#f3f1fb, #20204a);
     --pane-blur: none;
     --float-blur: none;
   }

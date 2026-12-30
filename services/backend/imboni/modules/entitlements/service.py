@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from imboni.core.billing import SubscriptionStatus
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import DATABASE_ERRORS, AppError
@@ -12,7 +13,7 @@ from imboni.core.errors import DATABASE_ERRORS, AppError
 
 class Subscription(BaseModel):
     plan_name: str
-    status: Literal["trialing", "active", "past_due", "cancelled"]
+    status: SubscriptionStatus
     trial_ends_at: datetime | None
     seats_used: int
     seats_reserved: int
@@ -24,7 +25,23 @@ class Subscription(BaseModel):
 
 
 class UsageRecord(BaseModel):
-    metric: Literal["active_users", "ai_employees", "storage_bytes"]
+    metric: Literal[
+        "active_users",
+        "ai_employees",
+        "storage_bytes",
+        "integrations",
+        "agent_runs",
+        "agent_runs_failed",
+        "workflow_runs",
+        "workflow_runs_failed",
+        "ai_requests",
+        "ai_tokens",
+        "ai_cost_micros",
+        "files_read",
+        "files_failed",
+        "integration_failures",
+        "api_requests",
+    ]
     day: date
     quantity: int
 
@@ -179,3 +196,110 @@ async def require_storage(ctx: WorkspaceContext, size: int) -> None:
         raise AppError(
             409, "storage_limit_reached", "There isn't enough storage left on your plan."
         )
+
+
+class _Counted(BaseModel):
+    max_files_per_month: int
+    files_this_month: int
+    max_integrations: int
+    integrations: int
+    max_api_requests_per_day: int
+    api_requests_today: int
+    ai_credit_used_micros: int
+
+
+async def _counted(ctx: WorkspaceContext) -> _Counted:
+    row = await fetch_one(
+        ctx.conn,
+        """
+        select p.max_files_per_month, p.max_integrations, p.max_api_requests_per_day,
+          (select coalesce(sum(u.quantity), 0)::bigint from app.usage_records u
+            where u.tenant_id = s.tenant_id and u.metric = 'files_read'
+              and u.day >= date_trunc('month', now() at time zone 'UTC')::date)
+          -- Files that wait will be read as well.
+          + (select count(*) from app.documents d
+              where d.tenant_id = s.tenant_id and d.text_status = 'pending') as files_this_month,
+          (select count(*) from app.integration_connections c
+            where c.tenant_id = s.tenant_id and c.status <> 'disconnected') as integrations,
+          (select coalesce(sum(u.quantity), 0)::bigint from app.usage_records u
+            where u.tenant_id = s.tenant_id and u.metric = 'api_requests'
+              and u.day = (now() at time zone 'UTC')::date) as api_requests_today,
+          (select coalesce(sum(coalesce(r.cost_micros, r.reserved_micros)), 0)::bigint
+            from app.ai_requests r where r.tenant_id = s.tenant_id and r.key_source = 'platform'
+              and r.created_at >= date_trunc('month', now() at time zone 'UTC')
+                at time zone 'UTC') as ai_credit_used_micros
+        from app.subscriptions s join app.plans p on p.code = s.plan_code where s.tenant_id = %s
+        """,
+        (ctx.tenant_id,),
+    )
+    return _Counted.model_validate(row)
+
+
+async def require_file_reading(ctx: WorkspaceContext) -> None:
+    counted = await _counted(ctx)
+    if counted.files_this_month >= counted.max_files_per_month:
+        raise AppError(
+            409,
+            "file_limit_reached",
+            f"Your plan includes reading {counted.max_files_per_month} files a month, and this"
+            " month's are used.",
+        )
+
+
+async def require_free_integration(ctx: WorkspaceContext) -> None:
+    counted = await _counted(ctx)
+    if counted.integrations >= counted.max_integrations:
+        raise AppError(
+            409, "integration_limit_reached", "Your plan's limit for integrations is reached."
+        )
+
+
+class Limit(BaseModel):
+    """What the plan includes, and how much of it is used."""
+
+    code: Literal[
+        "users",
+        "agents",
+        "storage_bytes",
+        "ai_runs",
+        "ai_credit_micros",
+        "workflows",
+        "workflow_runs",
+        "files",
+        "integrations",
+        "api_requests",
+    ]
+    used: int
+    limit: int
+    period: Literal["now", "day", "month"]
+
+
+async def limits(ctx: WorkspaceContext) -> list[Limit]:
+    """The same numbers that are enforced, from the same queries."""
+    base, ai = await get_subscription(ctx), await ai_plan(ctx)
+    flows, more = await workflow_plan(ctx), await _counted(ctx)
+    credit = ai.monthly_ai_credit_usd * 1_000_000
+    seats = base.seats_used + base.seats_reserved
+    storage = (base.storage_used_bytes, base.storage_limit_bytes)
+    runs = (flows.workflow_runs_today, flows.max_workflow_runs_per_day)
+    requests = (more.api_requests_today, more.max_api_requests_per_day)
+    return [
+        Limit(code="users", used=seats, limit=base.seats_limit, period="now"),
+        Limit(code="agents", used=base.agents_used, limit=base.agents_limit, period="now"),
+        Limit(code="storage_bytes", used=storage[0], limit=storage[1], period="now"),
+        Limit(
+            code="integrations", used=more.integrations, limit=more.max_integrations, period="now"
+        ),
+        Limit(
+            code="workflows", used=flows.active_workflows, limit=flows.max_workflows, period="now"
+        ),
+        Limit(code="ai_runs", used=ai.ai_runs_today, limit=ai.max_ai_runs_per_day, period="day"),
+        Limit(code="workflow_runs", used=runs[0], limit=runs[1], period="day"),
+        Limit(code="api_requests", used=requests[0], limit=requests[1], period="day"),
+        Limit(
+            code="ai_credit_micros", used=more.ai_credit_used_micros, limit=credit, period="month"
+        ),
+        Limit(
+            code="files", used=more.files_this_month, limit=more.max_files_per_month, period="month"
+        ),
+    ]

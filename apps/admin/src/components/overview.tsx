@@ -1,83 +1,71 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { Building2, CircleOff, CirclePause, Hourglass, LifeBuoy, Sparkles, UserRoundX, UsersRound, Wallet } from "lucide-react";
 import Link from "next/link";
-import { Building2, CircleOff, CirclePause, Sparkles, UserRoundX, UsersRound } from "lucide-react";
-import { Tile } from "@ui/meter";
-import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
+import { MoneyTiles } from "@/components/billing";
+import { HealthList, UsageChart } from "@/components/reports";
+import { buttonClass } from "@ui/button";
+import { Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
 import { formatBytes } from "@ui/format";
+import { Tile } from "@ui/meter";
 import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
-import { overviewQuery } from "@/lib/api";
-import { words, ZONE } from "@/lib/labels";
+import { overviewQuery, revenueQuery, usageQuery } from "@/lib/api";
+import { ZONE } from "@/lib/labels";
 
-const LATE_MS = 15 * 60_000; // the worker runs every 5 minutes
+const Head = ({ title, href, more }: { title: string; href: string; more: string }) => (
+  <div className="flex items-center justify-between gap-3"><h2 className="text-xl">{title}</h2><Link href={href} className={buttonClass("quiet")}>{more}</Link></div>
+);
 
 export function Overview() {
   const overview = useQuery({ ...overviewQuery(), refetchInterval: 60_000 });
+  const revenue = useQuery(revenueQuery(30));
+  const usage = useQuery(usageQuery(30));
   return (
     <>
       <PageHeader title="Overview" description={overview.data && `Updated ${formatDateTime(overview.data.as_of, ZONE)}`} />
-      <QueryState query={overview}>
-        {(data) => {
-          const tiles = [
-            ["Active companies", data.companies_active, "/companies?status=active", Building2],
-            ["New in 30 days", data.companies_new_30_days, "/companies", Sparkles],
-            ["Suspended companies", data.companies_suspended, "/companies?status=suspended", CirclePause],
-            ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled", CircleOff],
-            ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound],
-            ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended", UserRoundX],
-          ] as const;
-          const asOf = Date.parse(data.as_of);
-          return (
-            <>
-              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-                {tiles.map(([label, value, href, icon]) => (
-                  <li key={label}>
-                    <Link href={href} className="glass-card hover:border-control hover:bg-sunken transition-colors block h-full rounded-xl border p-4">
-                      <Tile label={label} value={value} icon={icon} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {data.trials_ended > 0 && (
-                <div className="mt-6">
-                  <Notice tone="warn">
-                    {data.trials_ended} {data.trials_ended === 1 ? "company has" : "companies have"} passed the end of a trial. Nothing happens automatically until billing is built.
-                  </Notice>
-                </div>
-              )}
-              <Card className="mt-6">
-                <h2 className="px-4 pt-4 font-semibold">Platform health</h2>
-                <p className="text-muted px-4 text-sm">Customers store {formatBytes(data.storage_bytes)} of documents.</p>
-                {data.jobs.length === 0 ? (
-                  <EmptyState title="The background worker hasn't run yet" />
-                ) : (
-                  <ul className="divide-line mt-3 divide-y">
-                    {data.jobs.map((job) => {
-                      const success = job.last_success_at ? Date.parse(job.last_success_at) : 0;
-                      const failure = job.last_failure_at ? Date.parse(job.last_failure_at) : 0;
-                      const failing = failure > success;
-                      const late = asOf - success > LATE_MS;
-                      return (
-                        <li key={job.name} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                          <div className="min-w-0">
-                            <p className="font-medium">{words(job.name)}</p>
-                            <p className="text-muted wrap-break-word">
-                              {success ? `Last success ${formatDateTime(job.last_success_at!, ZONE)}` : "Has never succeeded"}
-                              {failing && job.last_error && `. Last error: ${job.last_error}`}
-                            </p>
-                          </div>
-                          <Badge tone={failing ? "bad" : late ? "warn" : "good"}>{failing ? "Failing" : late ? "Not running" : "Working"}</Badge>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Card>
-            </>
-          );
-        }}
-      </QueryState>
+      <div className="space-y-6">
+        <QueryState query={overview}>
+          {(data) => {
+            const tiles = [
+              ["Active companies", data.companies_active, "/companies?status=active", Building2],
+              ["New in 30 days", data.companies_new_30_days, "/companies", Sparkles],
+              ["In a trial", data.trials_running, "/companies?subscription=trialing", Hourglass],
+              ["Suspended companies", data.companies_suspended, "/companies?status=suspended", CirclePause],
+              ["Of those, unpaid", data.companies_suspended_for_billing, "/companies?status=suspended&subscription=suspended", Wallet],
+              ["Need help", data.support_open, "/companies?support=open", LifeBuoy],
+              ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound],
+              ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended", UserRoundX],
+              ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled", CircleOff],
+            ] as const;
+            return (
+              <div className="space-y-4">
+                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+                  {tiles.map(([label, value, href, icon]) => (
+                    <li key={label}><Link href={href} className="glass-card hover:border-control hover:bg-sunken block h-full rounded-xl border p-4 transition-colors"><Tile label={label} value={value} icon={icon} /></Link></li>
+                  ))}
+                </ul>
+                {data.trials_ended > 0 && <Notice tone="warn">{data.trials_ended} {data.trials_ended === 1 ? "company has" : "companies have"} passed the end of a trial and can still work. <Link href="/companies?subscription=trialing" className="font-semibold underline underline-offset-4">See trials</Link></Notice>}
+                <p className="text-muted text-sm italic">Customers store {formatBytes(data.storage_bytes)} of documents.</p>
+              </div>
+            );
+          }}
+        </QueryState>
+        <section className="space-y-3">
+          <Head title="Revenue" href="/billing" more="Open billing" />
+          <QueryState query={revenue}>
+            {(data) => data.currencies.length === 0 ? <Card><EmptyState title="No revenue yet" /></Card> : <div className="space-y-3">{data.currencies.map((money) => <MoneyTiles key={money.currency} money={money} />)}</div>}
+          </QueryState>
+        </section>
+        <section className="space-y-3">
+          <Head title="AI work" href="/usage" more="Usage and costs" />
+          <Card className="p-5"><QueryState query={usage}>{(data) => <UsageChart data={data} metric="agent_runs" />}</QueryState></Card>
+        </section>
+        <section className="space-y-3">
+          <Head title="Platform health" href="/health" more="Details" />
+          <Card><HealthList /></Card>
+        </section>
+      </div>
     </>
   );
 }

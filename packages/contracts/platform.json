@@ -239,6 +239,85 @@
             }
           },
           {
+            "name": "subscription",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "trialing",
+                    "active",
+                    "past_due",
+                    "suspended",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subscription"
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan"
+            }
+          },
+          {
+            "name": "support",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "none",
+                    "open",
+                    "waiting",
+                    "resolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Support"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "name",
+                "ai_cost",
+                "storage",
+                "users"
+              ],
+              "type": "string",
+              "default": "newest",
+              "title": "Order"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -1200,10 +1279,1145 @@
           }
         }
       }
+    },
+    "/v1/reports/usage": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Usage Report",
+        "operationId": "getUsageReport",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 366,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/reports/revenue": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Revenue Report",
+        "operationId": "getRevenueReport",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 366,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revenue"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/reports/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Health Report",
+        "operationId": "getHealthReport",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceState"
+                  },
+                  "type": "array",
+                  "title": "Response Gethealthreport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/billing-settings": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Get Billing Settings",
+        "operationId": "getBillingSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSetup"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Save Billing Settings",
+        "operationId": "saveBillingSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSetup"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/invoices": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "List Invoices",
+        "operationId": "listPlatformInvoices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "paid",
+                    "void"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "overdue",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CompanyInvoice_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Get Invoice",
+        "operationId": "getPlatformInvoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformInvoice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{invoice_id}/payment": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Record Payment",
+        "operationId": "recordPayment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformInvoice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{invoice_id}/void": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Void Invoice",
+        "operationId": "voidInvoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidInvoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformInvoice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/unmatched-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "List Unmatched",
+        "operationId": "listUnmatchedPayments",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnmatchedPayment"
+                  },
+                  "type": "array",
+                  "title": "Response Listunmatchedpayments"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/companies/{company_id}/billing": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Company Billing",
+        "operationId": "getCompanyBilling",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyBilling"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/companies/{company_id}/orders": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Order For Company",
+        "operationId": "orderForCompany",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderForCompany"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/companies/{company_id}/tax": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Set Tax",
+        "operationId": "setCompanyTax",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyTax"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyTax"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/companies/{company_id}/support": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Set Support",
+        "operationId": "setSupport",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSupport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/companies/{company_id}/support-access": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Ask Access",
+        "operationId": "askSupportAccess",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskSupportAccess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyBilling"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "End Access",
+        "operationId": "endSupportAccess",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyBilling"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/companies/{company_id}/failures": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "View Failures",
+        "description": "A POST, because looking is recorded.",
+        "operationId": "viewCompanyFailures",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Failure"
+                  },
+                  "title": "Response Viewcompanyfailures"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Access": {
+        "properties": {
+          "staff_label": {
+            "type": "string",
+            "title": "Staff Label"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "declined",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "is_open": {
+            "type": "boolean",
+            "title": "Is Open"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "staff_label",
+          "is_mine",
+          "reason",
+          "status",
+          "is_open",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "Access"
+      },
       "Account": {
         "properties": {
           "id": {
@@ -1268,6 +2482,235 @@
         ],
         "title": "AddStaff"
       },
+      "AskSupportAccess": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AskSupportAccess"
+      },
+      "BillingSettings": {
+        "properties": {
+          "seller_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0,
+            "title": "Seller Name",
+            "default": ""
+          },
+          "seller_number": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Seller Number",
+            "default": ""
+          },
+          "seller_vat_id": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Seller Vat Id",
+            "default": ""
+          },
+          "seller_address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Seller Address",
+            "default": ""
+          },
+          "seller_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Seller Email",
+            "default": ""
+          },
+          "bank_details": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Bank Details",
+            "default": ""
+          },
+          "tax_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Percent"
+          },
+          "payment_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Payment Days",
+            "default": 14
+          },
+          "grace_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Grace Days",
+            "default": 7
+          },
+          "suspend_automatically": {
+            "type": "boolean",
+            "title": "Suspend Automatically",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "BillingSettings"
+      },
+      "BillingSetup": {
+        "properties": {
+          "seller_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0,
+            "title": "Seller Name",
+            "default": ""
+          },
+          "seller_number": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Seller Number",
+            "default": ""
+          },
+          "seller_vat_id": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Seller Vat Id",
+            "default": ""
+          },
+          "seller_address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Seller Address",
+            "default": ""
+          },
+          "seller_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Seller Email",
+            "default": ""
+          },
+          "bank_details": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Bank Details",
+            "default": ""
+          },
+          "tax_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Percent"
+          },
+          "payment_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Payment Days",
+            "default": 14
+          },
+          "grace_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Grace Days",
+            "default": 7
+          },
+          "suspend_automatically": {
+            "type": "boolean",
+            "title": "Suspend Automatically",
+            "default": false
+          },
+          "is_ready": {
+            "type": "boolean",
+            "title": "Is Ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_ready"
+        ],
+        "title": "BillingSetup"
+      },
+      "Buyer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "vat_id": {
+            "type": "string",
+            "title": "Vat Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "vat_id",
+          "email",
+          "country"
+        ],
+        "title": "Buyer"
+      },
       "Company": {
         "properties": {
           "id": {
@@ -1311,6 +2754,7 @@
               "trialing",
               "active",
               "past_due",
+              "suspended",
               "cancelled"
             ],
             "title": "Subscription Status"
@@ -1330,6 +2774,77 @@
           "active_users": {
             "type": "integer",
             "title": "Active Users"
+          },
+          "suspended_for_billing": {
+            "type": "boolean",
+            "title": "Suspended For Billing"
+          },
+          "billing_interval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Interval"
+          },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "ai_cost_micros": {
+            "type": "integer",
+            "title": "Ai Cost Micros"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "title": "Storage Bytes"
+          },
+          "support_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "open",
+              "waiting",
+              "resolved"
+            ],
+            "title": "Support Status"
           }
         },
         "type": "object",
@@ -1343,9 +2858,61 @@
           "plan_name",
           "subscription_status",
           "trial_ends_at",
-          "active_users"
+          "active_users",
+          "suspended_for_billing",
+          "billing_interval",
+          "price_cents",
+          "currency",
+          "period_end",
+          "ai_cost_micros",
+          "storage_bytes",
+          "support_status"
         ],
         "title": "Company"
+      },
+      "CompanyBilling": {
+        "properties": {
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSummary"
+            },
+            "type": "array",
+            "title": "Invoices"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionEvent"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/CompanyTax"
+          },
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/Access"
+            },
+            "type": "array",
+            "title": "Access"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "type": "array",
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoices",
+          "history",
+          "tax",
+          "access",
+          "usage"
+        ],
+        "title": "CompanyBilling"
       },
       "CompanyDetail": {
         "properties": {
@@ -1390,6 +2957,7 @@
               "trialing",
               "active",
               "past_due",
+              "suspended",
               "cancelled"
             ],
             "title": "Subscription Status"
@@ -1409,6 +2977,127 @@
           "active_users": {
             "type": "integer",
             "title": "Active Users"
+          },
+          "suspended_for_billing": {
+            "type": "boolean",
+            "title": "Suspended For Billing"
+          },
+          "billing_interval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Interval"
+          },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "ai_cost_micros": {
+            "type": "integer",
+            "title": "Ai Cost Micros"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "title": "Storage Bytes"
+          },
+          "support_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "open",
+              "waiting",
+              "resolved"
+            ],
+            "title": "Support Status"
+          },
+          "grace_ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Ends At"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "next_plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Plan Name"
+          },
+          "next_interval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Interval"
+          },
+          "has_billing_details": {
+            "type": "boolean",
+            "title": "Has Billing Details"
+          },
+          "support_note": {
+            "type": "string",
+            "title": "Support Note"
           },
           "owners": {
             "items": {
@@ -1437,10 +3126,182 @@
           "subscription_status",
           "trial_ends_at",
           "active_users",
+          "suspended_for_billing",
+          "billing_interval",
+          "price_cents",
+          "currency",
+          "period_end",
+          "ai_cost_micros",
+          "storage_bytes",
+          "support_status",
+          "grace_ends_at",
+          "cancel_at_period_end",
+          "next_plan_name",
+          "next_interval",
+          "has_billing_details",
+          "support_note",
           "owners",
           "latest_usage"
         ],
         "title": "CompanyDetail"
+      },
+      "CompanyInvoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "change",
+              "renewal"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ],
+            "title": "Status"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "is_overdue",
+          "currency",
+          "total_cents",
+          "issued_at",
+          "due_at",
+          "paid_at",
+          "company_id",
+          "company_name"
+        ],
+        "title": "CompanyInvoice"
+      },
+      "CompanyTax": {
+        "properties": {
+          "percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "percent"
+        ],
+        "title": "CompanyTax"
+      },
+      "CompanyUse": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ai_cost_micros": {
+            "type": "integer",
+            "title": "Ai Cost Micros"
+          },
+          "agent_runs": {
+            "type": "integer",
+            "title": "Agent Runs"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "integration_failures": {
+            "type": "integer",
+            "title": "Integration Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "ai_cost_micros",
+          "agent_runs",
+          "failed",
+          "integration_failures"
+        ],
+        "title": "CompanyUse"
       },
       "Contact": {
         "properties": {
@@ -1530,6 +3391,85 @@
             "title": "Max Workflow Runs Per Day",
             "default": 100
           },
+          "max_integrations": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Integrations",
+            "default": 10
+          },
+          "max_files_per_month": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Files Per Month",
+            "default": 500
+          },
+          "max_api_requests_per_day": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1000.0,
+            "title": "Max Api Requests Per Day",
+            "default": 100000
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "price_month_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Month Cents"
+          },
+          "price_year_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Year Cents"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR",
+              "USD",
+              "GBP",
+              "SEK",
+              "NOK",
+              "DKK",
+              "CHF",
+              "CAD",
+              "AUD",
+              "KES",
+              "ZAR",
+              "NGN",
+              "INR"
+            ],
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1551,6 +3491,47 @@
           "code"
         ],
         "title": "CreatePlan"
+      },
+      "Day": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "agent_runs",
+                "agent_runs_failed",
+                "workflow_runs",
+                "workflow_runs_failed",
+                "ai_requests",
+                "ai_tokens",
+                "ai_cost_micros",
+                "files_read",
+                "files_failed",
+                "integration_failures",
+                "api_requests",
+                "active_users",
+                "ai_employees",
+                "integrations",
+                "storage_bytes"
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "values"
+        ],
+        "title": "Day"
       },
       "ErrorDetail": {
         "properties": {
@@ -1581,6 +3562,166 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "Failure": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ai_work",
+              "workflow"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "failed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "problem",
+          "failed_at"
+        ],
+        "title": "Failure"
+      },
+      "IntegrationFailures": {
+        "properties": {
+          "connector": {
+            "type": "string",
+            "title": "Connector"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          },
+          "companies": {
+            "type": "integer",
+            "title": "Companies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connector",
+          "failures",
+          "companies"
+        ],
+        "title": "IntegrationFailures"
+      },
+      "InvoiceLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "cents"
+        ],
+        "title": "InvoiceLine"
+      },
+      "InvoiceSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "change",
+              "renewal"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ],
+            "title": "Status"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "is_overdue",
+          "currency",
+          "total_cents",
+          "issued_at",
+          "due_at",
+          "paid_at"
+        ],
+        "title": "InvoiceSummary"
       },
       "Job": {
         "properties": {
@@ -1633,6 +3774,78 @@
         ],
         "title": "Job"
       },
+      "Money": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          },
+          "subscriptions": {
+            "type": "integer",
+            "title": "Subscriptions"
+          },
+          "open_cents": {
+            "type": "integer",
+            "title": "Open Cents"
+          },
+          "open_invoices": {
+            "type": "integer",
+            "title": "Open Invoices"
+          },
+          "overdue_cents": {
+            "type": "integer",
+            "title": "Overdue Cents"
+          },
+          "overdue_invoices": {
+            "type": "integer",
+            "title": "Overdue Invoices"
+          },
+          "received_cents": {
+            "type": "integer",
+            "title": "Received Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "monthly_cents",
+          "subscriptions",
+          "open_cents",
+          "open_invoices",
+          "overdue_cents",
+          "overdue_invoices",
+          "received_cents"
+        ],
+        "title": "Money",
+        "description": "One currency. Amounts in different currencies are never added up."
+      },
+      "OrderForCompany": {
+        "properties": {
+          "plan_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,39}$",
+            "title": "Plan Code"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "title": "Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_code",
+          "interval"
+        ],
+        "title": "OrderForCompany"
+      },
       "Overview": {
         "properties": {
           "as_of": {
@@ -1647,6 +3860,10 @@
           "companies_suspended": {
             "type": "integer",
             "title": "Companies Suspended"
+          },
+          "companies_suspended_for_billing": {
+            "type": "integer",
+            "title": "Companies Suspended For Billing"
           },
           "companies_cancelled": {
             "type": "integer",
@@ -1664,9 +3881,17 @@
             "type": "integer",
             "title": "Accounts Suspended"
           },
+          "trials_running": {
+            "type": "integer",
+            "title": "Trials Running"
+          },
           "trials_ended": {
             "type": "integer",
             "title": "Trials Ended"
+          },
+          "support_open": {
+            "type": "integer",
+            "title": "Support Open"
           },
           "storage_bytes": {
             "type": "integer",
@@ -1685,11 +3910,14 @@
           "as_of",
           "companies_active",
           "companies_suspended",
+          "companies_suspended_for_billing",
           "companies_cancelled",
           "companies_new_30_days",
           "accounts_active",
           "accounts_suspended",
+          "trials_running",
           "trials_ended",
+          "support_open",
           "storage_bytes",
           "jobs"
         ],
@@ -1725,6 +3953,37 @@
           "page_size"
         ],
         "title": "Page[Account]"
+      },
+      "Page_CompanyInvoice_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyInvoice"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[CompanyInvoice]"
       },
       "Page_Company_": {
         "properties": {
@@ -1858,6 +4117,85 @@
             "title": "Max Workflow Runs Per Day",
             "default": 100
           },
+          "max_integrations": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Integrations",
+            "default": 10
+          },
+          "max_files_per_month": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Files Per Month",
+            "default": 500
+          },
+          "max_api_requests_per_day": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1000.0,
+            "title": "Max Api Requests Per Day",
+            "default": 100000
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "price_month_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Month Cents"
+          },
+          "price_year_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Year Cents"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR",
+              "USD",
+              "GBP",
+              "SEK",
+              "NOK",
+              "DKK",
+              "CHF",
+              "CAD",
+              "AUD",
+              "KES",
+              "ZAR",
+              "NGN",
+              "INR"
+            ],
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -1884,6 +4222,49 @@
           "company_count"
         ],
         "title": "Plan"
+      },
+      "PlanUse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trialing": {
+            "type": "integer",
+            "title": "Trialing"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "past_due": {
+            "type": "integer",
+            "title": "Past Due"
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "trialing",
+          "active",
+          "past_due",
+          "suspended",
+          "cancelled"
+        ],
+        "title": "PlanUse"
       },
       "PlatformAuditEntry": {
         "properties": {
@@ -1929,6 +4310,400 @@
           "created_at"
         ],
         "title": "PlatformAuditEntry"
+      },
+      "PlatformInvoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "change",
+              "renewal"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ],
+            "title": "Status"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "billing_interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "title": "Billing Interval"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "net_cents": {
+            "type": "integer",
+            "title": "Net Cents"
+          },
+          "tax_percent": {
+            "type": "number",
+            "title": "Tax Percent"
+          },
+          "tax_cents": {
+            "type": "integer",
+            "title": "Tax Cents"
+          },
+          "tax_note": {
+            "type": "string",
+            "title": "Tax Note"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/Seller"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/Buyer"
+          },
+          "paid_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "card",
+                  "transfer",
+                  "nothing_due"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By"
+          },
+          "payment_reference": {
+            "type": "string",
+            "title": "Payment Reference"
+          },
+          "payment_problem": {
+            "type": "string",
+            "title": "Payment Problem"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          },
+          "void_reason": {
+            "type": "string",
+            "title": "Void Reason"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "is_overdue",
+          "currency",
+          "total_cents",
+          "issued_at",
+          "due_at",
+          "paid_at",
+          "plan_name",
+          "billing_interval",
+          "period_start",
+          "period_end",
+          "lines",
+          "net_cents",
+          "tax_percent",
+          "tax_cents",
+          "tax_note",
+          "seller",
+          "buyer",
+          "paid_by",
+          "payment_reference",
+          "payment_problem",
+          "voided_at",
+          "void_reason",
+          "company_id",
+          "company_name"
+        ],
+        "title": "PlatformInvoice"
+      },
+      "ProviderUse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "key_source": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "company"
+            ],
+            "title": "Key Source"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "key_source",
+          "simulated",
+          "requests",
+          "failures",
+          "tokens",
+          "cost_micros"
+        ],
+        "title": "ProviderUse"
+      },
+      "RecordPayment": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference"
+        ],
+        "title": "RecordPayment"
+      },
+      "Report": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "measured_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderUse"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "top_companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyUse"
+            },
+            "type": "array",
+            "title": "Top Companies"
+          },
+          "integration_failures": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationFailures"
+            },
+            "type": "array",
+            "title": "Integration Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "measured_at",
+          "days",
+          "providers",
+          "top_companies",
+          "integration_failures"
+        ],
+        "title": "Report"
+      },
+      "Revenue": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "currencies": {
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanUse"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "currencies",
+          "days",
+          "plans"
+        ],
+        "title": "Revenue"
+      },
+      "RevenueDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "currency",
+          "monthly_cents"
+        ],
+        "title": "RevenueDay"
       },
       "SavePlan": {
         "properties": {
@@ -2000,6 +4775,85 @@
             "title": "Max Workflow Runs Per Day",
             "default": 100
           },
+          "max_integrations": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Integrations",
+            "default": 10
+          },
+          "max_files_per_month": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Files Per Month",
+            "default": 500
+          },
+          "max_api_requests_per_day": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 1000.0,
+            "title": "Max Api Requests Per Day",
+            "default": 100000
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "price_month_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Month Cents"
+          },
+          "price_year_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Year Cents"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR",
+              "USD",
+              "GBP",
+              "SEK",
+              "NOK",
+              "DKK",
+              "CHF",
+              "CAD",
+              "AUD",
+              "KES",
+              "ZAR",
+              "NGN",
+              "INR"
+            ],
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -2015,6 +4869,44 @@
           "trial_days"
         ],
         "title": "SavePlan"
+      },
+      "Seller": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "vat_id": {
+            "type": "string",
+            "title": "Vat Id"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "bank_details": {
+            "type": "string",
+            "title": "Bank Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "number",
+          "vat_id",
+          "address",
+          "email",
+          "bank_details"
+        ],
+        "title": "Seller"
       },
       "ServiceSettings": {
         "properties": {
@@ -2033,6 +4925,56 @@
           "ai_paused"
         ],
         "title": "ServiceSettings"
+      },
+      "ServiceState": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "database",
+              "sign_in",
+              "worker",
+              "engine",
+              "ai_work",
+              "files",
+              "workflows"
+            ],
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "late",
+              "down",
+              "unknown"
+            ],
+            "title": "State"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "detail"
+        ],
+        "title": "ServiceState"
       },
       "Session": {
         "properties": {
@@ -2154,7 +5096,34 @@
           "status",
           "trial_ends_at"
         ],
-        "title": "SetSubscription"
+        "title": "SetSubscription",
+        "description": "By hand, without invoices. For a paid subscription, place an order instead."
+      },
+      "SetSupport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "open",
+              "waiting",
+              "resolved"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "SetSupport"
       },
       "StaffMember": {
         "properties": {
@@ -2191,6 +5160,106 @@
         ],
         "title": "StaffMember"
       },
+      "SubscriptionEvent": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "actor_label": {
+            "type": "string",
+            "title": "Actor Label"
+          },
+          "changes": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Changes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "actor_label",
+          "changes",
+          "created_at"
+        ],
+        "title": "SubscriptionEvent"
+      },
+      "UnmatchedPayment": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "event_id",
+          "invoice_number",
+          "amount_cents",
+          "currency",
+          "reference",
+          "created_at"
+        ],
+        "title": "UnmatchedPayment",
+        "description": "Money that a provider reported, but that fits no open invoice. It has to be sorted out."
+      },
       "Usage": {
         "properties": {
           "metric": {
@@ -2214,6 +5283,45 @@
           "quantity"
         ],
         "title": "Usage"
+      },
+      "UsageDay": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "day",
+          "quantity"
+        ],
+        "title": "UsageDay"
+      },
+      "VoidInvoice": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "VoidInvoice"
       }
     },
     "securitySchemes": {

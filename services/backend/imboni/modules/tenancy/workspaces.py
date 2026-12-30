@@ -32,7 +32,8 @@ async def create(conn: Connection, user_id: UUID, body: CreateWorkspace) -> UUID
 async def detail(ctx: WorkspaceContext) -> WorkspaceDetail:
     row = await fetch_one(
         ctx.conn,
-        "select s.*, t.*, r.name as my_role, now() as as_of from app.tenants t"
+        "select s.*, t.*, r.name as my_role, now() as as_of,"
+        " t.suspended_for is not null as suspended_for_billing from app.tenants t"
         " join app.company_settings s on s.tenant_id = t.id"
         " join app.roles r on r.id = %s where t.id = %s",
         (ctx.role_id, ctx.tenant_id),

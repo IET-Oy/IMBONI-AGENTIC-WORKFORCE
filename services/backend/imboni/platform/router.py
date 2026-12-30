@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
+from imboni.core.billing import SubscriptionStatus
 from imboni.core.pagination import Page, Paging
 from imboni.platform import service
 from imboni.platform.context import Staff
@@ -12,6 +13,7 @@ from imboni.platform.service import (
     AddStaff,
     Company,
     CompanyDetail,
+    CompanyOrder,
     CompanyStatus,
     CreatePlan,
     Overview,
@@ -25,6 +27,7 @@ from imboni.platform.service import (
     SetStaff,
     SetSubscription,
     StaffMember,
+    SupportStatus,
 )
 
 router = APIRouter(prefix="/v1", tags=["platform"])
@@ -43,9 +46,25 @@ async def get_overview(staff: Staff) -> Overview:
 
 @router.get("/companies", operation_id="listCompanies")
 async def list_companies(
-    staff: Staff, paging: Paging, q: Search = None, status: CompanyStatus | None = None
+    staff: Staff,
+    paging: Paging,
+    q: Search = None,
+    status: CompanyStatus | None = None,
+    subscription: SubscriptionStatus | None = None,
+    plan: Search = None,
+    support: SupportStatus | None = None,
+    order: CompanyOrder = "newest",
 ) -> Page[Company]:
-    return await service.list_companies(staff, paging, query=q or None, status=status)
+    return await service.list_companies(
+        staff,
+        paging,
+        query=q or None,
+        status=status,
+        subscription=subscription,
+        plan=plan or None,
+        support=support,
+        order=order,
+    )
 
 
 @router.get("/companies/{company_id}", operation_id="getCompany")

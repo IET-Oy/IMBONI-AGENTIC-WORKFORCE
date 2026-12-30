@@ -64,6 +64,15 @@ export const ACTIONS: Record<string, string> = {
   "document.access_changed": "changed which AI employees may read",
   "document.expired": "deleted, because its time was over,",
   "knowledge_settings.updated": "changed the",
+  "billing_details.changed": "changed the billing details of",
+  "invoice.issued": "wrote the invoice",
+  "invoice.paid": "recorded the payment of invoice",
+  "invoice.voided": "cancelled the invoice",
+  "support.requested": "asked to see failed work",
+  "support.approved": "let Imboni support see failed work",
+  "support.declined": "refused to let Imboni support see failed work",
+  "support.ended": "ended the access of Imboni support",
+  "support.viewed": "looked at failed work",
   "integration.connected": "connected the service",
   "integration.updated": "changed the connected service",
   "integration.disconnected": "disconnected the service",
@@ -120,6 +129,7 @@ export const ACTIONS: Record<string, string> = {
 const COMPLETE = new Set([
   "workspace.created", "workspace.updated", "workspace.deactivated", "workspace.suspended",
   "workspace.reactivated", "subscription.changed", "member.joined", "member.left", "member.account_deactivated",
+  "support.requested", "support.approved", "support.declined", "support.ended", "support.viewed",
 ]);
 
 export function describe(entry: AuditEntry): string {
@@ -139,6 +149,8 @@ const FIELDS: Record<string, string> = {
   decider: "Who may decide", approvals_needed: "People who have to agree", expires_hours: "Hours it stays open", measured_on: "Date", standing_approval_id: "Approved beforehand, ID",
   action_type: "Kind", approval_id: "Approval ID", max_per_day: "Most per day",
   requires_approval: "Needs approval", depends_on: "Waits for",
+  plan_code: "Plan", next_plan_code: "Next plan", billing_interval: "Paid", next_interval: "Next period paid", price_cents: "Price", total_cents: "Total",
+  cancel_at_period_end: "Ends with the period", paid_by: "Paid by", vat_id: "VAT number",
   job_title: "Job title", portrait: "Picture", kpis: "KPIs", trial_ends_at: "Trial ends",
 };
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -158,6 +170,7 @@ function show(field: string, value: unknown): string {
   if (field === "also_changed" && Array.isArray(value)) return value.map((key) => fieldName(String(key)).toLowerCase()).join(", ");
   if (Array.isArray(value)) return value.map((item) => String(item)).join(", ");
   if (field === "work_start" || field === "work_end") return String(value).slice(0, 5);
+  if (field.endsWith("_cents")) return (Number(value) / 100).toFixed(2);
   if (field === "status" || field.endsWith("autonomy")) return words(String(value));
   return String(value);
 }

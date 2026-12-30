@@ -289,3 +289,24 @@ export const portraitQuery = (id: string, portraitId: string) =>
       });
     },
   });
+
+export const billingQuery = (id: string) =>
+  queryOptions({ queryKey: [...workspaceKey(id), "billing"], queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/billing", { params: { path: at(id) } })) });
+export const billingHistoryQuery = (id: string) =>
+  queryOptions({ queryKey: [...workspaceKey(id), "billing-history"], queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/billing/history", { params: { path: at(id) } })) });
+export const quoteQuery = (id: string, body: { plan_code: string; interval: "month" | "year" }) =>
+  queryOptions({
+    queryKey: [...workspaceKey(id), "quote", body], gcTime: 0, retry: false,
+    queryFn: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/billing/quote", { params: { path: at(id) }, body })),
+  });
+export const invoicesQuery = (id: string, query: QueryOf<"listInvoices">) =>
+  list(id, "invoices", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/billing/invoices", { params: { path: at(id), query } })));
+export const invoiceQuery = (id: string, invoice_id: string) =>
+  queryOptions({
+    queryKey: [...workspaceKey(id), "invoice", invoice_id],
+    queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}", { params: { path: { ...at(id), invoice_id } } })),
+  });
+export const companyUsageQuery = (id: string, query: QueryOf<"listUsage">) =>
+  list(id, "usage", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/usage", { params: { path: at(id), query } })));
+export const supportQuery = (id: string) =>
+  queryOptions({ queryKey: [...workspaceKey(id), "support-access"], queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/support-access", { params: { path: at(id) } })) });

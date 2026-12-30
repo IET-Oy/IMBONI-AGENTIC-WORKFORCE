@@ -298,6 +298,7 @@ async def upload(
     try:
         ctx = await lock_workspace(ctx, Permission.DOCUMENTS_UPLOAD)
         await entitlements.require_storage(ctx, len(content))
+        await entitlements.require_file_reading(ctx)
         rules = await settings.load(ctx)
         days = {"task": rules.task_file_days, "conversation": rules.conversation_file_days}
         await ctx.conn.execute(
@@ -388,6 +389,7 @@ async def _make_current(ctx: WorkspaceContext, document_id: UUID, number: int) -
 
 
 async def _read_afresh(ctx: WorkspaceContext, document_id: UUID) -> None:
+    await entitlements.require_file_reading(ctx)
     await ctx.conn.execute(
         "delete from app.document_chunks where tenant_id = %s and document_id = %s",
         (ctx.tenant_id, document_id),

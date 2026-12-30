@@ -7,6 +7,7 @@ import { useWorkspace } from "@/components/workspace-context";
 import { TaskTrend } from "@/components/trend-chart";
 import { buttonClass } from "@ui/button";
 import { Badge, Card, PageHeader } from "@ui/feedback";
+import { SUBSCRIPTION_STATUS } from "@ui/billing";
 import { formatBytes } from "@ui/format";
 import { Meter, Tile } from "@ui/meter";
 import { QueryState } from "@ui/query-state";
@@ -14,13 +15,6 @@ import { formatDate, formatDateTime } from "@ui/time";
 import type { Dashboard as Data, Permission } from "@/lib/api/client";
 import { auditQuery, dashboardQuery } from "@/lib/api/queries";
 import { describe } from "@/lib/labels";
-
-const STATUS = {
-  trialing: { label: "Trial", tone: "warn" },
-  active: { label: "Active", tone: "good" },
-  past_due: { label: "Payment overdue", tone: "bad" },
-  cancelled: { label: "Cancelled", tone: "bad" },
-} as const;
 
 export function Dashboard() {
   const { workspace, can } = useWorkspace();
@@ -114,8 +108,9 @@ function Figures({ data }: { data: Data }) {
 }
 
 function Plan() {
-  const { subscription: plan, timezone } = useWorkspace().workspace;
-  const status = STATUS[plan.status];
+  const { workspace, can } = useWorkspace();
+  const { subscription: plan, timezone } = workspace;
+  const status = SUBSCRIPTION_STATUS[plan.status];
   const seats = plan.seats_used + plan.seats_reserved;
   return (
     <Card className="space-y-3 p-5">
@@ -129,10 +124,8 @@ function Plan() {
         icon={HardDrive} label="Storage" used={plan.storage_used_bytes} limit={plan.storage_limit_bytes}
         text={`${formatBytes(plan.storage_used_bytes)} of ${formatBytes(plan.storage_limit_bytes)}`}
       />
-      <p className="text-muted text-sm italic">
-        {plan.status === "trialing" && plan.trial_ends_at && `Trial period ends ${formatDate(plan.trial_ends_at, timezone)}. `}
-        Online payment isn&apos;t available yet.
-      </p>
+      {plan.status === "trialing" && plan.trial_ends_at && <p className="text-muted text-sm italic">Trial period ends {formatDate(plan.trial_ends_at, timezone)}.</p>}
+      {can("billing.manage") && <Link href={`/w/${workspace.id}/billing`} className={`${buttonClass("quiet")} -ml-4`}>Plan and billing</Link>}
     </Card>
   );
 }

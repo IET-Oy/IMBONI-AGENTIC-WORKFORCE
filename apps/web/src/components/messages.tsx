@@ -44,7 +44,7 @@ export function Messages() {
                   <li key={c.id}>
                     <button
                       type="button" aria-current={c.id === current.id || undefined} onClick={() => url.set({ channel: c.id })}
-                      className="hover:bg-sunken aria-current:bg-brand-soft aria-current:text-brand min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium wrap-break-word"
+                      className="hover:bg-sunken aria-current:bg-selected aria-current:text-ink min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium wrap-break-word"
                     >
                       {name(c)}
                     </button>

@@ -51,7 +51,7 @@ export function Loading({ rows = 4, label = "Loading" }: { rows?: number; label?
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "good" | "warn" | "bad"; children: ReactNode }) {
   const style = {
     neutral: "bg-sunken text-ink",
-    good: "bg-brand-soft text-brand",
+    good: "bg-good-soft text-good",
     warn: "bg-warn-soft text-warn",
     bad: "bg-bad-soft text-bad",
   }[tone];

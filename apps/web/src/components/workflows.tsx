@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { DayChart } from "@/components/trend-chart";
+import { DayChart } from "@ui/day-chart";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Badge, Card, EmptyState, PageHeader } from "@ui/feedback";

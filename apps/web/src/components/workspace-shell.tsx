@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, MessagesSquare, Network, Plug, Plus,
+  Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Plug, Plus,
   ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, ClipboardCheck, FileSearch, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { buttonClass } from "@ui/button";
 import { Loading, Notice } from "@ui/feedback";
 import { GlassMessage } from "@ui/glass";
 import { SelectField } from "@ui/field";
-import { ApiError, type Me, type Permission } from "@/lib/api/client";
+import { ApiError, type Me, type Permission, type Workspace } from "@/lib/api/client";
 import { meQuery, workspaceQuery } from "@/lib/api/queries";
 import { Notifications } from "./notifications";
 import { WorkspaceContext } from "./workspace-context";
@@ -50,6 +50,7 @@ const NAV: { label: string; items: Item[] }[] = [
       { path: "/ai", label: "AI settings", icon: SlidersHorizontal, color: "#6b6f78", needs: "ai.manage" },
       { path: "/integrations", label: "Integrations", icon: Plug, color: "#c9437c" },
       { path: "/audit", label: "Audit log", icon: ScrollText, color: "#cf433b", needs: "audit.read" },
+      { path: "/billing", label: "Billing", icon: CreditCard, color: "#1f8a50", needs: "billing.manage" },
       { path: "/settings", label: "Settings", icon: Settings, color: "#6b6f78" },
     ],
   },
@@ -72,6 +73,25 @@ function Switcher({ me, id }: { me: Me; id: string }) {
   );
 }
 
+const SOON_MS = 5 * 86_400_000;
+
+/** What everyone should know about the state of the company. Who may pay also gets the way to do it. */
+function Standing({ workspace: { id, status, suspended_for_billing: unpaid, subscription, my_permissions, as_of } }: { workspace: Workspace }) {
+  const pay = my_permissions.includes("billing.manage") && <> <Link href={`/w/${id}/billing`} className="font-semibold underline underline-offset-4">Open billing</Link></>;
+  if (status !== "active") {
+    return (
+      <Notice tone="warn">
+        This company is {status === "cancelled" ? "deactivated" : status}{unpaid && " until its subscription is paid"}. You can view it, but not make changes.{unpaid && pay}
+      </Notice>
+    );
+  }
+  if (!pay) return null;
+  if (subscription.status === "past_due") return <Notice tone="error">An invoice is overdue.{pay}</Notice>;
+  const left = subscription.status === "trialing" && subscription.trial_ends_at ? Date.parse(subscription.trial_ends_at) - Date.parse(as_of) : Infinity;
+  if (left < SOON_MS) return <Notice tone="warn">{left > 0 ? "Your trial ends soon." : "Your trial has ended."} Choose a plan to go on.{pay}</Notice>;
+  return null;
+}
+
 export function WorkspaceShell({ id, children }: { id: string; children: ReactNode }) {
   const me = useQuery(meQuery());
   const workspace = useQuery(workspaceQuery(id));
@@ -92,7 +112,7 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
       <GlassMessage><Loading label="Opening your workspace" /></GlassMessage>
     );
   }
-  const { status, my_permissions } = workspace.data;
+  const { my_permissions } = workspace.data;
   const groups = NAV.map(({ label, items }) => ({
     label,
     items: items
@@ -113,11 +133,7 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
           { href: `/w/${id}/tasks?view=mine`, label: "My tasks", icon: ClipboardCheck },
           { href: `/w/${id}/documents`, label: "Find in documents", icon: FileSearch },
         ]}
-        banner={status !== "active" && (
-          <Notice tone="warn">
-            This company is {status === "cancelled" ? "deactivated" : status}. You can view it, but not make changes.
-          </Notice>
-        )}
+        banner={<Standing workspace={workspace.data} />}
       >
         {/* Remounted for each company, so one never shows another's data while loading. */}
         <div key={id}>{children}</div>

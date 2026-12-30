@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Simulated } from "@/components/ai-bits";
-import { DayChart } from "@/components/trend-chart";
+import { DayChart } from "@ui/day-chart";
 import { useWorkspace } from "@/components/workspace-context";
 import { Badge, Card, EmptyState, Notice } from "@ui/feedback";
 import { Meter } from "@ui/meter";

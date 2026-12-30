@@ -6,8 +6,11 @@ we send and how we handle answers. It does not prove that the real services acce
 Run by itself for browser tests: python -m tests.stand_in <port>
 """
 
+import hashlib
+import hmac
 import json
 import re
+import secrets
 import sys
 import threading
 import time
@@ -16,6 +19,9 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
 from typing import Any
+from urllib.parse import parse_qs
+
+import httpx
 
 from tests.outside import Outsiders
 
@@ -197,8 +203,67 @@ def helpful(asked: Asked) -> Say:
     return result(f"Simulated result for: {title}", refs(asked)[:2])
 
 
+class PaymentStandIn:
+    """Stands in for Stripe: a page to pay on, and a signed message about it. No money moves."""
+
+    SECRET = "whsec_stand_in"
+
+    def __init__(self) -> None:
+        self.sessions: dict[str, dict[str, str]] = {}
+        self.keys: list[str] = []
+        self.broken = False
+        # Where the message goes when someone pays in a browser.
+        self.api = "http://127.0.0.1:8000"
+
+    def open(self, raw: bytes, headers: Any, url: str) -> tuple[int, Any]:
+        self.keys.append(headers["authorization"])
+        if self.broken:
+            return 500, {"error": {"message": "account secret", "type": "api_error"}}
+        asked = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
+        name = f"cs_test_{secrets.token_hex(12)}"
+        self.sessions[name] = asked
+        page = f"{url}/stripe/pay/{name}"
+        return 200, {"id": name, "object": "checkout.session", "url": page}
+
+    def message(self, name: str, kind: str = "completed", **more: Any) -> tuple[bytes, str]:
+        """What Stripe sends about a session, and its signature."""
+        asked = self.sessions[name]
+        found = {
+            "id": name,
+            "object": "checkout.session",
+            "client_reference_id": asked["client_reference_id"],
+            "amount_total": int(asked["line_items[0][price_data][unit_amount]"]),
+            "currency": asked["line_items[0][price_data][currency]"],
+            "payment_status": "paid",
+        } | more
+        event = {
+            "id": f"evt_{name}_{kind}",
+            "object": "event",
+            "type": f"checkout.session.{kind}",
+            "data": {"object": found},
+        }
+        content = json.dumps(event).encode()
+        return content, self.sign(content)
+
+    def sign(self, content: bytes, at: int | None = None) -> str:
+        stamp = str(at or int(time.time()))
+        signed = hmac.new(self.SECRET.encode(), stamp.encode() + b"." + content, hashlib.sha256)
+        return f"t={stamp},v1={signed.hexdigest()}"
+
+    def finish(self, path: str) -> str:
+        name = path.rsplit("/", 1)[1]
+        content, signature = self.message(name)
+        httpx.post(
+            f"{self.api}/v1/payments/stripe",
+            content=content,
+            headers={"stripe-signature": signature},
+        ).raise_for_status()
+        return self.sessions[name]["success_url"]
+
+
 class StandIn:
     def __init__(self, port: int = 0) -> None:
+        self.payments = PaymentStandIn()
         self.script: Callable[[Asked], Say] = helpful
         self.requests: list[Asked] = []
         self.failed: set[str] = set()
@@ -226,12 +291,22 @@ class StandIn:
                 return True
 
             def do_GET(self) -> None:
+                if self.path.startswith("/stripe/pay/"):
+                    self.send_response(302)
+                    self.send_header("location", outer.payments.finish(self.path))
+                    self.send_header("content-length", "0")
+                    self.end_headers()
+                    return
                 if self._outside():
                     return
                 self._send(200, {"data": [], "models": [], "has_more": False, "object": "list"})
 
             def do_POST(self) -> None:
                 if self._outside():
+                    return
+                if self.path == "/stripe/v1/checkout/sessions":
+                    raw = self.rfile.read(int(self.headers["content-length"]))
+                    self._send(*outer.payments.open(raw, self.headers, outer.url))
                     return
                 body = json.loads(self.rfile.read(int(self.headers["content-length"])))
                 provider = self.path.split("/")[1]

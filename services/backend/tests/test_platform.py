@@ -75,6 +75,7 @@ def test_company_owners_have_no_platform_access(owner, platform_client):
     all_routes = routes(platform_client)
     assert len(all_routes) > 12
     ids = {"company_id": owner.workspace, "account_id": owner.id, "user_id": owner.id}
+    ids["invoice_id"] = owner.id
     headers = {"Authorization": f"Bearer {owner.token}"}
     for method, path in all_routes:
         url = path.format(code="trial", **ids)
@@ -111,6 +112,14 @@ def test_company_api_cannot_reach_platform_tables(owner, api_db_url):
         "select * from app.platform_audit_log",
         "select app.grant_platform_administrator('x')",
         "insert into app.platform_staff (user_id) values (app.current_user_id())",
+        "select app.platform_order(app.current_tenant_id(), 'trial', 'month')",
+        "select app.platform_record_payment(gen_random_uuid(), 'x')",
+        "select app.settle_invoice(gen_random_uuid(), 'card', 'x')",
+        "select app.worker_bill(app.current_tenant_id())",
+        "update app.invoices set status = 'paid'",
+        "update app.billing_settings set tax_percent = 0",
+        "insert into app.billing_tax (tenant_id, percent) values (app.current_tenant_id(), 0)",
+        "select * from app.payment_events",
         "update app.subscriptions set plan_code = 'trial'",
     ):
         with psycopg.connect(api_db_url) as conn:
@@ -227,7 +236,8 @@ def test_worker_expires_invitations_and_records_usage(owner, staff, admin_db):
     ).fetchone()
     assert row["status"] == "expired"
     usage = {u["metric"]: u["quantity"] for u in owner.ws("GET", "/usage").json()}
-    assert usage == {"active_users": 1, "ai_employees": 0, "storage_bytes": 5}
+    now = {k: usage[k] for k in ("active_users", "ai_employees", "storage_bytes", "integrations")}
+    assert now == {"active_users": 1, "ai_employees": 0, "storage_bytes": 5, "integrations": 0}
     jobs = {j["name"]: j for j in staff.call("GET", "/v1/overview").json()["jobs"]}
     assert set(jobs) >= set(worker.JOBS)
     assert all(jobs[name]["last_success_at"] for name in worker.JOBS)

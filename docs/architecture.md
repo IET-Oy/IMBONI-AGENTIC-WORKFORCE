@@ -50,6 +50,27 @@ Administrators see registration details, owners' names and emails, plans and usa
 
 Suspending a company makes it read-only. The reason appears in both the platform audit log and the company's own.
 
+An administrator who has to see why something fails asks for *support access*. Only an owner can allow it, for a limited time. It shows the names of failed work and the error, nothing else, and every look is in both audit logs.
+
+## Billing
+
+Imboni keeps the subscriptions and invoices itself. A payment service only collects the money, so changing it touches one file, `adapters/payments.py`.
+
+1. An administrator sets prices on a plan and marks it as for sale, and fills in the seller and tax rate.
+2. An owner orders. The database works out the amount and writes the invoice in one step. The browser never sends a price.
+3. The plan starts when the invoice is paid: by a signed message from Stripe, or when an administrator records a bank transfer. The page a customer returns to after paying changes nothing.
+4. The worker writes renewal invoices, moves lower plans in at the end of a period, and marks late payers.
+
+**Changes.** A dearer plan costs the difference for the rest of the period. A cheaper one starts with the next period. From monthly to yearly starts a new period, less what is unused.
+
+**Late payment.** After the due date come extra days. Then the company is suspended, if automatic suspension is switched on; it is off at first. A company suspended for payment is read-only, but its owners can still open billing and pay.
+
+**Invoices** never change after they are written. Money that fits no open invoice is listed for an administrator and never applied by guessing.
+
+**Limits and use.** `modules/entitlements` checks limits when something is added or done. After a move to a smaller plan nothing is removed; only adding more is refused. The worker writes each day's use to `usage_records` and `ai_usage_days`. Each process of the company API counts requests and writes them down every few seconds, so a daily request limit can be passed by a few.
+
+The full design is in `docs/superpowers/specs/2026-12-30-billing-and-platform-design.md`.
+
 ## The first administrator
 
 They create an ordinary account in the company app. Then the database owner runs this in the SQL editor:
@@ -98,7 +119,7 @@ The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performa
 
 ## The glass interface
 
-Both apps are one sheet of smoky, see-through glass that floats in front of another pane of glass. All of it comes from `packages/ui`:
+Both apps are one sheet of light, see-through glass that floats in front of soft pink, lavender, blue and cyan light. All of it comes from `packages/ui`:
 
 - `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
   for the one sheet, `glass-card` for the cards that float on it, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
@@ -107,8 +128,8 @@ Both apps are one sheet of smoky, see-through glass that floats in front of anot
 - `meter.tsx` holds the widgets that show data as a phone does: `Tile` for a number and `Meter` for a share of a limit.
   `app-icon` and `switch` in `glass.css` are the coloured menu icons and the switches.
 - `glass.tsx` and `app-shell.tsx` place every page inside the sheet. The sheet stands still and `#content` scrolls.
-- `look.tsx` holds the choice between Evening (the default), Day and the device's own setting. It is kept in the browser.
-- Behind the sheet there is another, darker pane with soft light in it, made in `glass.css`. There is no picture, and every
+- `look.tsx` holds the choice between Day (the default), Evening and the device's own setting. It is kept in the browser.
+- The light behind the sheet is made in `glass.css`. Evening is the same light in deep indigo. There is no picture, and every
   page looks the same.
 
 From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock

@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, CreditCard, Gauge, ScrollText, Settings, ShieldUser, UsersRound } from "lucide-react";
+import { Activity, Building2, ChartNoAxesColumn, CreditCard, Gauge, ReceiptText, ScrollText, Settings, ShieldUser, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { GlassMessage } from "@ui/glass";
 import { AppShell, CannotOpen, type NavGroup } from "@ui/app-shell";
@@ -13,12 +13,15 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/", label: "Overview", icon: Gauge, color: "#2f74e0", primary: true },
       { href: "/companies", label: "Companies", icon: Building2, color: "#c95f17", primary: true },
-      { href: "/accounts", label: "Accounts", icon: UsersRound, color: "#128089", primary: true },
+      { href: "/accounts", label: "Accounts", icon: UsersRound, color: "#128089" },
+      { href: "/billing", label: "Billing", icon: ReceiptText, color: "#1f8a50", primary: true },
+      { href: "/usage", label: "Usage and costs", icon: ChartNoAxesColumn, color: "#c9437c" },
     ],
   },
   {
     label: "Service",
     items: [
+      { href: "/health", label: "Health", icon: Activity, color: "#7d55d6" },
       { href: "/plans", label: "Plans", icon: CreditCard, color: "#1f8a50" },
       { href: "/settings", label: "Settings", icon: Settings, color: "#6b6f78" },
       { href: "/staff", label: "Administrators", icon: ShieldUser, color: "#5560d8" },

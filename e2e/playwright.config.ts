@@ -5,6 +5,8 @@ const AI = {
   IMBONI_AI_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
   // Workflows send here as well, instead of to outside addresses.
   IMBONI_WEBHOOK_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
+  // And the payment service: its page pays at once, and no money moves.
+  IMBONI_STRIPE_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/stripe`, IMBONI_STRIPE_KEY: "sk_test_stand_in", IMBONI_STRIPE_WEBHOOK_SECRET: "whsec_stand_in",
   IMBONI_ANTHROPIC_API_KEY: "simulated", IMBONI_OPENAI_API_KEY: "simulated", IMBONI_GOOGLE_API_KEY: "",
   // The same stand-in plays the outside services. Only these two are registered.
   IMBONI_INTEGRATION_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/outside`,
@@ -39,8 +41,8 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1366, height: 850 } } },
     { name: "tablet", use: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
-    // The other tests run in the evening look, which is the default.
-    { name: "day", grep: /every page(?! is one sheet)/, use: { viewport: { width: 1366, height: 850 }, storageState: { cookies: [], origins: ["http://127.0.0.1:3000", "http://127.0.0.1:3100"].map((origin) => ({ origin, localStorage: [{ name: "imboni-look", value: "day" }] })) } } },
+    // The other tests run in the day look, which is the default.
+    { name: "evening", grep: /every page(?! is one sheet)/, use: { viewport: { width: 1366, height: 850 }, storageState: { cookies: [], origins: ["http://127.0.0.1:3000", "http://127.0.0.1:3100"].map((origin) => ({ origin, localStorage: [{ name: "imboni-look", value: "evening" }] })) } } },
   ],
   webServer: [
     // Answers in place of every AI provider, so no real key is used and nothing is paid.

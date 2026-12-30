@@ -1,15 +1,21 @@
 """The company API. Platform administration is a separate process: see imboni.platform."""
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from imboni.adapters.payments import StripePayments
 from imboni.adapters.storage import Storage
 from imboni.ai.providers import Providers
 from imboni.core.config import Settings, get_settings
+from imboni.core.metering import RequestMeter
 from imboni.core.web import build_app
 from imboni.modules.audit.router import router as audit_router
+from imboni.modules.billing.router import payments_router
+from imboni.modules.billing.router import router as billing_router
 from imboni.modules.communication.router import agent_router as agent_messages_router
 from imboni.modules.communication.router import router as communication_router
 from imboni.modules.coordination.router import router as coordination_router
@@ -58,6 +64,8 @@ ROUTERS = (
     performance_router,
     integrations_router,
     audit_router,
+    billing_router,
+    payments_router,
 )
 
 
@@ -73,9 +81,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         vault = Vault(encryption.get_secret_value() if encryption else None)
         app.state.ai = AI(Providers.from_settings(config), vault)
         app.state.services = Services.from_settings(config, vault)
+        key, signing = config.imboni_stripe_key, config.imboni_stripe_webhook_secret
+        app.state.payments = (
+            StripePayments(
+                key.get_secret_value(), signing.get_secret_value(), config.imboni_stripe_test_server
+            )
+            if key and signing and key.get_secret_value() and signing.get_secret_value()
+            else None
+        )
+        app.state.meter = RequestMeter(app.state.pool)
+        counting = asyncio.create_task(app.state.meter.run())
         try:
             yield
         finally:
+            counting.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await counting
+            await app.state.meter.hand_in()
             await app.state.storage.close()
             await app.state.portraits.close()
 

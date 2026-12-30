@@ -7,6 +7,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
+from tests.billing import PROFILE, new_plan, set_up_billing
 from tests.conftest import PUBLISHABLE_KEY, SUPABASE_URL, png
 
 
@@ -33,11 +34,14 @@ def test_every_table_has_forced_rls_and_a_tenant_column(admin_db):
     assert [t["relname"] for t in tables if not t["protected"]] == []
     # A new table belongs here only if it is genuinely shared or is the tenant itself.
     assert {t["relname"] for t in tables if not t["tenant_owned"]} == {
+        "billing_settings",
+        "payment_events",
         "permissions",
         "plans",
         "platform_audit_log",
         "platform_settings",
         "platform_staff",
+        "revenue_days",
         "tenants",
         "users",
         "worker_jobs",
@@ -53,6 +57,8 @@ def test_api_role_cannot_bypass_rls_or_reach_supabase_auth(admin_db, restricted)
         restricted.execute("select * from auth.users")
 
 
+# About a company, but for the platform's administrators only.
+PLATFORM_ONLY = {"ai_usage_days", "billing_tax", "support_cases"}
 TENANT_TABLES = """
     select relname from pg_class c where relnamespace = 'app'::regnamespace and relkind in ('r', 'p')
       and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id')
@@ -106,6 +112,7 @@ def fill(account, admin_db):
     ids |= fill_ai(account, admin_db, ids)
     ids |= fill_workflow(account, admin_db, ids)
     ids |= fill_integration(account, admin_db, ids)
+    ids |= fill_billing(account, admin_db)
     account.add(
         f"/channels/{channel}/messages", body="Secret message for #ada", document_ids=[document]
     )
@@ -116,6 +123,29 @@ def fill(account, admin_db):
     )
     admin_db.execute("select app.worker_record_usage()")
     return ids
+
+
+def fill_billing(account, admin_db):
+    """An order with its invoice and payment page, and someone from support who asks to look."""
+    set_up_billing(admin_db)
+    code = new_plan(admin_db, price_month_cents=1000)
+    account.ws("PUT", "/billing/profile", json={**PROFILE, "name": "Secret buyer"})
+    order = {"plan_code": code, "interval": "month", "price_cents": 1000, "starts": "now"}
+    invoice = account.add("/billing/orders", **order)["invoice"]["id"]
+    admin_db.execute(
+        "insert into app.payment_pages values (%s, %s, 'https://pay.example', now())",
+        (invoice, account.workspace),
+    )
+    admin_db.execute(
+        "update app.subscriptions set plan_code = %s where tenant_id = %s",
+        (code, account.workspace),
+    )
+    access = admin_db.execute(
+        "insert into app.support_access (tenant_id, staff_id, staff_label, reason)"
+        " values (%s, %s, 'Pia', 'Secret reason') returning id",
+        (account.workspace, account.id),
+    ).fetchone()["id"]
+    return {"invoice_id": invoice, "access_id": access}
 
 
 def fill_governance(account, admin_db, ids):
@@ -300,7 +330,10 @@ def test_database_shows_only_the_current_tenant_in_every_table(
     fill(other, admin_db)
     tables = [row["relname"] for row in admin_db.execute(TENANT_TABLES)]
     assert len(tables) > 15
-    for table in tables:
+    for table in PLATFORM_ONLY:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), restricted.transaction():
+            restricted.execute(f"select * from app.{table}")
+    for table in set(tables) - PLATFORM_ONLY:
         set_context(restricted)
         assert restricted.execute(f"select * from app.{table}").fetchall() == [], table
         set_context(restricted, owner.id, owner.workspace)
@@ -422,6 +455,7 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/workflows/{workflow_id}/status": {"status": "inactive"},
         "/workflows/{workflow_id}/runs": {},
         "/connections/{connection_id}": {"name": "Taken"},
+        "/support-access/{access_id}": {"decision": "approve"},
         "/issues/{issue_id}/resolve": {"action": "note", "note": "Taken"},
     }
     prefix = "/v1/workspaces/{workspace_id}"

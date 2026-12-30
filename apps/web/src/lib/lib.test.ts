@@ -1,12 +1,13 @@
 import { describe as group, expect, test } from "vitest";
 import { inOrder } from "@/components/departments";
 import { cleanProfile, cropOf, EMPTY_PROFILE, splitMentions, suggestHashtag } from "./agent-profile";
-import { scale } from "@/components/trend-chart";
+import { scale } from "@ui/day-chart";
 import { money, toMicros } from "./ai";
 import { ApiError, unwrap, type AuditEntry, type Department } from "./api/client";
 import { ACTIONS, changes, describe, describeValue } from "./labels";
 import { amountOf, duration } from "./governance";
 import { figure, kpiTarget, movement } from "./performance";
+import { cents, historyLines, perMonth, trend, yearlySaving } from "@ui/billing";
 import { formatBytes, formatDay } from "@ui/format";
 import { safePath } from "@ui/safe-path";
 import { startOfDay } from "@ui/time";
@@ -160,5 +161,29 @@ group("governance", () => {
   });
   test("every new action has words", () => {
     for (const action of ["message.sent", "tool.refused", "run.planned", "approval.changes_requested", "autonomy_rule.saved", "kpi_result.recorded"]) expect(ACTIONS[action]).toBeTruthy();
+  });
+});
+
+group("money and subscriptions", () => {
+  test("amounts keep their currency and their cents", () => {
+    expect(cents(123456, "EUR")).toBe("€1,234.56");
+    expect(cents(0, "KES")).toMatch(/KES.0\.00/);
+  });
+  test("a yearly price is compared with twelve months", () => {
+    expect(perMonth(12000, "year")).toBe(1000);
+    expect(yearlySaving(1000, 10000)).toBe(17);
+    expect(yearlySaving(1000, 12000)).toBe(0);
+    expect(yearlySaving(null, 12000)).toBe(0);
+  });
+  test("the history reads as sentences", () => {
+    expect(historyLines({ status: { from: "trialing", to: "active" }, price_cents: { from: null, to: 1000 }, cancel_at_period_end: { from: false, to: true } }))
+      .toEqual(["Status: Trial → Active", "Price: none → 10.00", "Ends with the period: no → yes"]);
+  });
+  test("a day without a record counts as none for events, and stays out for levels", () => {
+    const rows = [{ metric: "agent_runs", day: "2026-12-29", quantity: 3 }, { metric: "storage_bytes", day: "2026-12-30", quantity: 5 }];
+    expect(trend(rows, "agent_runs", 3, "2026-12-30")).toEqual([
+      { day: "2026-12-28", quantity: 0 }, { day: "2026-12-29", quantity: 3 }, { day: "2026-12-30", quantity: 0 },
+    ]);
+    expect(trend(rows, "storage_bytes", 3, "2026-12-30")).toEqual([{ day: "2026-12-30", quantity: 5 }]);
   });
 });

@@ -6,11 +6,20 @@ export const COMPANY_STATUS = {
   suspended: { label: "Suspended", tone: "bad" },
   cancelled: { label: "Deactivated", tone: "neutral" },
 } as const;
-export const SUBSCRIPTION_STATUS = {
-  trialing: { label: "Trial", tone: "warn" },
-  active: { label: "Active", tone: "good" },
-  past_due: { label: "Payment overdue", tone: "bad" },
-  cancelled: { label: "Cancelled", tone: "neutral" },
+export { SUBSCRIPTION_STATUS } from "@ui/billing";
+export const SUPPORT_STATUS = {
+  none: { label: "No request", tone: "neutral" },
+  open: { label: "Needs help", tone: "bad" },
+  waiting: { label: "Waiting for the company", tone: "warn" },
+  resolved: { label: "Solved", tone: "good" },
+} as const;
+export const SERVICES = {
+  database: "Database", sign_in: "Sign-in", worker: "Background worker", engine: "AI engine",
+  ai_work: "AI work in line", files: "Files in line", workflows: "Workflow runs in line",
+} as const;
+export const SERVICE_STATE = {
+  ok: { label: "Working", tone: "good" }, late: { label: "Slow or failing", tone: "warn" },
+  down: { label: "Not working", tone: "bad" }, unknown: { label: "Not known", tone: "neutral" },
 } as const;
 export const ACCOUNT_STATUS = {
   active: { label: "Active", tone: "good" },

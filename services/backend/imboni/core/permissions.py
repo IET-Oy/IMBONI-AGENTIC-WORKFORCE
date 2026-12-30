@@ -6,6 +6,7 @@ from enum import StrEnum
 class Permission(StrEnum):
     WORKSPACE_UPDATE = "workspace.update"
     WORKSPACE_DEACTIVATE = "workspace.deactivate"
+    BILLING_MANAGE = "billing.manage"
     AUDIT_READ = "audit.read"
     INTEGRATIONS_MANAGE = "integrations.manage"
     AI_MANAGE = "ai.manage"

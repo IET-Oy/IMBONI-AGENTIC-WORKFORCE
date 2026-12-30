@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { healthy, newCompany, open, readable, team } from "./support";
 
-const PAGES = ["Dashboard", "Chief of Staff", "Tasks", "Workflows", "AI work", "Approvals", "Messages", "Documents", "Performance", "Reports", "AI employees", "Departments", "People", "Roles", "Governance", "AI settings", "Integrations", "Audit log", "Settings"];
+const PAGES = ["Dashboard", "Chief of Staff", "Tasks", "Workflows", "AI work", "Approvals", "Messages", "Documents", "Performance", "Reports", "AI employees", "Departments", "People", "Roles", "Governance", "AI settings", "Integrations", "Audit log", "Billing", "Settings"];
 
 /** One see-through sheet that floats over another pane of glass, never over a picture. */
 async function onGlass(page: Page) {
@@ -20,7 +20,7 @@ async function onGlass(page: Page) {
   expect(sheet.behind).not.toContain("url(");
 }
 
-for (const look of ["evening", "day"] as const) {
+for (const look of ["day", "evening"] as const) {
   test(`every page is one sheet of glass and stays readable, ${look}`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.addInitScript((chosen) => localStorage.setItem("imboni-look", chosen), look);
@@ -74,15 +74,15 @@ test("a new page starts at its top, and Back returns to the place", async ({ pag
 test("the look is a choice that stays", async ({ page }) => {
   await newCompany(page, "Two Lights");
   const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
-  expect(await scheme()).toBe("dark");
-  await page.getByRole("button", { name: "Your account" }).click();
-  await page.getByRole("button", { name: "Day", exact: true }).click();
   expect(await scheme()).toBe("light");
+  await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Evening", exact: true }).click();
+  expect(await scheme()).toBe("dark");
   await page.waitForTimeout(400); // The colours fade from one look to the other.
   await healthy(page);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Two Lights", level: 1 })).toBeVisible();
-  expect(await scheme()).toBe("light");
+  expect(await scheme()).toBe("dark");
 });
 
 test("any page can be found by its name", async ({ page }) => {

@@ -2,9 +2,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { cents, CURRENCIES } from "@ui/billing";
 import { Button } from "@ui/button";
+import { BillingSetupCard } from "@/components/billing";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
-import { Checkbox, SelectField, TextField } from "@ui/field";
+import { Checkbox, SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { formatBytes } from "@ui/format";
 import { Pagination } from "@ui/pagination";
@@ -21,7 +23,7 @@ export function Plans() {
   const [editing, setEditing] = useState<Plan | "new">();
   return (
     <>
-      <PageHeader title="Plans" description="The limits a company gets. Prices and online payment aren't built yet." action={<Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> Add a plan</Button>} />
+      <PageHeader title="Plans" description="What a company gets, and what it pays. A company sees only the plans that are for sale." action={<Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> Add a plan</Button>} />
       <Card>
         <QueryState query={plans}>
           {(data) => (
@@ -29,10 +31,13 @@ export function Plans() {
               {data.map((plan) => (
                 <li key={plan.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 text-sm">
                   <div className="min-w-0 flex-1 basis-60">
-                    <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">{plan.name} {!plan.is_active && <Badge>Retired</Badge>}</h2>
+                    <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">{plan.name} {!plan.is_active ? <Badge>Retired</Badge> : plan.is_public ? <Badge tone="good">For sale</Badge> : <Badge>Not for sale</Badge>}</h2>
+                    <p className="font-semibold">{[plan.price_month_cents && `${cents(plan.price_month_cents, plan.currency)} a month`, plan.price_year_cents && `${cents(plan.price_year_cents, plan.currency)} a year`].filter(Boolean).join(" · ") || "No price"}</p>
+                    {plan.description && <p className="italic wrap-break-word">{plan.description}</p>}
                     <p>{plan.max_users} people · {plan.max_agents} AI employees · {formatBytes(plan.max_storage_mb * 1024 * 1024)} · {plan.trial_days ? `${plan.trial_days}-day trial` : "no trial"}</p>
                     <p>{plan.max_ai_runs_per_day} pieces of AI work a day · ${plan.monthly_ai_credit_usd} AI credit a month · models up to {plan.max_model_tier}</p>
-                    <p>{plan.max_workflows} active workflows · {plan.max_workflow_runs_per_day} workflow runs a day</p>
+                    <p>{plan.max_workflows} active workflows · {plan.max_workflow_runs_per_day} workflow runs a day · {plan.max_integrations} connected services</p>
+                    <p>{plan.max_files_per_month.toLocaleString("en")} files read a month · {plan.max_api_requests_per_day.toLocaleString("en")} requests a day</p>
                     <p className="text-muted">Used by {plan.company_count} {plan.company_count === 1 ? "company" : "companies"} · code {plan.code}</p>
                   </div>
                   <Button variant="quiet" aria-label={`Edit ${plan.name}`} onClick={() => setEditing(plan)}>Edit</Button>
@@ -47,6 +52,9 @@ export function Plans() {
   );
 }
 
+const toCents = (text: string) => (text ? Math.round(Number(text) * 100) : null);
+const fromCents = (amount?: number | null) => (amount ? (amount / 100).toFixed(2) : undefined);
+
 function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
   const save = useSave({
     save: (values: FormValues) => {
@@ -55,6 +63,9 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
         max_storage_mb: values.number("max_storage_mb"), trial_days: values.number("trial_days"),
         max_ai_runs_per_day: values.number("max_ai_runs_per_day"), monthly_ai_credit_usd: values.number("monthly_ai_credit_usd"),
         max_workflows: values.number("max_workflows"), max_workflow_runs_per_day: values.number("max_workflow_runs_per_day"),
+        max_integrations: values.number("max_integrations"), max_files_per_month: values.number("max_files_per_month"), max_api_requests_per_day: values.number("max_api_requests_per_day"),
+        description: values.text("description"), currency: values.text("currency") as Plan["currency"], is_public: values.checked("is_public"),
+        price_month_cents: toCents(values.text("price_month")), price_year_cents: toCents(values.text("price_year")),
         max_model_tier: values.text("max_model_tier") as Plan["max_model_tier"], is_active: plan ? !values.checked("retired") : true,
       };
       return unwrap(plan
@@ -70,6 +81,13 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
       {plan && plan.company_count > 0 && <Notice tone="warn">New limits apply immediately to {plan.company_count} {plan.company_count === 1 ? "company" : "companies"}.</Notice>}
       <TextField label="Name" name="name" defaultValue={plan?.name} minLength={2} maxLength={60} required />
       {!plan && <TextField label="Code" name="code" pattern="[a-z][a-z0-9_]{1,39}" maxLength={40} title="Lowercase letters, numbers and underscores, starting with a letter" hint="Lowercase letters, numbers and underscores. It can't be changed later." required />}
+      <TextArea label="Description" name="description" defaultValue={plan?.description} maxLength={300} hint="One or two sentences. Companies see it when they choose." />
+      <div className="grid grid-cols-2 gap-4">
+        <TextField label="Price a month" name="price_month" type="number" min={0.01} step={0.01} defaultValue={fromCents(plan?.price_month_cents)} hint="Without tax. Empty: not sold monthly" />
+        <TextField label="Price a year" name="price_year" type="number" min={0.01} step={0.01} defaultValue={fromCents(plan?.price_year_cents)} hint="Without tax. Empty: not sold yearly" />
+      </div>
+      <SelectField label="Currency" name="currency" options={CURRENCIES.map((value) => ({ value, label: value }))} defaultValue={plan?.currency ?? "EUR"} hint="Who has a subscription keeps the price they agreed to." />
+      <Checkbox label="For sale" name="is_public" defaultChecked={plan?.is_public} hint="Companies can choose it themselves. It needs a price." />
       <div className="grid grid-cols-2 gap-4">
         <TextField label="People" name="max_users" type="number" min={1} defaultValue={plan?.max_users} required />
         <TextField label="AI employees" name="max_agents" type="number" min={0} defaultValue={plan?.max_agents} required />
@@ -79,6 +97,9 @@ function PlanDialog({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
         <TextField label="Monthly AI credit (USD)" name="monthly_ai_credit_usd" type="number" min={0} defaultValue={plan?.monthly_ai_credit_usd ?? 20} required />
         <TextField label="Active workflows" name="max_workflows" type="number" min={0} defaultValue={plan?.max_workflows ?? 10} required />
         <TextField label="Workflow runs a day" name="max_workflow_runs_per_day" type="number" min={0} defaultValue={plan?.max_workflow_runs_per_day ?? 100} required />
+        <TextField label="Connected services" name="max_integrations" type="number" min={0} defaultValue={plan?.max_integrations ?? 10} required />
+        <TextField label="Files read a month" name="max_files_per_month" type="number" min={0} defaultValue={plan?.max_files_per_month ?? 500} required />
+        <TextField label="Requests a day" name="max_api_requests_per_day" type="number" min={1000} defaultValue={plan?.max_api_requests_per_day ?? 100000} required />
       </div>
       <SelectField label="Strongest models allowed" name="max_model_tier" options={["economy", "standard", "advanced"].map((value) => ({ value, label: words(value) }))} defaultValue={plan?.max_model_tier ?? "advanced"} />
       {plan && <Checkbox label="Retired" name="retired" defaultChecked={!plan.is_active} hint="Companies on it keep it, but it can't be given to others." />}
@@ -112,6 +133,7 @@ export function ServiceSettings() {
       <QueryState query={settings}>
         {(data) => <div className="grid max-w-2xl gap-4">{SWITCHES.map((item) => <Switch key={item.title} item={item} settings={data} />)}</div>}
       </QueryState>
+      <div className="mt-4 max-w-2xl"><BillingSetupCard /></div>
     </>
   );
 }

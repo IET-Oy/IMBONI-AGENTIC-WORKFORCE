@@ -2489,6 +2489,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing */
+        get: operations["getBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List History */
+        get: operations["listSubscriptionHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Profile */
+        put: operations["saveBillingProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote */
+        post: operations["quoteOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place Order */
+        post: operations["placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Cancellation */
+        put: operations["setCancellation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invoices */
+        get: operations["listInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Invoice */
+        get: operations["getInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdrawOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay */
+        post: operations["payInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/support-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Support */
+        get: operations["listSupportAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/support-access/{access_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decide Support */
+        put: operations["decideSupportAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3481,6 +3685,45 @@ export interface components {
              */
             created_at: string;
         };
+        /** Billing */
+        Billing: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Suspended For Billing */
+            suspended_for_billing: boolean;
+            subscription: components["schemas"]["CompanySubscription"];
+            /** Limits */
+            limits: components["schemas"]["Limit"][];
+            profile: components["schemas"]["BillingProfile"] | null;
+            /** Options */
+            options: components["schemas"]["PlanOption"][];
+            /** Can Order */
+            can_order: boolean;
+            /** Online Payment */
+            online_payment: ("live" | "test" | "simulated") | null;
+            /** Open Invoices */
+            open_invoices: components["schemas"]["InvoiceSummary"][];
+        };
+        /** BillingProfile */
+        BillingProfile: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /**
+             * Vat Id
+             * @default
+             */
+            vat_id: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string | "";
+        };
         /** Body_addDocumentVersion */
         Body_addDocumentVersion: {
             /**
@@ -3536,6 +3779,19 @@ export interface components {
             monthly_micros: number;
             /** Spent Micros */
             spent_micros: number;
+        };
+        /** Buyer */
+        Buyer: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /** Vat Id */
+            vat_id: string;
+            /** Email */
+            email: string;
+            /** Country */
+            country: string;
         };
         /** CarriedOut */
         CarriedOut: {
@@ -3780,6 +4036,38 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CompanySubscription */
+        CompanySubscription: {
+            /** Plan Code */
+            plan_code: string;
+            /** Plan Name */
+            plan_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "trialing" | "active" | "past_due" | "suspended" | "cancelled";
+            /** Trial Ends At */
+            trial_ends_at: string | null;
+            /** Billing Interval */
+            billing_interval: ("month" | "year") | null;
+            /** Price Cents */
+            price_cents: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Grace Ends At */
+            grace_ends_at: string | null;
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Next Plan Name */
+            next_plan_name: string | null;
+            /** Next Interval */
+            next_interval: ("month" | "year") | null;
         };
         /** CompleteSignIn */
         CompleteSignIn: {
@@ -4177,6 +4465,20 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** DecideSupport */
+        DecideSupport: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "decline" | "end";
+            /**
+             * Hours
+             * @default 24
+             * @enum {integer}
+             */
+            hours: 1 | 8 | 24 | 72;
         };
         /** DelayNode */
         DelayNode: {
@@ -5146,6 +5448,122 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** Invoice */
+        Invoice: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start" | "change" | "renewal";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "paid" | "void";
+            /** Is Overdue */
+            is_overdue: boolean;
+            /** Currency */
+            currency: string;
+            /** Total Cents */
+            total_cents: number;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /**
+             * Billing Interval
+             * @enum {string}
+             */
+            billing_interval: "month" | "year";
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Lines */
+            lines: components["schemas"]["InvoiceLine"][];
+            /** Net Cents */
+            net_cents: number;
+            /** Tax Percent */
+            tax_percent: number;
+            /** Tax Cents */
+            tax_cents: number;
+            /** Tax Note */
+            tax_note: string;
+            seller: components["schemas"]["Seller"];
+            buyer: components["schemas"]["Buyer"];
+            /** Paid By */
+            paid_by: ("card" | "transfer" | "nothing_due") | null;
+            /** Payment Reference */
+            payment_reference: string;
+            /** Payment Problem */
+            payment_problem: string;
+            /** Voided At */
+            voided_at: string | null;
+            /** Void Reason */
+            void_reason: string;
+        };
+        /** InvoiceLine */
+        InvoiceLine: {
+            /** Text */
+            text: string;
+            /** Cents */
+            cents: number;
+        };
+        /** InvoiceSummary */
+        InvoiceSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start" | "change" | "renewal";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "paid" | "void";
+            /** Is Overdue */
+            is_overdue: boolean;
+            /** Currency */
+            currency: string;
+            /** Total Cents */
+            total_cents: number;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
         /** Issue */
         Issue: {
             /**
@@ -5368,6 +5786,26 @@ export interface components {
             note: string;
             /** Can Record */
             can_record: boolean;
+        };
+        /**
+         * Limit
+         * @description What the plan includes, and how much of it is used.
+         */
+        Limit: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "users" | "agents" | "storage_bytes" | "ai_runs" | "ai_credit_micros" | "workflows" | "workflow_runs" | "files" | "integrations" | "api_requests";
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "now" | "day" | "month";
         };
         /**
          * Limits
@@ -5675,7 +6113,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message";
+            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support";
             /** Title */
             title: string;
             /** Execution Id */
@@ -5771,6 +6209,20 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Order */
+        Order: {
+            /** Plan Code */
+            plan_code: string;
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "month" | "year";
+        };
+        /** Ordered */
+        Ordered: {
+            invoice: components["schemas"]["Invoice"] | null;
         };
         /**
          * Overview
@@ -5918,6 +6370,17 @@ export interface components {
         Page_Invitation_: {
             /** Items */
             items: components["schemas"]["Invitation"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[InvoiceSummary] */
+        Page_InvoiceSummary_: {
+            /** Items */
+            items: components["schemas"]["InvoiceSummary"][];
             /** Total */
             total: number;
             /** Page */
@@ -6081,6 +6544,11 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PayUrl */
+        PayUrl: {
+            /** Url */
+            url: string;
+        };
         /** PayloadField */
         PayloadField: {
             /** Key */
@@ -6214,7 +6682,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "workspace.update" | "workspace.deactivate" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "governance.manage" | "reports.read" | "reports.create";
+        Permission: "workspace.update" | "workspace.deactivate" | "billing.manage" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "governance.manage" | "reports.read" | "reports.create";
         /** PermissionInfo */
         PermissionInfo: {
             code: components["schemas"]["Permission"];
@@ -6225,6 +6693,23 @@ export interface components {
             /** Company Wide */
             company_wide: boolean;
         };
+        /** PlaceOrder */
+        PlaceOrder: {
+            /** Plan Code */
+            plan_code: string;
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "month" | "year";
+            /** Price Cents */
+            price_cents: number;
+            /**
+             * Starts
+             * @enum {string}
+             */
+            starts: "now" | "period_end";
+        };
         /**
          * Plan
          * @description Written by a model. A suggestion: nothing in it has happened or is allowed by it.
@@ -6234,6 +6719,46 @@ export interface components {
             steps: components["schemas"]["PlanStep"][];
             /** Missing */
             missing: string[];
+        };
+        /** PlanOption */
+        PlanOption: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Price Month Cents */
+            price_month_cents: number | null;
+            /** Price Year Cents */
+            price_year_cents: number | null;
+            /** Currency */
+            currency: string;
+            /** Max Users */
+            max_users: number;
+            /** Max Agents */
+            max_agents: number;
+            /** Max Storage Mb */
+            max_storage_mb: number;
+            /** Max Ai Runs Per Day */
+            max_ai_runs_per_day: number;
+            /** Monthly Ai Credit Usd */
+            monthly_ai_credit_usd: number;
+            /**
+             * Max Model Tier
+             * @enum {string}
+             */
+            max_model_tier: "economy" | "standard" | "advanced";
+            /** Max Workflows */
+            max_workflows: number;
+            /** Max Workflow Runs Per Day */
+            max_workflow_runs_per_day: number;
+            /** Max Integrations */
+            max_integrations: number;
+            /** Max Files Per Month */
+            max_files_per_month: number;
+            /** Max Api Requests Per Day */
+            max_api_requests_per_day: number;
         };
         /** PlanStep */
         PlanStep: {
@@ -6463,6 +6988,40 @@ export interface components {
             input_price: number;
             /** Output Price */
             output_price: number;
+        };
+        /** Quote */
+        Quote: {
+            /**
+             * Starts
+             * @enum {string}
+             */
+            starts: "now" | "period_end";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start" | "change" | "renewal";
+            /** Price Cents */
+            price_cents: number;
+            /** Credit Cents */
+            credit_cents: number;
+            /** Net Cents */
+            net_cents: number;
+            /** Tax Percent */
+            tax_percent: number;
+            /** Tax Cents */
+            tax_cents: number;
+            /** Total Cents */
+            total_cents: number;
+            /** Currency */
+            currency: string;
+            /** Tax Note */
+            tax_note: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
         };
         /** RecordKpiResult */
         RecordKpiResult: {
@@ -7347,6 +7906,21 @@ export interface components {
              */
             working_days_only: boolean;
         };
+        /** Seller */
+        Seller: {
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Vat Id */
+            vat_id: string;
+            /** Address */
+            address: string;
+            /** Email */
+            email: string;
+            /** Bank Details */
+            bank_details: string;
+        };
         /** SendMessage */
         SendMessage: {
             /** Body */
@@ -7392,6 +7966,11 @@ export interface components {
         SetBudget: {
             /** Monthly Micros */
             monthly_micros: number | null;
+        };
+        /** SetCancellation */
+        SetCancellation: {
+            /** Cancel */
+            cancel: boolean;
         };
         /** SetLimits */
         SetLimits: {
@@ -7645,7 +8224,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "trialing" | "active" | "past_due" | "cancelled";
+            status: "trialing" | "active" | "past_due" | "suspended" | "cancelled";
             /** Trial Ends At */
             trial_ends_at: string | null;
             /** Seats Used */
@@ -7662,6 +8241,52 @@ export interface components {
             storage_used_bytes: number;
             /** Storage Limit Bytes */
             storage_limit_bytes: number;
+        };
+        /** SubscriptionEvent */
+        SubscriptionEvent: {
+            /** Id */
+            id: number;
+            /** Actor Label */
+            actor_label: string;
+            /** Changes */
+            changes: {
+                [key: string]: {
+                    [key: string]: string | number | boolean | null;
+                };
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SupportAccess */
+        SupportAccess: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Staff Label */
+            staff_label: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "approved" | "declined" | "ended";
+            /** Is Open */
+            is_open: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
         };
         /** Task */
         Task: {
@@ -8392,7 +9017,7 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "active_users" | "ai_employees" | "storage_bytes";
+            metric: "active_users" | "ai_employees" | "storage_bytes" | "integrations" | "agent_runs" | "agent_runs_failed" | "workflow_runs" | "workflow_runs_failed" | "ai_requests" | "ai_tokens" | "ai_cost_micros" | "files_read" | "files_failed" | "integration_failures" | "api_requests";
             /**
              * Day
              * Format: date
@@ -8877,6 +9502,8 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "suspended" | "cancelled";
+            /** Suspended For Billing */
+            suspended_for_billing: boolean;
             /**
              * Created At
              * Format: date-time
@@ -16660,6 +17287,513 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditCheck"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Billing"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listSubscriptionHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionEvent"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveBillingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingProfile"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    quoteOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Order"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    placeOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ordered"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setCancellation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCancellation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Billing"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_InvoiceSummary_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdrawOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayUrl"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listSupportAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAccess"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decideSupportAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSupport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAccess"];
                 };
             };
             /** @description Client Error */

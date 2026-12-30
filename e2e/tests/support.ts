@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
 const MAIL = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
@@ -159,8 +160,12 @@ export async function readable(page: Page) {
         cut = box.top < edge.top || box.bottom > edge.bottom || box.left < edge.left - 1 || box.right > edge.right + 1;
       }
       if (cut) continue;
-      const top = document.elementFromPoint(x + w / 2, y + h / 2);
-      if (!top || !(element.contains(top) || top.contains(element))) continue;
+      // Nor does text count that the floating navigation covers, even in part.
+      const shown = [[x + w / 2, y + h / 2], [x + 1, y + 1], [x + w - 1, y + 1], [x + 1, y + h - 1], [x + w - 1, y + h - 1]].every(([across, down]) => {
+        const top = document.elementFromPoint(across!, down!);
+        return top && (element.contains(top) || top.contains(element));
+      });
+      if (!shown) continue;
       const style = getComputedStyle(element);
       dot.clearRect(0, 0, 1, 1);
       dot.fillStyle = style.color;
@@ -183,4 +188,24 @@ export async function readable(page: Page) {
   await still.evaluate((style) => (style as Element).remove());
   expect(looked).toBeGreaterThan(3);
   expect.soft(poor, page.url()).toEqual([]);
+}
+
+const ADMIN = "http://127.0.0.1:3100";
+
+/** As the owner of the local database. */
+export const database = (sql: string) =>
+  execFileSync("docker", ["exec", "supabase_db_imboni-workforce", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql]);
+
+/** The first administrator can only be named by the database owner, as in production. */
+export function makeAdministrator(email: string) {
+  database(`select app.grant_platform_administrator('${email}')`);
+}
+
+export async function signInToPlatform(page: Page, email: string) {
+  await page.goto(ADMIN);
+  await expect(page.getByRole("heading", { name: "Platform administration" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create an account" })).toHaveCount(0);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
 }

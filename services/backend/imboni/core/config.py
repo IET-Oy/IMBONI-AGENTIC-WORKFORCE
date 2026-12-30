@@ -38,6 +38,11 @@ class Settings(ApiSettings):
     imboni_webhook_test_server: str | None = None
     # For tests: answers for every service that a company can connect. Shown as simulated.
     imboni_integration_test_server: str | None = None
+    # Paying invoices online. Without both values, invoices are paid by bank transfer.
+    imboni_stripe_key: SecretStr | None = None
+    imboni_stripe_webhook_secret: SecretStr | None = None
+    # For tests: answers in place of Stripe. Shown as simulated.
+    imboni_stripe_test_server: str | None = None
     # The platform's own app at each service, for signing in there. Without both values, the
     # connectors that need them are shown as waiting for setup.
     imboni_oauth_google_client_id: str = ""

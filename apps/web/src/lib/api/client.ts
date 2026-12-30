@@ -76,3 +76,6 @@ export type WorkItem = Schemas["WorkItem"];
 export type Issue = Schemas["Issue"];
 export type ExecutiveReport = Schemas["ExecutiveReport"];
 export type CollaborationMessage = Schemas["CollaborationMessage"];
+export type Billing = Schemas["Billing"];
+export type PlanOption = Schemas["PlanOption"];
+export type Quote = Schemas["Quote"];

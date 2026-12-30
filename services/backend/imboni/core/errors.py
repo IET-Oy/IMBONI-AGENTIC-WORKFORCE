@@ -40,6 +40,16 @@ DATABASE_ERRORS = {
     "IM004": AppError(409, "already_member", "You already belong to this workspace."),
     "IM005": AppError(409, "user_limit_reached", "This workspace has reached its user limit."),
     "IM006": AppError(403, "registrations_closed", "New companies can't be registered right now."),
+    "IM007": AppError(
+        409, "billing_not_ready", "Imboni can't write invoices yet. Its billing isn't set up."
+    ),
+    "IM008": AppError(409, "not_available", "This isn't available for this subscription."),
+    "IM009": AppError(409, "invoice_unpaid", "Pay the open invoice first."),
+    "IM010": AppError(409, "billing_details_missing", "The company's billing details are missing."),
+    "IM011": AppError(409, "same_plan", "The company is on this plan already."),
+    "IM012": AppError(409, "invoice_not_open", "This invoice isn't open any more."),
+    "IM013": AppError(403, "no_support_access", "The company hasn't allowed this, or it ended."),
+    "IM014": AppError(409, "subscription_needed", "Give the company a subscription first."),
     # Composite foreign keys include the tenant, so another company's id lands here too.
     "23503": AppError(
         422, "invalid_reference", "That refers to something that isn't in this company."

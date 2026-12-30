@@ -77,6 +77,8 @@ class WorkspaceSettings(CreateWorkspace):
 class WorkspaceDetail(WorkspaceSettings):
     id: UUID
     status: Literal["active", "suspended", "cancelled"]
+    # It only has to pay, and its billing page still works.
+    suspended_for_billing: bool
     created_at: datetime
     my_member_id: UUID
     my_role: str

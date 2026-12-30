@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-look="evening" suppressHydrationWarning>
+    <html lang="en" data-look="day" suppressHydrationWarning>
       <body>
         <LookScript />
         <Providers>{children}</Providers>

@@ -129,16 +129,31 @@ async def get_workspace_context(
 ) -> WorkspaceContext:
     row = await fetch_one(
         conn,
-        "select t.status from app.memberships m join app.tenants t on t.id = m.tenant_id"
+        "select t.status, t.suspended_for"
+        " from app.memberships m join app.tenants t on t.id = m.tenant_id"
         " where m.tenant_id = %s and m.user_id = %s and m.status = 'active'",
         (workspace_id, identity.user_id),
     )
     if row is None:
         # The same answer whether the workspace is missing or belongs to someone else.
         raise AppError(404, "workspace_not_found", "Workspace not found.")
-    if row["status"] != "active" and request.method != "GET":
+    path = f"/v1/workspaces/{workspace_id}"
+    # Always possible: a company that can't work must still be able to see why, and to pay.
+    is_billing = request.url.path.lower().startswith(f"{path}/billing")
+    may_pay = is_billing and row["suspended_for"] == "billing"
+    if row["status"] != "active" and request.method != "GET" and not may_pay:
         state = "deactivated" if row["status"] == "cancelled" else row["status"]
         raise AppError(403, "workspace_inactive", f"This workspace is {state}.")
+    # Once for each request, however often it opens the workspace.
+    if not getattr(request.state, "counted", False):
+        request.state.counted = True
+        allowed = request.app.state.meter.allow(workspace_id)
+        if not allowed and not is_billing and request.url.path.lower() != path:
+            raise AppError(
+                429,
+                "request_limit_reached",
+                "Your company has used today's requests on your plan. This resets at midnight UTC.",
+            )
     await set_tenant(conn, workspace_id)
     return await load_context(conn, workspace_id, identity.user_id)
 

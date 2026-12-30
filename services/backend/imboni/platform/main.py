@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from imboni.core.config import PlatformSettings, get_platform_settings
 from imboni.core.web import build_app
+from imboni.platform.billing_router import router as billing_router
 from imboni.platform.router import router
 
 
@@ -14,4 +15,5 @@ def create_platform_app(settings: PlatformSettings | None = None) -> FastAPI:
         origin=config.admin_origin,
     )
     app.include_router(router)
+    app.include_router(billing_router)
     return app

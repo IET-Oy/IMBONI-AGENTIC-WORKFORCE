@@ -28,6 +28,8 @@ Kind = Literal[
     "workflow_waiting",
     "workflow_failed",
     "workflow_message",
+    "billing",
+    "support",
 ]
 
 
@@ -35,7 +37,7 @@ class Notification(BaseModel):
     id: UUID
     kind: Kind
     title: str
-    # At least one of these says where to look.
+    # Where to look. All empty for billing and support, which have their own pages.
     execution_id: UUID | None
     initiative_id: UUID | None
     task_id: UUID | None

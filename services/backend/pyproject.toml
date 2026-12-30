@@ -22,6 +22,7 @@ dependencies = [
   "cryptography>=51.0.1",
   "openpyxl>=3.1.5",
   "pypdfium2>=5.16.1",
+  "stripe>=17.2.0",
 ]
 
 [dependency-groups]
@@ -72,7 +73,7 @@ layers = [
   "imboni.modules.execution",
   "imboni.modules.reporting | imboni.modules.performance | imboni.modules.coordination | imboni.modules.workflows",
   "imboni.modules.tasks",
-  "imboni.modules.communication | imboni.modules.knowledge | imboni.modules.governance | imboni.modules.integrations",
+  "imboni.modules.communication | imboni.modules.knowledge | imboni.modules.governance | imboni.modules.integrations | imboni.modules.billing",
   "imboni.modules.tenancy",
   "imboni.modules.workforce | imboni.modules.identity",
   "imboni.modules.intelligence",

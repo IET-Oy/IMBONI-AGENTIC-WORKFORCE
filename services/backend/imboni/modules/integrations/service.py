@@ -27,6 +27,7 @@ from imboni.core.errors import AppError
 from imboni.core.fields import text
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
+from imboni.modules.entitlements import service as entitlements
 from imboni.modules.integrations.connectors import (
     CONNECTORS,
     Account,
@@ -465,6 +466,8 @@ async def _save_new(
                 raise AppError(409, "other_service", "This connection is for another service.")
         else:
             integration_id = uuid4()
+        if not known or before["status"] == "disconnected":
+            await entitlements.require_free_integration(ctx)
         values = {
             "id": integration_id,
             "tenant": ctx.tenant_id,
@@ -575,8 +578,10 @@ async def start_sign_in(
     if connector.oauth is None:
         raise AppError(409, "key_needed", "This service is connected with a key instead.")
     await _require_ready(services, connector)
-    if body.integration_id:
-        await _row(ctx, body.integration_id)
+    known = await _row(ctx, body.integration_id) if body.integration_id else None
+    # Nobody should sign in somewhere only to hear afterwards that there is no place left.
+    if known is None or known["status"] == "disconnected":
+        await entitlements.require_free_integration(ctx)
     oauth = connector.oauth
     # The company's id only tells the web app where to go on. The random part is the secret.
     state = f"{ctx.tenant_id}.{secrets.token_urlsafe(32)}"

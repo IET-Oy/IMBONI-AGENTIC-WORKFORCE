@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { DayChart } from "@/components/trend-chart";
+import { DayChart } from "@ui/day-chart";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Dialog } from "@ui/dialog";
@@ -104,7 +104,7 @@ function Alerts({ data, scope }: { data: Data; scope: Scope }) {
   );
 }
 
-const TONES = { good: "text-brand", bad: "text-bad", neutral: "text-muted" } as const;
+const TONES = { good: "text-good", bad: "text-bad", neutral: "text-muted" } as const;
 
 function Figure({ measure, onOpen }: { measure: Measure; onOpen: () => void }) {
   const { can } = useWorkspace();

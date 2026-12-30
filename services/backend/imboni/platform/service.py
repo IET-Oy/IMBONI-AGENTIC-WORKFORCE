@@ -2,10 +2,11 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
+from psycopg import sql
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
-from imboni.core.context import LOCK_COMPANY
+from imboni.core.billing import Currency, Interval, PlanCode, SubscriptionStatus
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import text
@@ -14,7 +15,7 @@ from imboni.platform.context import StaffContext
 
 CompanyStatus = Literal["active", "suspended", "cancelled"]
 AccountStatus = Literal["active", "suspended", "deactivated"]
-SubscriptionStatus = Literal["trialing", "active", "past_due", "cancelled"]
+SupportStatus = Literal["none", "open", "waiting", "resolved"]
 
 
 class Session(BaseModel):
@@ -34,11 +35,15 @@ class Overview(BaseModel):
     as_of: datetime
     companies_active: int
     companies_suspended: int
+    # Of those, the ones that only have to pay.
+    companies_suspended_for_billing: int
     companies_cancelled: int
     companies_new_30_days: int
     accounts_active: int
     accounts_suspended: int
+    trials_running: int
     trials_ended: int
+    support_open: int
     storage_bytes: int
     # Empty means that the background worker has never reported.
     jobs: list[Job]
@@ -55,6 +60,15 @@ class Company(BaseModel):
     subscription_status: SubscriptionStatus
     trial_ends_at: datetime | None
     active_users: int
+    suspended_for_billing: bool
+    billing_interval: Interval | None
+    price_cents: int | None
+    currency: str | None
+    period_end: datetime | None
+    # Of the last 30 days, on Imboni's own provider keys.
+    ai_cost_micros: int
+    storage_bytes: int
+    support_status: SupportStatus
 
 
 class Contact(BaseModel):
@@ -69,6 +83,12 @@ class Usage(BaseModel):
 
 
 class CompanyDetail(Company):
+    grace_ends_at: datetime | None
+    cancel_at_period_end: bool
+    next_plan_name: str | None
+    next_interval: Interval | None
+    has_billing_details: bool
+    support_note: str
     owners: list[Contact]
     latest_usage: list[Usage]
 
@@ -79,8 +99,10 @@ class SetCompanyStatus(BaseModel):
 
 
 class SetSubscription(BaseModel):
+    """By hand, without invoices. For a paid subscription, place an order instead."""
+
     plan_code: str
-    status: SubscriptionStatus
+    status: Literal["trialing", "active", "past_due", "cancelled"]
     trial_ends_at: datetime | None
 
 
@@ -111,11 +133,27 @@ class SavePlan(BaseModel):
     max_model_tier: Literal["economy", "standard", "advanced"] = "advanced"
     max_workflows: Annotated[int, Field(ge=0, le=100_000)] = 10
     max_workflow_runs_per_day: Annotated[int, Field(ge=0, le=1_000_000)] = 100
+    max_integrations: Annotated[int, Field(ge=0, le=1_000)] = 10
+    max_files_per_month: Annotated[int, Field(ge=0, le=1_000_000)] = 500
+    max_api_requests_per_day: Annotated[int, Field(ge=1000, le=100_000_000)] = 100_000
+    description: Annotated[str, text(300)] = ""
+    # In cents. None: not for sale for this period.
+    price_month_cents: Annotated[int, Field(gt=0, le=100_000_000)] | None = None
+    price_year_cents: Annotated[int, Field(gt=0, le=1_000_000_000)] | None = None
+    currency: Currency = "EUR"
+    # Companies can choose it themselves.
+    is_public: bool = False
     is_active: bool = True
+
+    @model_validator(mode="after")
+    def _price(self) -> "SavePlan":
+        if self.is_public and self.price_month_cents is None and self.price_year_cents is None:
+            raise ValueError("A plan that companies can choose needs a price")
+        return self
 
 
 class CreatePlan(SavePlan):
-    code: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,39}$")]
+    code: PlanCode
 
 
 class Plan(CreatePlan):
@@ -165,8 +203,12 @@ async def overview(staff: StaffContext) -> Overview:
           count(*) filter (where created_at > now() - interval '30 days') as companies_new_30_days,
           (select count(*) from app.users where status = 'active') as accounts_active,
           (select count(*) from app.users where status = 'suspended') as accounts_suspended,
+          count(*) filter (where suspended_for = 'billing') as companies_suspended_for_billing,
+          (select count(*) from app.subscriptions
+            where status = 'trialing' and trial_ends_at >= now()) as trials_running,
           (select count(*) from app.subscriptions
             where status = 'trialing' and trial_ends_at < now()) as trials_ended,
+          (select count(*) from app.support_cases where status = 'open') as support_open,
           (select coalesce(sum(quantity), 0)::bigint from app.usage_records
             where metric = 'storage_bytes'
               and day = (select max(day) from app.usage_records)) as storage_bytes
@@ -177,28 +219,65 @@ async def overview(staff: StaffContext) -> Overview:
     return Overview.model_validate({**(row or {}), "jobs": jobs})
 
 
+CompanyOrder = Literal["newest", "name", "ai_cost", "storage", "users"]
+_ORDERS: dict[CompanyOrder, str] = {
+    "newest": "created_at desc, id",
+    "name": "lower(name), id",
+    "ai_cost": "ai_cost_micros desc, id",
+    "storage": "storage_bytes desc, id",
+    "users": "active_users desc, id",
+}
 _COMPANY = """
     select t.id, t.name, t.country, t.status, t.created_at, s.plan_code, p.name as plan_name,
       s.status as subscription_status, s.trial_ends_at,
       (select count(*) from app.memberships m
-        where m.tenant_id = t.id and m.status = 'active') as active_users
-    from app.tenants t join app.subscriptions s on s.tenant_id = t.id
+        where m.tenant_id = t.id and m.status = 'active') as active_users,
+      t.suspended_for is not null as suspended_for_billing, s.billing_interval, s.price_cents,
+      s.currency, s.period_end, s.grace_ends_at, s.cancel_at_period_end, s.next_interval,
+      (select n.name from app.plans n where n.code = s.next_plan_code) as next_plan_name,
+      exists (select from app.billing_profiles b where b.tenant_id = t.id) as has_billing_details,
+      (select coalesce(sum(a.cost_micros), 0)::bigint from app.ai_usage_days a
+        where a.tenant_id = t.id and a.key_source = 'platform' and not a.simulated
+          and a.day > (now() at time zone 'UTC')::date - 30) as ai_cost_micros,
+      coalesce((select u.quantity from app.usage_records u
+        where u.tenant_id = t.id and u.metric = 'storage_bytes'
+        order by u.day desc limit 1), 0) as storage_bytes,
+      coalesce(c.status, 'none') as support_status, coalesce(c.note, '') as support_note
+    from app.tenants t left join app.support_cases c on c.tenant_id = t.id
+      join app.subscriptions s on s.tenant_id = t.id
       join app.plans p on p.code = s.plan_code
     where true
 """
 
 
 async def list_companies(
-    staff: StaffContext, paging: PageParams, *, query: str | None, status: CompanyStatus | None
+    staff: StaffContext,
+    paging: PageParams,
+    *,
+    query: str | None,
+    status: CompanyStatus | None,
+    subscription: SubscriptionStatus | None,
+    plan: str | None,
+    support: SupportStatus | None,
+    order: CompanyOrder,
 ) -> Page[Company]:
     return await paginate(
         staff.conn,
         Company,
         _COMPANY
         + " and (%(query)s::text is null or strpos(lower(t.name), lower(%(query)s)) > 0)"
-        + " and (%(status)s::text is null or t.status = %(status)s)",
-        {"query": query, "status": status},
-        order="created_at desc, id",
+        + " and (%(status)s::text is null or t.status = %(status)s)"
+        + " and (%(subscription)s::text is null or s.status = %(subscription)s)"
+        + " and (%(plan)s::text is null or s.plan_code = %(plan)s)"
+        + " and (%(support)s::text is null or coalesce(c.status, 'none') = %(support)s)",
+        {
+            "query": query,
+            "status": status,
+            "subscription": subscription,
+            "plan": plan,
+            "support": support,
+        },
+        order=_ORDERS[order],
         paging=paging,
     )
 
@@ -226,14 +305,13 @@ async def get_company(staff: StaffContext, company_id: UUID) -> CompanyDetail:
 async def set_company_status(
     staff: StaffContext, company_id: UUID, body: SetCompanyStatus
 ) -> CompanyDetail:
-    await staff.conn.execute(LOCK_COMPANY, (company_id,))
     before = await get_company(staff, company_id)
     if before.status == body.status:
         return before
     if body.status == "suspended" and before.status != "active":
         raise AppError(409, "not_active", "Only an active company can be suspended.")
     await staff.conn.execute(
-        "update app.tenants set status = %s where id = %s", (body.status, company_id)
+        "select app.platform_suspend(%s, %s)", (company_id, body.status == "suspended")
     )
     details = {"from": before.status, "to": body.status, "reason": body.reason}
     action = "suspended" if body.status == "suspended" else "reactivated"
@@ -253,7 +331,6 @@ async def set_company_status(
 async def set_subscription(
     staff: StaffContext, company_id: UUID, body: SetSubscription
 ) -> CompanyDetail:
-    await staff.conn.execute(LOCK_COMPANY, (company_id,))
     before = await get_company(staff, company_id)
     if body.status == "trialing" and body.trial_ends_at is None:
         raise AppError(422, "invalid_request", "A trial needs an end date.")
@@ -261,10 +338,10 @@ async def set_subscription(
         staff.conn, "select 1 from app.plans where code = %s and is_active", (body.plan_code,)
     ):
         raise AppError(422, "invalid_request", "Choose an available plan.")
+    # The database tells the company, in its audit log and its subscription history.
     await staff.conn.execute(
-        "update app.subscriptions set plan_code = %s, status = %s, trial_ends_at = %s"
-        " where tenant_id = %s",
-        (body.plan_code, body.status, body.trial_ends_at, company_id),
+        "select app.platform_set_subscription(%s, %s, %s, %s)",
+        (company_id, body.plan_code, body.status, body.trial_ends_at),
     )
     after = await get_company(staff, company_id)
     changes = {
@@ -288,7 +365,6 @@ async def set_subscription(
             target_label=before.name,
             details=changes,
         )
-        await staff.tell_company(company_id, "subscription.changed", before.name, changes)
     return after
 
 
@@ -343,7 +419,9 @@ async def set_account_status(
 _PLAN = """
     select p.code, p.name, p.max_users, p.max_agents, p.max_storage_mb, p.trial_days, p.is_active,
       p.max_ai_runs_per_day, p.monthly_ai_credit_usd, p.max_model_tier,
-      p.max_workflows, p.max_workflow_runs_per_day,
+      p.max_workflows, p.max_workflow_runs_per_day, p.max_integrations, p.max_files_per_month,
+      p.max_api_requests_per_day, p.description, p.price_month_cents, p.price_year_cents,
+      p.currency, p.is_public,
       (select count(*) from app.subscriptions s where s.plan_code = p.code) as company_count
     from app.plans p
 """
@@ -364,13 +442,10 @@ async def _get_plan(staff: StaffContext, code: str) -> Plan:
 async def create_plan(staff: StaffContext, body: CreatePlan) -> Plan:
     try:
         await staff.conn.execute(
-            "insert into app.plans"
-            " (code, name, max_users, max_agents, max_storage_mb, trial_days, is_active,"
-            " max_ai_runs_per_day, monthly_ai_credit_usd, max_model_tier, max_workflows,"
-            " max_workflow_runs_per_day)"
-            " values (%(code)s, %(name)s, %(max_users)s, %(max_agents)s, %(max_storage_mb)s,"
-            " %(trial_days)s, %(is_active)s, %(max_ai_runs_per_day)s, %(monthly_ai_credit_usd)s,"
-            " %(max_model_tier)s, %(max_workflows)s, %(max_workflow_runs_per_day)s)",
+            sql.SQL("insert into app.plans ({}) values ({})").format(
+                sql.SQL(", ").join(map(sql.Identifier, CreatePlan.model_fields)),
+                sql.SQL(", ").join(map(sql.Placeholder, CreatePlan.model_fields)),
+            ),
             body.model_dump(),
         )
     except UniqueViolation as exc:
@@ -390,14 +465,12 @@ async def update_plan(staff: StaffContext, code: str, body: SavePlan) -> Plan:
     if code == "trial" and not body.is_active:
         raise AppError(409, "plan_required", "New companies start on this plan, so it must stay.")
     await staff.conn.execute(
-        "update app.plans set name = %(name)s, max_users = %(max_users)s,"
-        " max_agents = %(max_agents)s, max_storage_mb = %(max_storage_mb)s,"
-        " trial_days = %(trial_days)s, is_active = %(is_active)s,"
-        " max_ai_runs_per_day = %(max_ai_runs_per_day)s,"
-        " monthly_ai_credit_usd = %(monthly_ai_credit_usd)s, max_model_tier = %(max_model_tier)s,"
-        " max_workflows = %(max_workflows)s,"
-        " max_workflow_runs_per_day = %(max_workflow_runs_per_day)s"
-        " where code = %(code)s",
+        sql.SQL("update app.plans set {} where code = %(code)s").format(
+            sql.SQL(", ").join(
+                sql.SQL("{} = {}").format(sql.Identifier(name), sql.Placeholder(name))
+                for name in SavePlan.model_fields
+            )
+        ),
         {**body.model_dump(), "code": code},
     )
     old, new = before.model_dump(), body.model_dump()

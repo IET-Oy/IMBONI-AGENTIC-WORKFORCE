@@ -67,7 +67,8 @@ async def deactivate_workspace(
 
 @router.get("/workspaces/{workspace_id}/usage", operation_id="listUsage")
 async def list_usage(
-    ctx: Workspace, days: Annotated[int, Query(ge=1, le=366)] = 30
+    ctx: Annotated[WorkspaceContext, Depends(require(Permission.BILLING_MANAGE))],
+    days: Annotated[int, Query(ge=1, le=366)] = 30,
 ) -> list[UsageRecord]:
     return await entitlements.list_usage(ctx, days)
 

@@ -13692,6 +13692,824 @@
           }
         }
       }
+    },
+    "/v1/workspaces/{workspace_id}/billing": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Get Billing",
+        "operationId": "getBilling",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Billing"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/history": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "List History",
+        "operationId": "listSubscriptionHistory",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubscriptionEvent"
+                  },
+                  "title": "Response Listsubscriptionhistory"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/profile": {
+      "put": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Save Profile",
+        "operationId": "saveBillingProfile",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingProfile"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/quote": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Quote",
+        "operationId": "quoteOrder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/orders": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Place Order",
+        "operationId": "placeOrder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ordered"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/cancellation": {
+      "put": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Set Cancellation",
+        "operationId": "setCancellation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCancellation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Billing"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/invoices": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "List Invoices",
+        "operationId": "listInvoices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_InvoiceSummary_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Get Invoice",
+        "operationId": "getInvoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}/withdraw": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Withdraw",
+        "operationId": "withdrawOrder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}/pay": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Pay",
+        "operationId": "payInvoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayUrl"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/support-access": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "List Support",
+        "operationId": "listSupportAccess",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SupportAccess"
+                  },
+                  "title": "Response Listsupportaccess"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/support-access/{access_id}": {
+      "put": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Decide Support",
+        "operationId": "decideSupportAccess",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "access_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Access Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideSupport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportAccess"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -16487,6 +17305,129 @@
         ],
         "title": "AutonomyRule"
       },
+      "Billing": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "suspended_for_billing": {
+            "type": "boolean",
+            "title": "Suspended For Billing"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/CompanySubscription"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/Limit"
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "can_order": {
+            "type": "boolean",
+            "title": "Can Order"
+          },
+          "online_payment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "test",
+                  "simulated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online Payment"
+          },
+          "open_invoices": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSummary"
+            },
+            "type": "array",
+            "title": "Open Invoices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "suspended_for_billing",
+          "subscription",
+          "limits",
+          "profile",
+          "options",
+          "can_order",
+          "online_payment",
+          "open_invoices"
+        ],
+        "title": "Billing"
+      },
+      "BillingProfile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Address"
+          },
+          "vat_id": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Vat Id",
+            "default": ""
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ],
+            "title": "Email",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "BillingProfile"
+      },
       "Body_addDocumentVersion": {
         "properties": {
           "file": {
@@ -16641,6 +17582,39 @@
           "spent_micros"
         ],
         "title": "Budget"
+      },
+      "Buyer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "vat_id": {
+            "type": "string",
+            "title": "Vat Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "vat_id",
+          "email",
+          "country"
+        ],
+        "title": "Buyer"
       },
       "CarriedOut": {
         "properties": {
@@ -17330,6 +18304,161 @@
           "created_at"
         ],
         "title": "Comment"
+      },
+      "CompanySubscription": {
+        "properties": {
+          "plan_code": {
+            "type": "string",
+            "title": "Plan Code"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "trialing",
+              "active",
+              "past_due",
+              "suspended",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "trial_ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends At"
+          },
+          "billing_interval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Interval"
+          },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "grace_ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Ends At"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "title": "Cancel At Period End"
+          },
+          "next_plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Plan Name"
+          },
+          "next_interval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_code",
+          "plan_name",
+          "status",
+          "trial_ends_at",
+          "billing_interval",
+          "price_cents",
+          "currency",
+          "period_start",
+          "period_end",
+          "grace_ends_at",
+          "cancel_at_period_end",
+          "next_plan_name",
+          "next_interval"
+        ],
+        "title": "CompanySubscription"
       },
       "CompleteSignIn": {
         "properties": {
@@ -18254,6 +19383,35 @@
           "decision"
         ],
         "title": "DecideApproval"
+      },
+      "DecideSupport": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "decline",
+              "end"
+            ],
+            "title": "Decision"
+          },
+          "hours": {
+            "type": "integer",
+            "enum": [
+              1,
+              8,
+              24,
+              72
+            ],
+            "title": "Hours",
+            "default": 24
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecideSupport"
       },
       "DelayNode": {
         "properties": {
@@ -20824,6 +21982,303 @@
         ],
         "title": "InvitationToken"
       },
+      "Invoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "change",
+              "renewal"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ],
+            "title": "Status"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "billing_interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "title": "Billing Interval"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "net_cents": {
+            "type": "integer",
+            "title": "Net Cents"
+          },
+          "tax_percent": {
+            "type": "number",
+            "title": "Tax Percent"
+          },
+          "tax_cents": {
+            "type": "integer",
+            "title": "Tax Cents"
+          },
+          "tax_note": {
+            "type": "string",
+            "title": "Tax Note"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/Seller"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/Buyer"
+          },
+          "paid_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "card",
+                  "transfer",
+                  "nothing_due"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By"
+          },
+          "payment_reference": {
+            "type": "string",
+            "title": "Payment Reference"
+          },
+          "payment_problem": {
+            "type": "string",
+            "title": "Payment Problem"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          },
+          "void_reason": {
+            "type": "string",
+            "title": "Void Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "is_overdue",
+          "currency",
+          "total_cents",
+          "issued_at",
+          "due_at",
+          "paid_at",
+          "plan_name",
+          "billing_interval",
+          "period_start",
+          "period_end",
+          "lines",
+          "net_cents",
+          "tax_percent",
+          "tax_cents",
+          "tax_note",
+          "seller",
+          "buyer",
+          "paid_by",
+          "payment_reference",
+          "payment_problem",
+          "voided_at",
+          "void_reason"
+        ],
+        "title": "Invoice"
+      },
+      "InvoiceLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "cents"
+        ],
+        "title": "InvoiceLine"
+      },
+      "InvoiceSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "change",
+              "renewal"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ],
+            "title": "Status"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "is_overdue",
+          "currency",
+          "total_cents",
+          "issued_at",
+          "due_at",
+          "paid_at"
+        ],
+        "title": "InvoiceSummary"
+      },
       "Issue": {
         "properties": {
           "id": {
@@ -21485,6 +22940,52 @@
           "can_record"
         ],
         "title": "KpiStatus"
+      },
+      "Limit": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "users",
+              "agents",
+              "storage_bytes",
+              "ai_runs",
+              "ai_credit_micros",
+              "workflows",
+              "workflow_runs",
+              "files",
+              "integrations",
+              "api_requests"
+            ],
+            "title": "Code"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "now",
+              "day",
+              "month"
+            ],
+            "title": "Period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "used",
+          "limit",
+          "period"
+        ],
+        "title": "Limit",
+        "description": "What the plan includes, and how much of it is used."
       },
       "Limits": {
         "properties": {
@@ -22299,7 +23800,9 @@
               "task_escalated",
               "workflow_waiting",
               "workflow_failed",
-              "workflow_message"
+              "workflow_message",
+              "billing",
+              "support"
             ],
             "title": "Kind"
           },
@@ -22547,6 +24050,48 @@
           "created_at"
         ],
         "title": "Objective"
+      },
+      "Order": {
+        "properties": {
+          "plan_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,39}$",
+            "title": "Plan Code"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "title": "Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_code",
+          "interval"
+        ],
+        "title": "Order"
+      },
+      "Ordered": {
+        "properties": {
+          "invoice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Invoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoice"
+        ],
+        "title": "Ordered"
       },
       "Overview": {
         "properties": {
@@ -22966,6 +24511,37 @@
         ],
         "title": "Page[Invitation]"
       },
+      "Page_InvoiceSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[InvoiceSummary]"
+      },
       "Page_Issue_": {
         "properties": {
           "items": {
@@ -23368,6 +24944,19 @@
         ],
         "title": "Passage"
       },
+      "PayUrl": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PayUrl"
+      },
       "PayloadField": {
         "properties": {
           "key": {
@@ -23743,6 +25332,7 @@
         "enum": [
           "workspace.update",
           "workspace.deactivate",
+          "billing.manage",
           "audit.read",
           "integrations.manage",
           "ai.manage",
@@ -23802,6 +25392,43 @@
         ],
         "title": "PermissionInfo"
       },
+      "PlaceOrder": {
+        "properties": {
+          "plan_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,39}$",
+            "title": "Plan Code"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "title": "Interval"
+          },
+          "price_cents": {
+            "type": "integer",
+            "title": "Price Cents"
+          },
+          "starts": {
+            "type": "string",
+            "enum": [
+              "now",
+              "period_end"
+            ],
+            "title": "Starts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_code",
+          "interval",
+          "price_cents",
+          "starts"
+        ],
+        "title": "PlaceOrder"
+      },
       "Plan": {
         "properties": {
           "steps": {
@@ -23826,6 +25453,118 @@
         ],
         "title": "Plan",
         "description": "Written by a model. A suggestion: nothing in it has happened or is allowed by it."
+      },
+      "PlanOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "price_month_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Month Cents"
+          },
+          "price_year_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Year Cents"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "max_users": {
+            "type": "integer",
+            "title": "Max Users"
+          },
+          "max_agents": {
+            "type": "integer",
+            "title": "Max Agents"
+          },
+          "max_storage_mb": {
+            "type": "integer",
+            "title": "Max Storage Mb"
+          },
+          "max_ai_runs_per_day": {
+            "type": "integer",
+            "title": "Max Ai Runs Per Day"
+          },
+          "monthly_ai_credit_usd": {
+            "type": "integer",
+            "title": "Monthly Ai Credit Usd"
+          },
+          "max_model_tier": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "standard",
+              "advanced"
+            ],
+            "title": "Max Model Tier"
+          },
+          "max_workflows": {
+            "type": "integer",
+            "title": "Max Workflows"
+          },
+          "max_workflow_runs_per_day": {
+            "type": "integer",
+            "title": "Max Workflow Runs Per Day"
+          },
+          "max_integrations": {
+            "type": "integer",
+            "title": "Max Integrations"
+          },
+          "max_files_per_month": {
+            "type": "integer",
+            "title": "Max Files Per Month"
+          },
+          "max_api_requests_per_day": {
+            "type": "integer",
+            "title": "Max Api Requests Per Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "price_month_cents",
+          "price_year_cents",
+          "currency",
+          "max_users",
+          "max_agents",
+          "max_storage_mb",
+          "max_ai_runs_per_day",
+          "monthly_ai_credit_usd",
+          "max_model_tier",
+          "max_workflows",
+          "max_workflow_runs_per_day",
+          "max_integrations",
+          "max_files_per_month",
+          "max_api_requests_per_day"
+        ],
+        "title": "PlanOption"
       },
       "PlanStep": {
         "properties": {
@@ -24398,6 +26137,79 @@
           "output_price"
         ],
         "title": "ProviderModel"
+      },
+      "Quote": {
+        "properties": {
+          "starts": {
+            "type": "string",
+            "enum": [
+              "now",
+              "period_end"
+            ],
+            "title": "Starts"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "change",
+              "renewal"
+            ],
+            "title": "Kind"
+          },
+          "price_cents": {
+            "type": "integer",
+            "title": "Price Cents"
+          },
+          "credit_cents": {
+            "type": "integer",
+            "title": "Credit Cents"
+          },
+          "net_cents": {
+            "type": "integer",
+            "title": "Net Cents"
+          },
+          "tax_percent": {
+            "type": "number",
+            "title": "Tax Percent"
+          },
+          "tax_cents": {
+            "type": "integer",
+            "title": "Tax Cents"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "tax_note": {
+            "type": "string",
+            "title": "Tax Note"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Period End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts",
+          "kind",
+          "price_cents",
+          "credit_cents",
+          "net_cents",
+          "tax_percent",
+          "tax_cents",
+          "total_cents",
+          "currency",
+          "tax_note",
+          "period_end"
+        ],
+        "title": "Quote"
       },
       "RecordKpiResult": {
         "properties": {
@@ -26807,6 +28619,44 @@
         ],
         "title": "ScheduleNode"
       },
+      "Seller": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "vat_id": {
+            "type": "string",
+            "title": "Vat Id"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "bank_details": {
+            "type": "string",
+            "title": "Bank Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "number",
+          "vat_id",
+          "address",
+          "email",
+          "bank_details"
+        ],
+        "title": "Seller"
+      },
       "SendMessage": {
         "properties": {
           "body": {
@@ -26916,6 +28766,19 @@
         ],
         "title": "SetBudget",
         "description": "A monthly limit for one department or one AI employee. None removes it."
+      },
+      "SetCancellation": {
+        "properties": {
+          "cancel": {
+            "type": "boolean",
+            "title": "Cancel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cancel"
+        ],
+        "title": "SetCancellation"
       },
       "SetLimits": {
         "properties": {
@@ -27520,6 +29383,7 @@
               "trialing",
               "active",
               "past_due",
+              "suspended",
               "cancelled"
             ],
             "title": "Status"
@@ -27579,6 +29443,126 @@
           "storage_limit_bytes"
         ],
         "title": "Subscription"
+      },
+      "SubscriptionEvent": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "actor_label": {
+            "type": "string",
+            "title": "Actor Label"
+          },
+          "changes": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Changes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "actor_label",
+          "changes",
+          "created_at"
+        ],
+        "title": "SubscriptionEvent"
+      },
+      "SupportAccess": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "staff_label": {
+            "type": "string",
+            "title": "Staff Label"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "declined",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "is_open": {
+            "type": "boolean",
+            "title": "Is Open"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "staff_label",
+          "reason",
+          "status",
+          "is_open",
+          "created_at",
+          "decided_at",
+          "expires_at"
+        ],
+        "title": "SupportAccess"
       },
       "Task": {
         "properties": {
@@ -29625,7 +31609,19 @@
             "enum": [
               "active_users",
               "ai_employees",
-              "storage_bytes"
+              "storage_bytes",
+              "integrations",
+              "agent_runs",
+              "agent_runs_failed",
+              "workflow_runs",
+              "workflow_runs_failed",
+              "ai_requests",
+              "ai_tokens",
+              "ai_cost_micros",
+              "files_read",
+              "files_failed",
+              "integration_failures",
+              "api_requests"
             ],
             "title": "Metric"
           },
@@ -30966,6 +32962,10 @@
             ],
             "title": "Status"
           },
+          "suspended_for_billing": {
+            "type": "boolean",
+            "title": "Suspended For Billing"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -31023,6 +33023,7 @@
           "work_end",
           "id",
           "status",
+          "suspended_for_billing",
           "created_at",
           "my_member_id",
           "my_role",

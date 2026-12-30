@@ -1,17 +1,20 @@
 "use client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Dialog } from "@ui/dialog";
-import { Card, Notice, PageHeader } from "@ui/feedback";
-import { TextArea, TextField } from "@ui/field";
+import { Badge, Card, Notice, PageHeader } from "@ui/feedback";
+import { SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
+import { QueryState } from "@ui/query-state";
+import { formatDateTime } from "@ui/time";
 import { useToast } from "@ui/toast";
+import { useSave } from "@ui/use-save";
 import WorkspaceFields from "@/components/workspace-fields";
 import { supabase } from "@ui/supabase";
 import { api, unwrap } from "@/lib/api/client";
-import { workspaceKey } from "@/lib/api/queries";
+import { supportQuery, workspaceKey } from "@/lib/api/queries";
 import { WEEKDAYS } from "@/lib/labels";
 
 export function SettingsPage() {
@@ -21,11 +24,59 @@ export function SettingsPage() {
       <div className="max-w-2xl space-y-6">
         <CompanySettings />
         <Profile />
+        <SupportRequests />
         <Leave />
         <CloseAccount />
         <DeactivateCompany />
       </div>
     </>
+  );
+}
+
+/** Imboni's support sees nothing until an owner allows it. */
+function SupportRequests() {
+  const { workspace, can, open } = useWorkspace();
+  const allowed = can("billing.manage");
+  const requests = useQuery({ ...supportQuery(workspace.id), enabled: allowed });
+  const owner = can("workspace.deactivate"); // Only owners have it.
+  const [answering, setAnswering] = useState<string>();
+  const decide = useSave({
+    save: ({ id, ...body }: { id: string; decision: "approve" | "decline" | "end"; hours?: 1 | 8 | 24 | 72 }) =>
+      unwrap(api.PUT("/v1/workspaces/{workspace_id}/support-access/{access_id}", { params: { path: { workspace_id: workspace.id, access_id: id } }, body: { hours: 24, ...body } })),
+    message: (_, { decision }) => ({ approve: "Access given", decline: "Request refused", end: "Access ended" })[decision],
+    refresh: workspaceKey(workspace.id), onDone: () => setAnswering(undefined),
+  });
+  if (!allowed) return null;
+  return (
+    <Card className="p-5">
+      <h2 className="text-lg font-semibold">Help from Imboni</h2>
+      <p className="text-muted mt-1 text-sm">Imboni can&apos;t see your content. If something fails, its support can ask to see <em>the names of failed work and what went wrong</em>, for a limited time. Each look is in your audit log.</p>
+      <QueryState query={requests}>
+        {(data) => data.length === 0 ? <p className="mt-4 text-sm">Nobody has asked.</p> : (
+          <ul className="divide-line mt-3 divide-y text-sm">
+            {data.map((item) => (
+              <li key={item.id} className="space-y-2 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold wrap-break-word">{item.staff_label}</p>
+                  <Badge tone={item.is_open ? "good" : item.status === "requested" ? "warn" : "neutral"}>{item.is_open ? "Can look now" : item.status === "requested" ? "Waiting for an owner" : item.status === "declined" ? "Refused" : "Over"}</Badge>
+                </div>
+                <p className="wrap-break-word">{item.reason}</p>
+                <p className="text-muted italic">{item.is_open ? `Until ${formatDateTime(item.expires_at!, workspace.timezone)}` : `Asked ${formatDateTime(item.created_at, workspace.timezone)}`}</p>
+                {owner && open && item.status === "requested" && <Button variant="secondary" onClick={() => setAnswering(item.id)}>Answer…</Button>}
+                {owner && item.is_open && <Button variant="danger" busy={decide.isPending} onClick={() => decide.mutate({ id: item.id, decision: "end" })}>End access</Button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
+      {answering && (
+        <FormDialog title="Let Imboni support look?" submit="Allow" saving={decide} onClose={() => setAnswering(undefined)}
+          onSubmit={(values) => decide.mutate({ id: answering, decision: "approve", hours: values.number("hours") as 1 | 8 | 24 | 72 })}>
+          <SelectField label="For how long" name="hours" defaultValue="24" options={[["1", "1 hour"], ["8", "8 hours"], ["24", "1 day"], ["72", "3 days"]].map(([value, label]) => ({ value: value!, label: label! }))} />
+          <Button variant="danger" onClick={() => decide.mutate({ id: answering, decision: "decline" })}>Refuse</Button>
+        </FormDialog>
+      )}
+    </Card>
   );
 }
 

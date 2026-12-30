@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all eight migrations, with the same version numbers as the files here (compared with a local database on 30 December 2026: identical). It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first eight migrations, up to prompt 7, with the same version numbers as the files here (compared with a local database on 30 December 2026: identical). The ninth (`20261231200000_billing_and_platform.sql`) still has to be added. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
@@ -55,6 +55,18 @@ Companies can enter keys for HubSpot, Shopify, Stripe and REST APIs without any 
 | Salesforce, Intuit, Xero | `IMBONI_OAUTH_SALESFORCE_…`, `…_QUICKBOOKS_…`, `…_XERO_…` | Read access |
 
 The exact rights are the `scopes` in `modules/integrations/connectors.py`. The window that starts a sign-in shows them too. Add both settings to **the company API and the engine** in Render: the engine renews the sign-ins. A service without them is shown as waiting for setup.
+
+## Taking payments
+
+Without this, companies pay by bank transfer and an administrator records it.
+
+1. In the platform app, under Settings, fill in who sells, the bank details and the tax rate. Ask an accountant which tax applies to customers in other countries. A single company can get its own rate.
+2. Under Plans, set the prices and mark the plans as for sale.
+3. At Stripe, make a [sandbox](https://docs.stripe.com/sandboxes) for the test deployment, separate from the real account.
+4. Create a [restricted key](https://docs.stripe.com/keys) that may only write Checkout Sessions. Add it to the company API in Render as `IMBONI_STRIPE_KEY`.
+5. Add a webhook endpoint for `<company API>/v1/payments/stripe` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Add its signing secret as `IMBONI_STRIPE_WEBHOOK_SECRET`. **It is required:** for online payments, this message is the only thing that marks an invoice as paid.
+6. Pay one invoice with a test card and check that it turns into a receipt.
+7. For real payments, repeat steps 4 and 5 in the real account. As extra protection, let only [Stripe's addresses](https://docs.stripe.com/ips) reach the webhook.
 
 ## Later versions
 

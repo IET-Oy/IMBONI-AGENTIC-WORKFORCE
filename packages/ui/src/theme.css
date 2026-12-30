@@ -6,20 +6,22 @@
 @source "./";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   /* Behind the light. */
   --canvas: var(--air);
   /* Tints on the glass. They have to stay readable over every part of the light: see e2e/tests/glass.spec.ts. */
-  --surface: light-dark(rgb(255 255 255 / 0.34), rgb(20 14 11 / 0.36));
-  --sunken: light-dark(rgb(40 42 50 / 0.07), rgb(255 248 242 / 0.08));
-  --line: light-dark(rgb(40 42 50 / 0.14), rgb(255 248 242 / 0.12));
-  --control: light-dark(#64666f, #aaa29b);
-  --ink: light-dark(#17181c, #fdfbf9);
-  --muted: light-dark(#3d3f47, #ece7e2);
-  --brand: light-dark(#07493c, #8fe9db);
-  --brand-strong: light-dark(#04342b, #a8f0e4);
-  --on-brand: light-dark(#ffffff, #06211c);
-  --brand-soft: light-dark(rgb(10 140 114 / 0.16), rgb(14 104 92 / 0.42));
+  --surface: light-dark(rgb(250 247 255 / 0.34), rgb(16 17 48 / 0.36));
+  --sunken: light-dark(rgb(60 56 150 / 0.08), rgb(226 226 255 / 0.09));
+  --line: light-dark(rgb(60 56 130 / 0.16), rgb(226 226 255 / 0.14));
+  --control: light-dark(#5e6090, #a3a4cc);
+  --ink: light-dark(#0c1030, #fafaff);
+  --muted: light-dark(#30355c, #e2e3f8);
+  --brand: light-dark(#2a2fc4, #c3c9ff);
+  --brand-strong: light-dark(#1d2199, #dbdfff);
+  --on-brand: light-dark(#ffffff, #12133a);
+  --brand-soft: light-dark(rgb(74 82 240 / 0.14), rgb(104 112 240 / 0.34));
+  --good: light-dark(#07493c, #8fe9db);
+  --good-soft: light-dark(rgb(10 140 114 / 0.18), rgb(14 104 92 / 0.45));
   --warn: light-dark(#5e3800, #fbc86c);
   --warn-soft: light-dark(rgb(240 165 30 / 0.28), rgb(112 70 6 / 0.45));
   --bad: light-dark(#8a1c12, #ffb8ad);
@@ -29,7 +31,7 @@
   --series-2: light-dark(#a35f00, #c98a1c);
 }
 
-[data-look="day"] { color-scheme: light; }
+[data-look="evening"] { color-scheme: dark; }
 [data-look="device"] { color-scheme: light dark; }
 
 @theme inline {
@@ -54,6 +56,8 @@
   --color-brand-strong: var(--brand-strong);
   --color-on-brand: var(--on-brand);
   --color-brand-soft: var(--brand-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
@@ -71,7 +75,7 @@
   }
   /* The browser draws these lists itself, outside the glass. */
   option {
-    background: light-dark(#f4f5f7, #1a1614);
+    background: light-dark(#f3f1fb, #1b1b3c);
     color: var(--ink);
   }
   * {

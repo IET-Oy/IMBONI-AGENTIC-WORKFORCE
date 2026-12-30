@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-30, after Prompt 7 (governance, approvals and performance).
+Updated 2026-12-30, after Prompt 8 (billing and platform administration).
 
 ## Company app
 
@@ -26,14 +26,14 @@ Updated 2026-12-30, after Prompt 7 (governance, approvals and performance).
 | Reports | Implemented: one kind, company activity, created on request |
 | Dashboard and audit log | Implemented, from live records |
 | Integrations | See below. Outgoing connections send values to an https address, such as an n8n webhook. A built-in n8n is **unavailable** |
-| Plan limits for people, AI employees and storage | Implemented and enforced by the server. The numbers are provisional |
+| Plan limits | Implemented and enforced by the server, see Billing. The numbers are provisional |
 
 ## Interface
 
 | Feature | Status |
 |---|---|
-| Clear floating glass on every page of the company app and platform administration, the same on each, with content shown as on a phone | Implemented |
-| Evening and day looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
+| Light pink, lavender and blue floating glass on every page of the company app and platform administration, the same on each, with content shown as on a phone | Implemented |
+| Day (the default) and evening looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
 | Layouts for phones, folded and unfolded phones, tablets, desktops and large monitors | Implemented. Tested at those sizes in Chromium, not on real devices |
 | Finding a page by name (Ctrl or Command with K), and a dock with shortcuts on large screens | Implemented |
 | Workforce Simulator | **Unavailable**: not built |
@@ -136,17 +136,36 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Usual steps for a won customer project | Implemented as a template. Companies can't write their own for the Chief of Staff yet. They can build a workflow |
 | Recording a won deal in a CRM, sending a contract for signature | **Unavailable**. ATLAS records it as a task result inside Imboni |
 
+## Billing
+
+| Feature | Status |
+|---|---|
+| Trial, monthly and yearly subscriptions, renewal, ending and keeping, history | Implemented |
+| Moving to a dearer plan at once, to a cheaper one at the next period | Implemented |
+| Plans with prices | Implemented. **No real prices are set** |
+| Invoices and receipts, to print or save as PDF from the browser | Implemented. Sending them by email is **unavailable** |
+| Bank transfer, recorded by an administrator | Implemented |
+| Online payment with Stripe | **Awaiting credentials**. Tested with a stand-in, never with Stripe itself |
+| Automatic charging of a saved card | **Unavailable**. Each renewal invoice is paid by the customer |
+| Refunds and credit notes | **Unavailable**. Done at the bank or Stripe, not recorded here |
+| Tax | One rate, or one for each company, set by an administrator. Imboni doesn't work out which tax applies |
+| Late payment, extra days, suspension and the way back | Implemented. Automatic suspension is off until an administrator switches it on |
+| Limits: people, AI employees, storage, AI work, AI credit, workflows and runs, connected services, files read, requests | Implemented, enforced by the server |
+| Use by day, with trends | Implemented, from live records |
+
 ## Platform administration
 
 | Feature | Status |
 |---|---|
-| Companies: search, suspend, reactivate, change subscription | Implemented |
+| Companies: search, filter, sort, suspend, reactivate, order a plan, set a subscription by hand | Implemented |
+| Revenue, invoices, late payments, payments that fit no invoice | Implemented. Currencies are never added up |
+| Use, AI costs, failed work and failed calls to services, for all companies and each one | Implemented. AI costs are estimates from list prices |
+| Support status and note, and access to the names of failed work when an owner allows it | Implemented. A ticket system or chat is **unavailable** |
 | Accounts: search, suspend, reactivate | Implemented |
-| Plans and limits | Implemented. **No prices** |
-| Platform health: background jobs and stored documents | Implemented. No server or error monitoring |
+| Plans, prices and limits | Implemented |
+| Platform health: database, sign-in, worker, engine and waiting work | Implemented. No server or error monitoring from outside |
 | Opening and closing company registration, pausing AI for every company | Implemented |
 | Administrators and platform audit log | Implemented |
-| Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 
 Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 7 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
 
