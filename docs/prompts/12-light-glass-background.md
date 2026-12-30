@@ -8,4 +8,8 @@ glass with dark blue text.
 It replaces the smoky colours of prompts 8 to 10. The phone-style content of prompt 10 stays.
 
 The picture came a second time with the word "Reference". The violet-to-blue colour of the chosen page and main buttons, the
-coloured round icons and the new logo colours follow it. Its figures and its robot assistant are examples and aren't in Imboni.
+coloured round icons follow it. Its figures and its robot assistant are examples and aren't in Imboni.
+
+Then: "For logo use Imboni logo, then remove the white background". The logo is `Imboni_Logo.png` from the owner's Google Drive.
+Its background there is black; it was cut away, and the white of the eye stays.
+Later: "Logo in logo place only", so it stands only where the small logo was, and in the browser tab.
