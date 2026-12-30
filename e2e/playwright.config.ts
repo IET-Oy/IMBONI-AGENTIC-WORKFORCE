@@ -7,6 +7,8 @@ const AI = {
   IMBONI_AI_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
   // Workflows send here as well, instead of to outside addresses.
   IMBONI_WEBHOOK_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
+  // Finds the harmless test virus only.
+  IMBONI_VIRUS_SCANNER: `127.0.0.1:${STAND_IN + 1}`,
   // And the payment service: its page pays at once, and no money moves.
   IMBONI_FLUTTERWAVE_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/flutterwave`, IMBONI_FLUTTERWAVE_KEY: "FLWSECK_TEST-stand-in", IMBONI_FLUTTERWAVE_WEBHOOK_HASH: "word_stand_in",
   IMBONI_ANTHROPIC_API_KEY: "simulated", IMBONI_OPENAI_API_KEY: "simulated", IMBONI_GOOGLE_API_KEY: "",

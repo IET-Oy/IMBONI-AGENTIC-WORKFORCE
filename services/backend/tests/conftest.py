@@ -96,6 +96,7 @@ def api_settings(database_url: str) -> Settings:
         imboni_google_api_key=None,
         imboni_ai_test_server=None,
         imboni_integration_test_server=None,
+        imboni_virus_scanner=None,
         imboni_flutterwave_key=None,
         imboni_flutterwave_webhook_hash=None,
     )
@@ -362,13 +363,16 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
     return run
 
 
-def make_engine(url: str, outside: str = "http://127.0.0.1:9") -> Engine:
+def make_engine(
+    url: str, outside: str = "http://127.0.0.1:9", scanner: str | None = None
+) -> Engine:
     settings = api_settings(role_url("imboni_api")).model_dump()
     settings |= {
         "worker_database_url": role_url("imboni_worker"),
         "engine_retry_seconds": 0,
         "imboni_ai_test_server": url,
         "imboni_webhook_test_server": outside,
+        "imboni_virus_scanner": scanner,
         **services_settings(url),
         **{f"imboni_{name}_api_key": SecretStr(key) for name, key in KEYS.items()},
     }

@@ -1,4 +1,4 @@
-# Test deployment of the backend on Render: one image, four services, each with only the
+# Test deployment of the backend on Render: one image for four services and one for the virus scanner, each with only the
 # settings it needs. Steps: docs/deployment.md. Values marked `sync: false` are asked for once,
 # in Render's own form, and are never stored here.
 services:
@@ -21,8 +21,27 @@ services:
       # Where Render puts the visitor's real address. Needed for the limits against misuse.
       - { key: CLIENT_ADDRESS_HEADER, value: CF-Connecting-IP }
       - { key: IMBONI_ENCRYPTION_KEY, generateValue: true }
+      - key: IMBONI_VIRUS_SCANNER
+        fromService: { type: pserv, name: imboni-virus-scanner, property: hostport }
       # Online payment, optional: IMBONI_FLUTTERWAVE_KEY and IMBONI_FLUTTERWAVE_WEBHOOK_HASH are added
       # by hand in Render once the Flutterwave account exists.
+
+  # Looks for viruses in every uploaded file. Reachable in Render's private network only, because
+  # it asks for no password. It needs about 1.5 GB of memory, so a small plan isn't enough.
+  - type: pserv
+    name: imboni-virus-scanner
+    runtime: image
+    image: { url: docker.io/clamav/clamav:1.5 }
+    region: frankfurt
+    plan: standard
+    envVars:
+      # Look for a new list of viruses four times a day.
+      - { key: FRESHCLAM_CHECKS, value: "4" }
+      # Otherwise two lists are in memory while a new one is loaded.
+      - { key: CLAMD_CONF_ConcurrentDatabaseReload, value: "no" }
+      - { key: CLAMD_CONF_EnableShutdownCommand, value: "no" }
+      # A file that unpacks to more than it can look through counts as harmful, not as clean.
+      - { key: CLAMD_CONF_AlertExceedsMax, value: "yes" }
 
   - type: worker
     name: imboni-engine
@@ -47,6 +66,8 @@ services:
         fromService: { type: web, name: imboni-company-api, envVarKey: WEB_ORIGIN }
       - key: IMBONI_ENCRYPTION_KEY
         fromService: { type: web, name: imboni-company-api, envVarKey: IMBONI_ENCRYPTION_KEY }
+      - key: IMBONI_VIRUS_SCANNER
+        fromService: { type: pserv, name: imboni-virus-scanner, property: hostport }
 
   - type: web
     name: imboni-platform-api

@@ -4,6 +4,7 @@ import { api, unwrap, type Document } from "./api/client";
 
 export const MAX_BYTES = 20 * 1024 * 1024;
 export const READING = { pending: "Being read", ready: "Readable by AI", unsupported: "No readable text", failed: "Couldn't be read" } as const;
+export const VIRUS_CHECK: Record<Document["virus_check"], string> = { unchecked: "Not checked yet", clean: "Checked, nothing found", harmful: "Virus found" };
 export const CATEGORIES: Record<Document["category"], string> = {
   policy: "Policy", procedure: "Procedure", contract: "Contract", finance: "Finance", report: "Report", personnel: "Personnel",
   technical: "Technical", marketing: "Marketing", correspondence: "Correspondence", other: "Other",

@@ -1782,7 +1782,7 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "database" | "sign_in" | "file_storage" | "company_api" | "platform_api" | "worker" | "engine" | "ai_work" | "files" | "workflows" | "starts" | "removals";
+            name: "database" | "sign_in" | "file_storage" | "company_api" | "platform_api" | "worker" | "engine" | "ai_work" | "files" | "workflows" | "starts" | "removals" | "virus_scanner";
             /**
              * State
              * @enum {string}

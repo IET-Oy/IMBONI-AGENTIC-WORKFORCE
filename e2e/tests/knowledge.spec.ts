@@ -12,6 +12,24 @@ async function upload(page: Page, file: { name: string; mimeType: string; buffer
   await expect(page.getByRole("heading", { name: file.name, level: 1 })).toBeVisible();
 }
 
+test("a file with a virus is refused, and a clean one says that it was checked", async ({ page }) => {
+  await newCompany(page, "Mombasa Freight");
+  await open(page, "Documents");
+  await page.getByRole("button", { name: "Upload a file" }).click();
+  const dialog = page.getByRole("dialog");
+  // The harmless text that every scanner agrees to find, in pieces so that this file isn't found itself.
+  const virus = ["X5O!P%@AP[4\\PZX54(P^)7CC)7}$", "EICAR-STANDARD-ANTIVIRUS-", "TEST-FILE!$H+H*"].join("");
+  await dialog.getByLabel("File", { exact: true }).setInputFiles(text("invoice.txt", virus));
+  await dialog.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(dialog.getByText("A virus was found in this file. It was refused and not stored.")).toBeVisible();
+  await healthy(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("No documents here")).toBeVisible();
+  await upload(page, text("plan.txt", "Loading plan for Monday."));
+  await expect(page.getByText("Checked, nothing found")).toBeVisible();
+  await healthy(page);
+});
+
 test("a document is read, given to one AI employee, found by it alone, and replaced by a new version", async ({ page }) => {
   test.setTimeout(180_000);
   await newCompany(page, "Rift Valley Tea");

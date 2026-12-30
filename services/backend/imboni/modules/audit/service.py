@@ -76,7 +76,7 @@ async def record(
     action: str,
     *,
     target_type: str,
-    target_id: UUID,
+    target_id: UUID | None,
     target_label: str,
     details: dict[str, Any] | None = None,
 ) -> None:
@@ -96,7 +96,7 @@ async def record(
             "workflow": ctx.workflow,
             "action": action,
             "type": target_type,
-            "id": str(target_id),
+            "id": target_id and str(target_id),
             "label": target_label,
             "details": Jsonb(details or {}),
             "user": ctx.user_id,

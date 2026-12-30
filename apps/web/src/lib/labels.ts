@@ -62,6 +62,8 @@ export const ACTIONS: Record<string, string> = {
   "document.version_restored": "went back to an older version of",
   "document.added_to_library": "added to the library",
   "document.access_changed": "changed which AI employees may read",
+  "document.virus_refused": "tried to upload a file with a virus, which was refused:",
+  "document.virus_found": "found a virus in",
   "document.expired": "deleted, because its time was over,",
   "knowledge_settings.updated": "changed the",
   "billing_details.changed": "changed the billing details of",

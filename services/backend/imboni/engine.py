@@ -16,6 +16,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from psycopg_pool import PoolTimeout
 
+from imboni.adapters.scanner import Scanner
 from imboni.adapters.storage import Storage
 from imboni.adapters.webhooks import Webhooks
 from imboni.ai.embedding import EMBEDDERS
@@ -44,6 +45,8 @@ LEASE_SECONDS = 60
 RENEW_SECONDS = 5
 IDLE_SECONDS = 1
 HOUSEKEEPING_SECONDS = 30
+# A new list of viruses comes out nearly every day.
+OLD_LIST_DAYS = 4
 
 DUTIES: dict[str, LiteralString] = {
     "engine_approvals": "select app.engine_expire_approvals()",
@@ -64,6 +67,8 @@ class Engine:
         self._storage = Storage(
             settings.supabase_url, settings.supabase_secret_key.get_secret_value()
         )
+        address = settings.imboni_virus_scanner
+        self._scanner = Scanner(address) if address else None
         self._webhooks = Webhooks(settings.imboni_webhook_test_server)
         self._pictures = Storage(
             settings.supabase_url,
@@ -97,6 +102,9 @@ class Engine:
             group.create_task(self._forever(self.read_once, IDLE_SECONDS))
             group.create_task(self._forever(self.index_once, IDLE_SECONDS))
             group.create_task(self._forever(self.remove_file_once, IDLE_SECONDS))
+            if self._scanner:
+                group.create_task(self._forever(self.check_file_once, IDLE_SECONDS))
+                group.create_task(self._forever(self.watch_scanner, HOUSEKEEPING_SECONDS))
             group.create_task(self._forever(self.housekeeping, HOUSEKEEPING_SECONDS))
             group.create_task(self._forever(self.measure, EVERY_SECONDS))
 
@@ -260,6 +268,39 @@ class Engine:
         async with self._queue.connection() as conn:
             await conn.execute("select app.engine_file_removed(%s)", (row["id"],))
         return True
+
+    async def check_file_once(self) -> bool:
+        """Look for viruses in one file that was stored before there was a scanner."""
+        if self._scanner is None:
+            return False
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_virus_check()")
+        if row is None:
+            return False
+        try:
+            virus = await self._scanner.find_virus(await self._storage.get(row["storage_key"]))
+        except AppError:
+            log.warning("could not check a file for viruses; trying again later")
+            return False
+        async with self._queue.connection() as conn:
+            await conn.execute(
+                "select app.engine_virus_checked(%s, %s, %s)",
+                (row["document_id"], row["number"], virus),
+            )
+        return True
+
+    async def watch_scanner(self) -> bool:
+        """For the health page: whether the scanner answers and knows the newest viruses."""
+        if self._scanner is None:
+            return False
+        try:
+            days = await self._scanner.list_age_days()
+            problem = f"{days} days" if days > OLD_LIST_DAYS else None
+        except AppError:
+            problem = "unavailable"
+        async with self._queue.connection() as conn:
+            await conn.execute("select app.worker_report('engine_virus_scanner', %s)", (problem,))
+        return False
 
     # Housekeeping ------------------------------------------------------------------------
 

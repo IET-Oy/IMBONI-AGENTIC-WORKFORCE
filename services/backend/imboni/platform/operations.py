@@ -32,6 +32,7 @@ class ServiceState(BaseModel):
         "workflows",
         "starts",
         "removals",
+        "virus_scanner",
     ]
     state: State
     detail: str
@@ -263,6 +264,23 @@ async def _answers(name: str, url: str) -> dict[str, Any]:
     return {"name": name, "state": "ok", "detail": f"Answered in {took} ms"}
 
 
+def _scanner_state(job: dict[str, Any] | None, unchecked: int, now: datetime) -> dict[str, Any]:
+    """The engine asks the scanner twice a minute and writes down how it went."""
+    last = max((t for t in (job or {}).values() if isinstance(t, datetime)), default=None)
+    state, detail = "ok", "Working"
+    if job is None or last is None:
+        state, detail = "unknown", "Not set up, so files aren't checked for viruses"
+    elif now - last > _STOPPED:
+        state, detail = "down", "It has stopped reporting"
+    elif job["last_error"] == "unavailable":
+        state, detail = "down", "Didn't answer, so no file can be uploaded"
+    elif job["last_error"]:
+        state, detail = "late", f"Its list of viruses is {job['last_error']} old"
+    if unchecked:
+        detail += f". {unchecked} stored {'file' if unchecked == 1 else 'files'} not checked"
+    return {"name": "virus_scanner", "state": state, "detail": detail, "last_seen_at": last}
+
+
 async def health(staff: StaffContext, supabase_url: str) -> list[ServiceState]:
     started = time.perf_counter()
     first = await fetch_one(staff.conn, "select now() as at")
@@ -304,8 +322,13 @@ async def health(staff: StaffContext, supabase_url: str) -> list[ServiceState]:
                 state = "late"
         found.append({"name": name, "state": state, "detail": detail, "last_seen_at": last})
     jobs = await fetch_all(staff.conn, "select * from app.worker_jobs")
+    scanner = next((j for j in jobs if j["name"] == "engine_virus_scanner"), None)
     for name in ("worker", "engine"):
-        mine = [j for j in jobs if j["name"].startswith("engine") == (name == "engine")]
+        mine = [
+            j
+            for j in jobs
+            if j is not scanner and j["name"].startswith("engine") == (name == "engine")
+        ]
         times = [t for j in mine for t in (j["last_success_at"], j["last_failure_at"]) if t]
         failing = [j["name"].replace("_", " ") for j in mine if _failing(j)]
         last = max(times, default=None)
@@ -323,4 +346,7 @@ async def health(staff: StaffContext, supabase_url: str) -> list[ServiceState]:
         late = queue["oldest"] is not None and now - queue["oldest"] > most
         detail = f"{queue['waiting']} waiting" if queue["waiting"] else "Nothing waiting"
         found.append({"name": queue["name"], "state": "late" if late else "ok", "detail": detail})
+    unchecked = await fetch_one(staff.conn, "select app.platform_unchecked_files() as files")
+    assert unchecked is not None  # noqa: S101
+    found.append(_scanner_state(scanner, unchecked["files"], now))
     return [ServiceState.model_validate(item) for item in found]

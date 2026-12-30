@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 
+from imboni.adapters.scanner import Scanner
 from imboni.adapters.storage import Storage
 from imboni.core.context import WorkspaceContext, lock_workspace, not_allowed
 from imboni.core.db import fetch_all, fetch_one
@@ -23,10 +24,12 @@ from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.knowledge import settings
 from imboni.modules.knowledge.classify import Category
+from imboni.modules.knowledge.viruses import harmful
 from imboni.modules.workforce import agents, departments
 from imboni.modules.workforce.links import Link
 
 MAX_BYTES = 20 * 1024 * 1024
+VirusCheck = Literal["unchecked", "clean", "harmful"]
 TextStatus = Literal["pending", "ready", "unsupported", "failed"]
 Visibility = Literal["company", "department", "restricted"]
 Origin = Literal["library", "task", "conversation"]
@@ -59,6 +62,8 @@ class Document(BaseModel):
     # ocr: at least partly read from pictures, so there can be mistakes.
     text_method: Literal["text", "ocr"] | None
     text_error: str | None
+    # Of the current version. unchecked: no virus scanner has seen it.
+    virus_check: VirusCheck
     # Whether it can be found by meaning as well. None: the company doesn't use that.
     meaning_status: Literal["pending", "ready", "failed"] | None
     meaning_error: str | None
@@ -74,6 +79,9 @@ class Version(BaseModel):
     note: str
     uploaded_by_name: str
     created_at: datetime
+    virus_check: VirusCheck
+    virus_checked_at: datetime | None
+    virus_name: str | None
 
 
 class DocumentDetail(Document):
@@ -112,7 +120,8 @@ _MAY_MANAGE = (
     "coalesce(%(manage)s and (not %(scoped)s or f.department_id = %(my_department)s), false)"
 )
 _SELECT = f"""
-    select f.*, d.name as department_name, {_MAY_MANAGE} and f.origin = 'library' as can_share,
+    select f.*, v.virus_check, d.name as department_name,
+      {_MAY_MANAGE} and f.origin = 'library' as can_share,
       coalesce(nullif(u.full_name, ''), u.email, 'Former member') as uploaded_by_name,
       {_MAY_MANAGE} or coalesce(%(upload)s and f.uploaded_by = %(user)s, false) as can_delete,
       {_MAY_MANAGE} or coalesce(%(upload)s and f.uploaded_by = %(user)s, false) as can_edit,
@@ -120,6 +129,7 @@ _SELECT = f"""
         when f.meaning_error is not null then 'failed'
         when f.meaning_model is null then 'pending' else 'ready' end as meaning_status
     from app.documents f
+      join app.document_versions v on v.document_id = f.id and v.number = f.version
       join app.knowledge_settings s on s.tenant_id = f.tenant_id
       left join app.departments d on d.id = f.department_id
       left join app.users u on u.id = f.uploaded_by
@@ -260,10 +270,12 @@ async def _insert_version(
     content: bytes,
     key: str,
     note: str,
+    checked: bool,
 ) -> None:
     await ctx.conn.execute(
         "insert into app.document_versions (tenant_id, document_id, number, name, size_bytes,"
-        " sha256, storage_key, note, uploaded_by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " sha256, storage_key, note, uploaded_by, virus_check, virus_checked_at) values"
+        " (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, case when %s then now() end)",
         (
             ctx.tenant_id,
             document_id,
@@ -274,6 +286,8 @@ async def _insert_version(
             key,
             note,
             ctx.user_id,
+            "clean" if checked else "unchecked",
+            checked,
         ),
     )
 
@@ -286,6 +300,7 @@ async def upload(
     content: bytes,
     department_id: UUID | None,
     origin: Origin = "library",
+    checked: bool = False,
 ) -> Document:
     if not content:
         raise AppError(422, "empty_file", "This file is empty.")
@@ -316,7 +331,7 @@ async def upload(
                 await settings.day_after(ctx, days.get(origin)),
             ),
         )
-        await _insert_version(ctx, document_id, 1, name, content, key, "")
+        await _insert_version(ctx, document_id, 1, name, content, key, "", checked)
         document = await _get(ctx, document_id)
         await _record(ctx, "document.uploaded", document)
         return document
@@ -334,6 +349,7 @@ async def add_version(
     name: str,
     content: bytes,
     note: str,
+    checked: bool = False,
 ) -> DocumentDetail:
     if not content:
         raise AppError(422, "empty_file", "This file is empty.")
@@ -356,7 +372,7 @@ async def add_version(
         if latest["unchanged"]:
             raise AppError(409, "same_file", "This is the same file as the current version.")
         number = latest["number"] + 1
-        await _insert_version(ctx, document_id, number, name, content, key, note)
+        await _insert_version(ctx, document_id, number, name, content, key, note, checked)
         await _make_current(ctx, document_id, number)
         await _record(ctx, "document.version_added", document, {"version": number})
         return await get(ctx, document_id)
@@ -370,7 +386,8 @@ async def restore_version(ctx: WorkspaceContext, document_id: UUID, number: int)
     """Makes an older version the current one. No version is lost."""
     ctx = await lock_workspace(ctx, Permission.DOCUMENTS_READ)
     document = await _editable(ctx, document_id)
-    await _version(ctx, document_id, number)
+    if (await _version(ctx, document_id, number))["virus_check"] == "harmful":
+        raise harmful()
     if number != document.version:
         await _make_current(ctx, document_id, number)
         await _record(ctx, "document.version_restored", document, {"version": number})
@@ -409,6 +426,8 @@ async def read_again(ctx: WorkspaceContext, document_id: UUID) -> DocumentDetail
     document = await _editable(ctx, document_id)
     if document.text_status == "pending":
         raise AppError(409, "already_reading", "This file is waiting to be read already.")
+    if document.virus_check == "harmful":
+        raise harmful()
     await _read_afresh(ctx, document_id)
     return await get(ctx, document_id)
 
@@ -416,7 +435,7 @@ async def read_again(ctx: WorkspaceContext, document_id: UUID) -> DocumentDetail
 async def _version(ctx: WorkspaceContext, document_id: UUID, number: int) -> dict[str, Any]:
     row = await fetch_one(
         ctx.conn,
-        "select name, storage_key from app.document_versions"
+        "select name, storage_key, virus_check from app.document_versions"
         " where tenant_id = %s and document_id = %s and number = %s",
         (ctx.tenant_id, document_id, number),
     )
@@ -426,17 +445,31 @@ async def _version(ctx: WorkspaceContext, document_id: UUID, number: int) -> dic
 
 
 async def download(
-    ctx: WorkspaceContext, storage: Storage, document_id: UUID, number: int | None = None
+    ctx: WorkspaceContext,
+    storage: Storage,
+    scanner: Scanner | None,
+    document_id: UUID,
+    number: int | None = None,
 ) -> tuple[str, bytes]:
     document = await _get(ctx, document_id)
     version = await _version(ctx, document_id, number or document.version)
+    if version["virus_check"] == "harmful":
+        raise harmful()
     name = version["name"]
     if number is None:
         # A document can be renamed to something without an ending.
         ending = PurePath(name).suffix
         renamed = document.name.lower().endswith(ending.lower())
         name = document.name if renamed else document.name + ending
-    return name, await storage.get(version["storage_key"])
+    content = await storage.get(version["storage_key"])
+    # Stored before there was a scanner, and the engine hasn't come to it yet.
+    if (
+        scanner
+        and version["virus_check"] == "unchecked"
+        and await scanner.find_virus(content) is not None
+    ):
+        raise harmful()
+    return name, content
 
 
 async def read_text(ctx: WorkspaceContext, document_id: UUID, after: int) -> list[TextPart]:

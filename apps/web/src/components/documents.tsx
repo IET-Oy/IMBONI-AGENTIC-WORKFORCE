@@ -26,6 +26,7 @@ export function DocumentBadges({ document }: { document: Document }) {
   return (
     <>
       <Badge tone={document.text_status === "failed" ? "warn" : "neutral"}>{READING[document.text_status]}{document.text_method === "ocr" && ", from a picture"}</Badge>
+      {document.virus_check === "harmful" && <Badge tone="bad">Virus found</Badge>}
       {document.meaning_status === "failed" && <Badge tone="warn">Not found by meaning</Badge>}
       {document.ai_shared && <Badge tone="good">All AI employees</Badge>}
       {document.confidential && <Badge tone="warn">Confidential</Badge>}
@@ -82,7 +83,7 @@ export function Documents() {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2"><DocumentBadges document={document} /></div>
-                    <Button variant="quiet" aria-label={`Download ${document.name}`} busy={download.isPending && download.variables.id === document.id} onClick={() => download.mutate(document)}>
+                    <Button variant="quiet" disabled={document.virus_check === "harmful"} aria-label={`Download ${document.name}`} busy={download.isPending && download.variables.id === document.id} onClick={() => download.mutate(document)}>
                       <Download aria-hidden className="size-4" /> Download
                     </Button>
                   </li>

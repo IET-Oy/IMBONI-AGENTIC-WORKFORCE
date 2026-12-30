@@ -4783,6 +4783,11 @@ export interface components {
             text_method: ("text" | "ocr") | null;
             /** Text Error */
             text_error: string | null;
+            /**
+             * Virus Check
+             * @enum {string}
+             */
+            virus_check: "unchecked" | "clean" | "harmful";
             /** Meaning Status */
             meaning_status: ("pending" | "ready" | "failed") | null;
             /** Meaning Error */
@@ -4855,6 +4860,11 @@ export interface components {
             text_method: ("text" | "ocr") | null;
             /** Text Error */
             text_error: string | null;
+            /**
+             * Virus Check
+             * @enum {string}
+             */
+            virus_check: "unchecked" | "clean" | "harmful";
             /** Meaning Status */
             meaning_status: ("pending" | "ready" | "failed") | null;
             /** Meaning Error */
@@ -6150,7 +6160,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support";
+            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support" | "harmful_file";
             /** Title */
             title: string;
             /** Execution Id */
@@ -9085,6 +9095,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Virus Check
+             * @enum {string}
+             */
+            virus_check: "unchecked" | "clean" | "harmful";
+            /** Virus Checked At */
+            virus_checked_at: string | null;
+            /** Virus Name */
+            virus_name: string | null;
         };
         /** WorkItem */
         WorkItem: {

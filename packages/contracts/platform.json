@@ -5422,7 +5422,8 @@
               "files",
               "workflows",
               "starts",
-              "removals"
+              "removals",
+              "virus_scanner"
             ],
             "title": "Name"
           },

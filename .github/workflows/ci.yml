@@ -79,7 +79,12 @@ jobs:
           # Leave a slow mirror after 20 seconds and ask again.
           echo 'Acquire { Retries "5"; http::Timeout "20"; https::Timeout "20"; }' | sudo tee /etc/apt/apt.conf.d/99-patience
           sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-fin tesseract-ocr-fra
+      - name: Virus scanner
+        run: |
+          docker run -d --name clamav -p 127.0.0.1:3310:3310 -e CLAMAV_NO_FRESHCLAMD=true clamav/clamav:1.5
+          timeout 180 sh -c 'until docker logs clamav 2>&1 | grep -q "clamd started"; do sleep 2; done'
       - name: Backend tests
+        env: { TEST_CLAMAV: "127.0.0.1:3310" }
         working-directory: services/backend
         run: |
           uv sync --frozen

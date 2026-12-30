@@ -4,13 +4,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Query, Request, Response, UploadFile
 
+from imboni.adapters.scanner import Scanner
 from imboni.adapters.storage import Storage
 from imboni.core.context import WorkspaceContext, WorkspaceSession, require, session
 from imboni.core.errors import AppError
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
 from imboni.modules.intelligence.router import UsesAI
-from imboni.modules.knowledge import finding, service, settings
+from imboni.modules.knowledge import finding, service, settings, viruses
 from imboni.modules.knowledge.classify import Category
 from imboni.modules.knowledge.finding import FindPassages, Found
 from imboni.modules.knowledge.service import (
@@ -36,6 +37,16 @@ def _storage(request: Request) -> Storage:
 
 
 Files = Annotated[Storage, Depends(_storage)]
+
+
+def _scanner(request: Request) -> Scanner | None:
+    scanner: Scanner | None = request.app.state.scanner
+    return scanner
+
+
+Scans = Annotated[Scanner | None, Depends(_scanner)]
+# Checking for viruses waits on another service, so no database connection is held meanwhile.
+UploadsLater = Annotated[WorkspaceSession, Depends(session(Permission.DOCUMENTS_UPLOAD))]
 
 
 @router.get("", operation_id="listDocuments")
@@ -67,16 +78,25 @@ async def _content(file: UploadFile) -> tuple[str, bytes]:
 
 @router.post("", status_code=201, operation_id="uploadDocument")
 async def upload_document(
-    ctx: Uploads,
+    opened: UploadsLater,
     storage: Files,
+    scanner: Scans,
     file: UploadFile,
     department_id: Annotated[UUID | None, Form()] = None,
     origin: Annotated[Origin, Form()] = "library",
 ) -> Document:
     name, content = await _content(file)
-    return await service.upload(
-        ctx, storage, name=name, content=content, department_id=department_id, origin=origin
-    )
+    checked = await viruses.check_upload(scanner, opened, name, content)
+    async with opened.open() as ctx:
+        return await service.upload(
+            ctx,
+            storage,
+            name=name,
+            content=content,
+            department_id=department_id,
+            origin=origin,
+            checked=checked,
+        )
 
 
 @router.post("/search", operation_id="searchDocumentText")
@@ -126,15 +146,27 @@ async def read_document_again(document_id: UUID, ctx: Reads) -> DocumentDetail:
 @router.post("/{document_id}/versions", status_code=201, operation_id="addDocumentVersion")
 async def add_document_version(
     document_id: UUID,
-    ctx: Uploads,
+    opened: UploadsLater,
     storage: Files,
+    scanner: Scans,
     file: UploadFile,
     note: Annotated[str, Form(max_length=300)] = "",
 ) -> DocumentDetail:
     name, content = await _content(file)
-    return await service.add_version(
-        ctx, storage, document_id, name=name, content=content, note=note.strip()
-    )
+    async with opened.open() as ctx:
+        # Nothing is written down about a document that this person can't see.
+        await service.get(ctx, document_id)
+    checked = await viruses.check_upload(scanner, opened, name, content, document_id)
+    async with opened.open() as ctx:
+        return await service.add_version(
+            ctx,
+            storage,
+            document_id,
+            name=name,
+            content=content,
+            note=note.strip(),
+            checked=checked,
+        )
 
 
 @router.post("/{document_id}/versions/{number}/restore", operation_id="restoreDocumentVersion")
@@ -162,17 +194,19 @@ def _download(name: str, content: bytes) -> Response:
 
 
 @router.get("/{document_id}/content", operation_id="downloadDocument", **_FILE)
-async def download_document(document_id: UUID, ctx: Reads, storage: Files) -> Response:
-    return _download(*await service.download(ctx, storage, document_id))
+async def download_document(
+    document_id: UUID, ctx: Reads, storage: Files, scanner: Scans
+) -> Response:
+    return _download(*await service.download(ctx, storage, scanner, document_id))
 
 
 @router.get(
     "/{document_id}/versions/{number}/content", operation_id="downloadDocumentVersion", **_FILE
 )
 async def download_document_version(
-    document_id: UUID, number: int, ctx: Reads, storage: Files
+    document_id: UUID, number: int, ctx: Reads, storage: Files, scanner: Scans
 ) -> Response:
-    return _download(*await service.download(ctx, storage, document_id, number))
+    return _download(*await service.download(ctx, storage, scanner, document_id, number))
 
 
 settings_router = APIRouter(

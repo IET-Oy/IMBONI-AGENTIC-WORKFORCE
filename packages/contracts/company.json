@@ -20198,6 +20198,15 @@
             ],
             "title": "Text Error"
           },
+          "virus_check": {
+            "type": "string",
+            "enum": [
+              "unchecked",
+              "clean",
+              "harmful"
+            ],
+            "title": "Virus Check"
+          },
           "meaning_status": {
             "anyOf": [
               {
@@ -20259,6 +20268,7 @@
           "text_status",
           "text_method",
           "text_error",
+          "virus_check",
           "meaning_status",
           "meaning_error",
           "can_edit",
@@ -20420,6 +20430,15 @@
             ],
             "title": "Text Error"
           },
+          "virus_check": {
+            "type": "string",
+            "enum": [
+              "unchecked",
+              "clean",
+              "harmful"
+            ],
+            "title": "Virus Check"
+          },
           "meaning_status": {
             "anyOf": [
               {
@@ -20506,6 +20525,7 @@
           "text_status",
           "text_method",
           "text_error",
+          "virus_check",
           "meaning_status",
           "meaning_error",
           "can_edit",
@@ -23939,7 +23959,8 @@
               "workflow_failed",
               "workflow_message",
               "billing",
-              "support"
+              "support",
+              "harmful_file"
             ],
             "title": "Kind"
           },
@@ -31819,6 +31840,38 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "virus_check": {
+            "type": "string",
+            "enum": [
+              "unchecked",
+              "clean",
+              "harmful"
+            ],
+            "title": "Virus Check"
+          },
+          "virus_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Virus Checked At"
+          },
+          "virus_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Virus Name"
           }
         },
         "type": "object",
@@ -31828,7 +31881,10 @@
           "size_bytes",
           "note",
           "uploaded_by_name",
-          "created_at"
+          "created_at",
+          "virus_check",
+          "virus_checked_at",
+          "virus_name"
         ],
         "title": "Version"
       },

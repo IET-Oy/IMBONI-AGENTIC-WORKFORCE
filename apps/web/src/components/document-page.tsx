@@ -16,7 +16,7 @@ import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { api, unwrap, type Document, type DocumentDetail } from "@/lib/api/client";
 import { documentQuery, workspaceKey } from "@/lib/api/queries";
-import { CATEGORIES, categoryOptions, ORIGINS, uploadVersion, useDownload, VISIBILITY } from "@/lib/documents";
+import { CATEGORIES, categoryOptions, ORIGINS, uploadVersion, useDownload, VIRUS_CHECK, VISIBILITY } from "@/lib/documents";
 import { useAgentOptions, useDepartmentOptions } from "@/lib/options";
 
 export function DocumentPage({ documentId }: { documentId: string }) {
@@ -58,6 +58,7 @@ function View({ document }: { document: DocumentDetail }) {
     ["Who may see it", VISIBILITY[document.visibility]],
     ["Belongs to", ORIGINS[document.origin]],
     ["Deleted on", document.delete_on ? formatDay(document.delete_on) : "Kept until someone deletes it"],
+    ["Virus check", VIRUS_CHECK[document.virus_check]],
     ["Uploaded by", `${document.uploaded_by_name}, ${formatDateTime(document.created_at, workspace.timezone)}`],
   ];
   return (
@@ -66,7 +67,7 @@ function View({ document }: { document: DocumentDetail }) {
         title={document.name} description={document.description || undefined}
         action={(
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" busy={download.isPending} onClick={() => download.mutate(document)}><Download aria-hidden className="size-4" /> Download</Button>
+            <Button variant="secondary" disabled={document.virus_check === "harmful"} busy={download.isPending} onClick={() => download.mutate(document)}><Download aria-hidden className="size-4" /> Download</Button>
             {edit && <Button variant="secondary" onClick={() => setDialog("version")}><Upload aria-hidden className="size-4" /> New version</Button>}
             {edit && <Button variant="secondary" onClick={() => setDialog("edit")}><Pencil aria-hidden className="size-4" /> Edit</Button>}
           </div>
@@ -94,7 +95,7 @@ function View({ document }: { document: DocumentDetail }) {
               <p className="text-muted mt-3 text-sm">They use it only in work for people who may see it themselves.</p>
             </Section>
           )}
-          <Section title="What AI employees read" action={edit && document.text_status !== "pending" && <Button variant="quiet" busy={again.isPending} onClick={() => again.mutate()}>Read again</Button>}>
+          <Section title="What AI employees read" action={edit && document.text_status !== "pending" && document.virus_check !== "harmful" && <Button variant="quiet" busy={again.isPending} onClick={() => again.mutate()}>Read again</Button>}>
             {document.text_method === "ocr" && <p className="text-muted mb-3 text-sm">Read from a picture, so there can be mistakes.</p>}
             {document.text_status === "ready" ? <Text key={document.version} document={document} /> : <p className="text-muted text-sm">{document.text_status === "pending" ? "The file is being read. This page updates by itself." : "There is no text to show."}</p>}
           </Section>
@@ -108,11 +109,12 @@ function View({ document }: { document: DocumentDetail }) {
               {document.versions.map((v) => (
                 <li key={v.number} className="py-3">
                   <p className="flex flex-wrap items-center gap-2 font-medium">Version {v.number} {v.number === document.version && <Badge tone="good">Current</Badge>}</p>
+                  {v.virus_check !== "clean" && <p className={v.virus_check === "harmful" ? "text-bad" : "text-muted"}>{v.virus_check === "harmful" ? `Virus found: ${v.virus_name}. It can't be opened.` : "Not checked for viruses yet"}</p>}
                   {v.note && <p className="wrap-break-word">{v.note}</p>}
                   <p className="text-muted wrap-break-word">{v.name}, {formatBytes(v.size_bytes)} · {v.uploaded_by_name}, {formatDateTime(v.created_at, workspace.timezone)}</p>
                   <div className="-ml-4 flex flex-wrap">
-                    <Button variant="quiet" aria-label={`Download version ${v.number}`} onClick={() => download.mutate({ id: document.id, name: v.name, version: v.number })}>Download</Button>
-                    {edit && v.number !== document.version && <Button variant="quiet" aria-label={`Use this version: ${v.number}`} busy={restore.isPending && restore.variables === v.number} onClick={() => restore.mutate(v.number)}>Use this version</Button>}
+                    <Button variant="quiet" disabled={v.virus_check === "harmful"} aria-label={`Download version ${v.number}`} onClick={() => download.mutate({ id: document.id, name: v.name, version: v.number })}>Download</Button>
+                    {edit && v.number !== document.version && v.virus_check !== "harmful" && <Button variant="quiet" aria-label={`Use this version: ${v.number}`} busy={restore.isPending && restore.variables === v.number} onClick={() => restore.mutate(v.number)}>Use this version</Button>}
                   </div>
                 </li>
               ))}

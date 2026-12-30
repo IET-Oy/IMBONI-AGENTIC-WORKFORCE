@@ -30,6 +30,7 @@ Kind = Literal[
     "workflow_message",
     "billing",
     "support",
+    "harmful_file",
 ]
 
 
@@ -37,7 +38,7 @@ class Notification(BaseModel):
     id: UUID
     kind: Kind
     title: str
-    # Where to look. All empty for billing and support, which have their own pages.
+    # Where to look. All empty for billing, support and harmful files, which have their own pages.
     execution_id: UUID | None
     initiative_id: UUID | None
     task_id: UUID | None

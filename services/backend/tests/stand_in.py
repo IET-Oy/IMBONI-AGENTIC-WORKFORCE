@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
+from tests.clamd import FakeClamd
 from tests.outside import Outsiders
 
 _ids = count(1)
@@ -551,4 +552,5 @@ _WRITE = {"anthropic": _write_anthropic, "openai": _write_openai, "google": _wri
 if __name__ == "__main__":
     stand_in = StandIn(int(sys.argv[1]))
     print(f"Stand-in for AI providers on {stand_in.url}", flush=True)
+    FakeClamd(int(sys.argv[1]) + 1).start()
     stand_in.server.serve_forever()

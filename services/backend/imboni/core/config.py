@@ -47,6 +47,8 @@ class Settings(ApiSettings):
     imboni_webhook_test_server: str | None = None
     # For tests: answers for every service that a company can connect. Shown as simulated.
     imboni_integration_test_server: str | None = None
+    # The virus scanner (ClamAV) as host:port. Without it files are stored unchecked, and say so.
+    imboni_virus_scanner: str | None = None
     # Paying invoices online. Without both values, invoices are paid by bank transfer.
     imboni_flutterwave_key: SecretStr | None = None
     imboni_flutterwave_webhook_hash: SecretStr | None = None

@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from imboni.adapters.payments import FlutterwavePayments
+from imboni.adapters.scanner import Scanner
 from imboni.adapters.storage import Storage
 from imboni.ai.providers import Providers
 from imboni.core import logs
@@ -81,6 +82,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         encryption = config.imboni_encryption_key
         app.state.storage = Storage(config.supabase_url, secret)
         app.state.portraits = Storage(config.supabase_url, secret, bucket="portraits")
+        address = config.imboni_virus_scanner
+        app.state.scanner = Scanner(address) if address else None
         vault = Vault(encryption.get_secret_value() if encryption else None)
         app.state.ai = AI(Providers.from_settings(config), vault)
         app.state.services = Services.from_settings(config, vault)
