@@ -19357,12 +19357,12 @@
             "type": "integer",
             "title": "Documents"
           },
-          "task_trend": {
+          "trend": {
             "items": {
               "$ref": "#/components/schemas/imboni__modules__reporting__service__DayCount"
             },
             "type": "array",
-            "title": "Task Trend"
+            "title": "Trend"
           }
         },
         "type": "object",
@@ -19377,7 +19377,7 @@
           "tasks_overdue",
           "approvals_pending",
           "documents",
-          "task_trend"
+          "trend"
         ],
         "title": "Dashboard"
       },
@@ -33345,13 +33345,23 @@
           "completed": {
             "type": "integer",
             "title": "Completed"
+          },
+          "approvals_requested": {
+            "type": "integer",
+            "title": "Approvals Requested"
+          },
+          "ai_runs": {
+            "type": "integer",
+            "title": "Ai Runs"
           }
         },
         "type": "object",
         "required": [
           "day",
           "created",
-          "completed"
+          "completed",
+          "approvals_requested",
+          "ai_runs"
         ],
         "title": "DayCount"
       },

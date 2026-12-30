@@ -27,6 +27,12 @@ export async function signUp(page: Page, name: string, email: string) {
   await page.goto(await linkFromEmail(email));
 }
 
+/** The dashboard of this company. */
+export async function atHome(page: Page, company: string) {
+  await expect(page.getByRole("heading", { name: /^Welcome back/, level: 1 })).toBeVisible();
+  await expect(page.locator("#content").getByText(company, { exact: true })).toBeVisible();
+}
+
 export async function newCompany(page: Page, company: string, ownerName = "Amina Owner") {
   const email = newEmail("owner");
   await page.goto("/signup");
@@ -37,7 +43,7 @@ export async function newCompany(page: Page, company: string, ownerName = "Amina
   await page.getByLabel("Currency").selectOption("KES");
   await page.getByLabel("Timezone").selectOption("Africa/Nairobi");
   await page.getByRole("button", { name: "Create workspace" }).click();
-  await expect(page.getByRole("heading", { name: company, level: 1 })).toBeVisible();
+  await atHome(page, company);
   return email;
 }
 
@@ -97,7 +103,7 @@ export async function join(browser: Browser, page: Page, company: string, name: 
   await guest.getByRole("link", { name: "Create an account" }).click();
   await signUp(guest, name, email);
   await guest.getByRole("button", { name: `Join ${company}` }).click();
-  await expect(guest.getByRole("heading", { name: company, level: 1 })).toBeVisible();
+  await atHome(guest, company);
   return { guest, email };
 }
 

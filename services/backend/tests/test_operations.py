@@ -94,8 +94,10 @@ def test_task_views_and_overdue_use_the_company_date(owner):
     assert titles(view="all", status="done") == ["Finished"]
     board = owner.ws("GET", "/dashboard").json()
     assert (board["tasks_active"], board["tasks_overdue"]) == (2, 1)
-    assert len(board["task_trend"]) == 14
-    assert board["task_trend"][-1] == {"day": str(today), "created": 3, "completed": 1}
+    assert len(board["trend"]) == 90
+    counts = {"created": 3, "completed": 1, "approvals_requested": 0, "ai_runs": 0}
+    assert board["trend"][-1] == {"day": str(today), **counts}
+    assert not any(day["created"] for day in board["trend"][:-1])
 
 
 def test_messages_page_backwards_and_stop_when_archived(owner, join):

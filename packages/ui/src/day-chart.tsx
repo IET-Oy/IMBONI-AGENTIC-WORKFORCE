@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { formatDay } from "./format";
+import { smooth } from "./smooth";
 
-export type Series<Row> = { label: string; fill: string; value: (row: Row) => number };
+/** With a `line`, a colour, the chart is drawn as smooth lines instead of bars. */
+export type Series<Row> = { label: string; fill: string; line?: string; value: (row: Row) => number };
 
 /** Steps of 1, 2 or 5 times a power of ten, at most four of them. Whole ones unless all is below one. */
 export function scale(highest: number) {
@@ -12,7 +14,7 @@ export function scale(highest: number) {
   return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => top - i * step) };
 }
 
-/** Bars for each day or week, with exact values on hover or focus, and as a table. */
+/** Bars or lines for each day or week, with exact values on hover or focus, and as a table. */
 export function DayChart<Row extends { day: string }>({ days, series, caption, format = String, first = "Day" }: {
   days: Row[]; series: readonly Series<Row>[]; caption: string; format?: (value: number) => string; first?: string;
 }) {
@@ -21,11 +23,15 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
   const { top, ticks } = scale(Math.max(...days.flatMap((day) => series.map((s) => s.value(day)))));
   const short = (day: string) =>
     new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  const lines = series.every((s) => s.line);
+  // Under lines there is room for more than the first and the last day.
+  const every = Math.ceil(days.length / 7);
+  const named = lines ? days.filter((_, i) => i % every === Math.floor(every / 2)) : [days[0], days.at(-1)];
   const shown = active === undefined ? undefined : days[active];
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <ul className="flex gap-4 text-sm">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {series.length > 1 && series.map(({ label, fill }) => (
             <li key={label} className="flex items-center gap-2"><span aria-hidden className={`${fill} size-2.5 rounded-sm`} />{label}</li>
           ))}
@@ -55,15 +61,31 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
             <div aria-hidden className="absolute inset-0 flex flex-col justify-between">
               {ticks.map((tick) => <span key={tick} className="bg-line h-px" />)}
             </div>
+            {lines && (
+              <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+                {series.map(({ label, line, value }) => {
+                  const path = smooth(days.map((day, i) => [((i + 0.5) / days.length) * 100, 100 - (value(day) / top) * 100]));
+                  const [from, to] = [50 / days.length, 100 - 50 / days.length];
+                  return (
+                    <g key={label}>
+                      <path d={`${path}L${to},100L${from},100Z`} fill={line} opacity={0.16} />
+                      <path d={path} fill="none" stroke={line} strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
             <div className="absolute inset-0 flex">
               {days.map((day, index) => (
                 <button
                   key={day.day} type="button"
                   aria-label={`${first === "Day" ? "" : `${first} `}${formatDay(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
                   onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}
-                  className={`flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-px sm:px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
+                  className={`relative flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-px sm:px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
                 >
-                  {series.map(({ label, fill, value }) => (
+                  {lines ? (active === index || days.length <= 14) && series.map(({ label, fill, value }) => (
+                    <span key={label} className={`${fill} border-white absolute left-1/2 size-2 -translate-x-1/2 translate-y-1/2 rounded-full border`} style={{ bottom: `${(value(day) / top) * 100}%` }} />
+                  )) : series.map(({ label, fill, value }) => (
                     <span key={label} className={`${fill} max-w-3 min-w-0 flex-1 rounded-t`} style={{ height: `${(value(day) / top) * 100}%` }} />
                   ))}
                 </button>
@@ -85,8 +107,8 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
             )}
           </div>
           <span />
-          <div aria-hidden className="text-muted mt-2 flex justify-between text-xs">
-            {[days[0], days.at(-1)].map((day) => day && <span key={day.day}>{short(day.day)}</span>)}
+          <div aria-hidden className={`text-muted mt-2 flex justify-between text-xs ${lines ? "*:flex-1 *:text-center" : ""}`}>
+            {named.map((day) => day && <span key={day.day}>{short(day.day)}</span>)}
           </div>
         </div>
       )}

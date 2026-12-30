@@ -2,6 +2,7 @@ import { describe as group, expect, test } from "vitest";
 import { inOrder } from "@/components/departments";
 import { cleanProfile, cropOf, EMPTY_PROFILE, splitMentions, suggestHashtag } from "./agent-profile";
 import { scale } from "@ui/day-chart";
+import { smooth } from "@ui/smooth";
 import { money, toMicros } from "./ai";
 import { ApiError, unwrap, type AuditEntry, type Department } from "./api/client";
 import { ACTIONS, changes, describe, describeValue } from "./labels";
@@ -185,5 +186,14 @@ group("money and subscriptions", () => {
       { day: "2026-12-28", quantity: 0 }, { day: "2026-12-29", quantity: 3 }, { day: "2026-12-30", quantity: 0 },
     ]);
     expect(trend(rows, "storage_bytes", 3, "2026-12-30")).toEqual([{ day: "2026-12-30", quantity: 5 }]);
+  });
+});
+
+group("smooth lines", () => {
+  test("it goes through every point", () => expect(smooth([[0, 5], [10, 5], [20, 0]])).toBe("M0,5C3.33,5 6.67,5 10,5C13.33,5 16.67,1.67 20,0"));
+  test("nothing to draw", () => expect([smooth([]), smooth([[1, 2]])]).toEqual(["", "M1,2"]));
+  test("a peak is not drawn higher than it is", () => {
+    const heights = [...smooth([[0, 0], [1, 9], [2, 0], [3, 1]]).matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]));
+    expect([Math.min(...heights), Math.max(...heights)]).toEqual([0, 9]);
   });
 });

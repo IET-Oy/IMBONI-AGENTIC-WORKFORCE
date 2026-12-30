@@ -29,9 +29,9 @@ export function Notifications() {
   const unread = news.data?.unread ?? 0;
   return (
     <>
-      <Button variant="secondary" className="rounded-full! max-sm:min-w-11 max-sm:px-3!" aria-haspopup="dialog" onClick={() => { setShown(true); news.refetch(); }}>
-        <Bell aria-hidden className="size-5" /> <span className="max-sm:sr-only">Notifications</span>
-        {unread > 0 && <span className="bg-brand text-on-brand rounded-full px-2 text-xs tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
+      <Button variant="secondary" className="relative size-11 px-0!" title="Notifications" aria-haspopup="dialog" onClick={() => { setShown(true); news.refetch(); }}>
+        <Bell aria-hidden className="size-5" /> <span className="sr-only">Notifications</span>
+        {unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-[#c22f22] px-1.5 text-xs leading-5 text-white tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
       </Button>
       {shown && (
         <Dialog title="Notifications" onClose={() => setShown(false)}>

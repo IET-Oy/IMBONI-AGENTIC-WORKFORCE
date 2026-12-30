@@ -2,23 +2,24 @@
  * The glass design system. Everything that makes Imboni look like one sheet of glass
  * floating in soft light is here: change a value and every page follows.
  *
- * environment    the glass behind everything: soft, blurred light, as seen through a thick pane. No picture.
- * glass-canvas   the one large sheet. Only one on a page.
+ * environment    the glass behind everything: clear, with only a few reflections. No picture and hardly any colour.
+ * glass-canvas   the one large sheet. Only one on a page. The coloured light is in this sheet.
  * glass-card     the cards that float on the sheet. Tinted and see-through, but they never blur.
  * glass-float    things above the sheet: dialogs, tooltips, toasts, the phone's navigation.
  * glass-dock     the small sheet with shortcuts beside the large one.
  * glass-control  buttons, fields and other things to touch.
- * app-icon       the small coloured icon of a page, as on a phone. Its colour is --app.
+ * app-icon       the round glass button with the icon of a page.
  * bg-accent      violet to blue, for the page you are on, the chosen period and the main button. White text reads on all of it.
  * switch         a checkbox that looks like the switch of a phone.
  *
- * Every page looks the same: pink, lavender, blue and cyan light in clear glass. The evening look is the same light at night.
+ * Every page looks the same: a sheet with pink, lavender, blue and cyan light, over clear glass. The evening look is the same light at night.
  * People choose: see look.tsx.
  */
 :root {
   /* Transparency: how much of its own colour each layer has. */
-  --air: light-dark(#d9daea, #1d1d42);
-  --pane: light-dark(rgb(233 228 250 / 0.24), rgb(226 226 255 / 0.08));
+  --air: light-dark(#f1f3fa, #11122a);
+  --pane: light-dark(rgb(206 200 246 / 0.34), rgb(70 70 150 / 0.3));
+  --clear: light-dark(rgb(255 255 255 / 0.5), rgb(226 226 255 / 0.08));
   --side: light-dark(rgb(246 236 255 / 0.3), rgb(16 17 48 / 0.24));
   --well: light-dark(rgb(60 56 150 / 0.09), rgb(10 10 36 / 0.36));
   --selected: light-dark(rgb(255 255 255 / 0.56), rgb(226 226 255 / 0.2));
@@ -49,7 +50,7 @@
   --pane-gap: clamp(0.5rem, 5vmin - 0.9rem, 4rem);
   /* Animation. */
   --glass-ease: 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  /* The light in the pane at the back. */
+  /* The light in the sheet. */
   --glow-pink: light-dark(rgb(240 176 232 / 0.85), rgb(150 66 158 / 0.45));
   --glow-violet: light-dark(rgb(196 178 246 / 0.8), rgb(92 74 190 / 0.5));
   --glow-blue: light-dark(rgb(164 194 250 / 0.85), rgb(44 84 190 / 0.45));
@@ -63,12 +64,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(118deg, transparent 12%, var(--sheen) 20% 27%, transparent 35% 70%, var(--sheen) 78%, transparent 86%),
-    radial-gradient(38vmax 30vmax at 100% 0%, var(--glow-cyan), transparent),
-    radial-gradient(46vmax 34vmax at 34% 0%, var(--glow-pink), transparent),
-    radial-gradient(34vmax 44vmax at 0% 92%, var(--glow-pink), transparent),
-    radial-gradient(56vmax 60vmax at 96% 72%, var(--glow-blue), transparent),
-    radial-gradient(60vmax 60vmax at 30% 60%, var(--glow-violet), transparent),
+    linear-gradient(118deg, transparent 8%, var(--clear) 18% 24%, transparent 34% 66%, var(--clear) 76%, transparent 88%),
     var(--air);
 }
 
@@ -86,6 +82,11 @@ body::before {
     border-radius: inherit;
     background:
       linear-gradient(118deg, var(--sheen), transparent 24% 58%, var(--sheen) 66%, transparent 74%),
+      radial-gradient(60% 50% at 100% 0%, var(--glow-cyan), transparent),
+      radial-gradient(56% 48% at 34% 0%, var(--glow-pink), transparent),
+      radial-gradient(44% 62% at 0% 92%, var(--glow-pink), transparent),
+      radial-gradient(70% 84% at 96% 74%, var(--glow-blue), transparent),
+      radial-gradient(80% 90% at 30% 60%, var(--glow-violet), transparent),
       var(--pane);
     -webkit-backdrop-filter: var(--pane-blur);
     backdrop-filter: var(--pane-blur);
@@ -143,12 +144,16 @@ body::before {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 0.6rem;
-  color: #fff;
-  background: linear-gradient(rgb(255 255 255 / 0.16), transparent), var(--app, #6b6f78);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 3px var(--shade-soft);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 99px;
+  color: var(--brand);
+  background: var(--glass-control);
+  box-shadow: var(--control-shadow);
+  [aria-current="page"] > & {
+    color: #fff;
+    background: rgb(255 255 255 / 0.2);
+  }
 }
 
 @utility bg-accent {
@@ -190,6 +195,10 @@ body::before {
     --pane: light-dark(#e6e2f6, #2a2a58);
     --float: light-dark(#f3f1fb, #1b1b3c);
     --surface: light-dark(#f3f1fb, #20204a);
+    --glow-pink: transparent;
+    --glow-violet: transparent;
+    --glow-blue: transparent;
+    --glow-cyan: transparent;
     --pane-blur: none;
     --float-blur: none;
   }

@@ -27,8 +27,10 @@
   --bad: light-dark(#8a1c12, #ffb8ad);
   --bad-soft: light-dark(rgb(220 60 45 / 0.15), rgb(134 34 24 / 0.45));
   /* Chart series, checked for contrast and colour blindness on the glass. */
-  --series-1: light-dark(#1f5fe0, #5b8bf5);
+  --series-1: light-dark(#2b7cf0, #3a6fe6);
   --series-2: light-dark(#a35f00, #c98a1c);
+  --series-3: light-dark(#7a18b8, #c478ee);
+  --series-4: light-dark(#0a8a66, #20a886);
 }
 
 [data-look="evening"] { color-scheme: dark; }
@@ -64,6 +66,8 @@
   --color-bad-soft: var(--bad-soft);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
 }
 
 @layer base {

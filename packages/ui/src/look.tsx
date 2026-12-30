@@ -1,4 +1,5 @@
 "use client";
+import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { Segmented } from "./segmented";
 
@@ -20,6 +21,18 @@ function choose(look: Look) {
   document.documentElement.dataset.look = look;
   try { localStorage.setItem(KEY, look); } catch { /* Not kept, but still used until the page closes. */ }
   waiting.forEach((tell) => tell());
+}
+
+/** One press between day and evening. All choices are under "Your account". */
+export function LookButton() {
+  const evening = useSyncExternalStore(subscribe, () => getComputedStyle(document.documentElement).colorScheme === "dark" || (read() === "device" && matchMedia("(prefers-color-scheme: dark)").matches), () => false);
+  const Icon = evening ? Moon : Sun;
+  const label = evening ? "Switch to day" : "Switch to evening";
+  return (
+    <button type="button" aria-label={label} title={label} onClick={() => choose(evening ? "day" : "evening")} className="glass-control border-control hidden size-11 shrink-0 place-items-center rounded-full border sm:grid">
+      <Icon aria-hidden className="size-5" />
+    </button>
+  );
 }
 
 export function LookChoice() {

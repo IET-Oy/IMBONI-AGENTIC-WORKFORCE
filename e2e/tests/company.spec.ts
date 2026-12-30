@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { healthy, join, linkFromEmail, newCompany, open } from "./support";
+import { atHome, healthy, join, linkFromEmail, newCompany, open } from "./support";
 
 test("someone joins by invitation, and roles apply", async ({ page, browser }) => {
   await newCompany(page, "Baobab Logistics");
@@ -210,7 +210,7 @@ test("sign-in protects pages, rejects bad passwords and resets forgotten ones", 
   await page.goto(await linkFromEmail(email));
   await page.getByLabel("New password").fill("a-brand-new-password");
   await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page.getByRole("heading", { name: "Acacia Health", level: 1 })).toBeVisible();
+  await atHome(page, "Acacia Health");
 });
 
 test("an API outage is shown as an error, not as empty data", async ({ page }) => {

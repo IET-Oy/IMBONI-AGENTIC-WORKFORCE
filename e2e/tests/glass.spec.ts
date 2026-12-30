@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { healthy, newCompany, open, readable, team } from "./support";
+import { atHome, healthy, newCompany, open, readable, team } from "./support";
 
 const PAGES = ["Dashboard", "Chief of Staff", "Tasks", "Workflows", "AI work", "Approvals", "Messages", "Documents", "Performance", "Reports", "AI employees", "Departments", "People", "Roles", "Governance", "AI settings", "Integrations", "Audit log", "Billing", "Settings"];
 
@@ -30,7 +30,7 @@ for (const look of ["day", "evening"] as const) {
     await newCompany(page, "Amber Glassworks");
     await team(page, ["FINN"]);
     for (const name of PAGES) {
-      await open(page, name, name === "Dashboard" ? "Amber Glassworks" : name);
+      await open(page, name, name === "Dashboard" ? "Welcome back" : name);
       await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
       await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
       await onGlass(page);
@@ -81,7 +81,7 @@ test("the look is a choice that stays", async ({ page }) => {
   await page.waitForTimeout(400); // The colours fade from one look to the other.
   await healthy(page);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Two Lights", level: 1 })).toBeVisible();
+  await atHome(page, "Two Lights");
   expect(await scheme()).toBe("dark");
 });
 

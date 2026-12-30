@@ -4442,8 +4442,8 @@ export interface components {
             approvals_pending: number;
             /** Documents */
             documents: number;
-            /** Task Trend */
-            task_trend: components["schemas"]["imboni__modules__reporting__service__DayCount"][];
+            /** Trend */
+            trend: components["schemas"]["imboni__modules__reporting__service__DayCount"][];
         };
         /**
          * DataScope
@@ -9675,6 +9675,10 @@ export interface components {
             created: number;
             /** Completed */
             completed: number;
+            /** Approvals Requested */
+            approvals_requested: number;
+            /** Ai Runs */
+            ai_runs: number;
         };
         /** DayCount */
         imboni__modules__workflows__runs__DayCount: {

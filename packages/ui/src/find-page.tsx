@@ -25,7 +25,7 @@ export function FindPage({ groups }: { groups: NavGroup[] }) {
   }, []);
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={open} className="glass-control border-control text-muted flex border min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap lg:min-w-60 lg:px-4 lg:justify-start">
+      <button type="button" aria-haspopup="dialog" onClick={open} className="glass-control border-control text-muted flex border min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap lg:w-full lg:max-w-md lg:px-4 lg:justify-start">
         <Search aria-hidden className="size-4" /> <span className="max-lg:sr-only">Find a page</span>
       </button>
       {shown && (

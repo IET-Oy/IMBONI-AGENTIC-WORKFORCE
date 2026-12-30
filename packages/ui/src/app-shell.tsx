@@ -2,17 +2,17 @@
 import { Menu, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { buttonClass } from "./button";
 import { Dialog } from "./dialog";
 import { FindPage } from "./find-page";
 import { GlassMessage, GlassScreen } from "./glass";
 import { Logo } from "./logo";
-import { LookChoice } from "./look";
+import { LookButton, LookChoice } from "./look";
 import { SignOutButton } from "./sign-out";
 import { usePageScroll } from "./use-page-scroll";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; primary?: boolean; /** Of its icon in the menu. */ color?: string };
+export type NavItem = { href: string; label: string; icon: LucideIcon; primary?: boolean };
 export type NavGroup = { label: string; items: NavItem[] };
 
 /**
@@ -45,9 +45,9 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
     groups.map((group) => (
       <div key={group.label} className="mb-3">
         <p className="px-3 pt-1 pb-1.5 text-sm font-bold">{group.label}</p>
-        {group.items.map(({ href, label, icon: Icon, color }) => (
+        {group.items.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={current(href)} onClick={onNavigate} className={row}>
-            <span aria-hidden className="app-icon" style={{ "--app": color } as CSSProperties}><Icon className="size-4" /></span> {label}
+            <span aria-hidden className="app-icon"><Icon className="size-4" /></span> {label}
           </Link>
         ))}
       </div>
@@ -89,8 +89,13 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
             </div>
           </nav>
           <div className="mt-auto hidden pt-4 lg:block">
-            <p className="text-muted px-3 text-sm wrap-break-word">{account}</p>
-            <SignOutButton className="w-full justify-start! px-3!" />
+            <div className="glass-card rounded-xl border p-2">
+              <p className="flex items-center gap-3 p-1 text-sm font-semibold">
+                <span aria-hidden className="bg-accent grid size-10 shrink-0 place-items-center rounded-full text-white">{initials(account)}</span>
+                <span className="min-w-0 wrap-anywhere">{account}</span>
+              </p>
+              <SignOutButton className="w-full justify-start! px-3!" />
+            </div>
           </div>
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -106,6 +111,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
                   </Link>
                 )}
                 {toolbar}
+                <LookButton />
                 <button type="button" aria-haspopup="dialog" aria-label="Your account" onClick={() => setProfile(true)} className="glass-control border-control grid size-11 shrink-0 place-items-center rounded-full border text-sm font-semibold">
                   <UserRound aria-hidden className="size-5" />
                 </button>
@@ -141,6 +147,8 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
     </>
   );
 }
+
+const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((word) => word[0]!.toUpperCase()).join("");
 
 /** Shown in place of the whole app when it cannot be opened. */
 export function CannotOpen({ title, message, retry, children }: { title: string; message: string; retry: () => void; children?: ReactNode }) {

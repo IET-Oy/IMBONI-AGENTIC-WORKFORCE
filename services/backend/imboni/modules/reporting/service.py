@@ -16,6 +16,8 @@ class DayCount(BaseModel):
     day: date
     created: int
     completed: int
+    approvals_requested: int
+    ai_runs: int
 
 
 class Dashboard(BaseModel):
@@ -29,7 +31,8 @@ class Dashboard(BaseModel):
     tasks_overdue: int
     approvals_pending: int
     documents: int
-    task_trend: list[DayCount]
+    # The last 90 days in the company's own time, today included.
+    trend: list[DayCount]
 
 
 class DepartmentActivity(BaseModel):
@@ -108,19 +111,32 @@ async def dashboard(ctx: WorkspaceContext) -> Dashboard:
     trend = await fetch_all(
         ctx.conn,
         """
-        select d::date as day,
-          (select count(*) from app.tasks t where t.tenant_id = s.tenant_id
-            and (t.created_at at time zone s.timezone)::date = d::date) as created,
-          (select count(*) from app.tasks t where t.tenant_id = s.tenant_id
-            and (t.completed_at at time zone s.timezone)::date = d::date) as completed
-        from app.company_settings s cross join lateral generate_series(
-          (now() at time zone s.timezone)::date - 13, (now() at time zone s.timezone)::date,
-          interval '1 day') d
-        where s.tenant_id = %(tenant)s order by d
+        with days as (
+          select s.tenant_id, s.timezone, d::date as day
+          from app.company_settings s cross join lateral generate_series(
+            (now() at time zone s.timezone)::date - 89, (now() at time zone s.timezone)::date,
+            interval '1 day') d
+          where s.tenant_id = %(tenant)s),
+        events as (
+          select created_at as at, 'created' as kind from app.tasks
+            where tenant_id = %(tenant)s and created_at > now() - interval '92 days'
+          union all select completed_at, 'completed' from app.tasks
+            where tenant_id = %(tenant)s and completed_at > now() - interval '92 days'
+          union all select created_at, 'approval' from app.approvals
+            where tenant_id = %(tenant)s and created_at > now() - interval '92 days'
+          union all select created_at, 'ai' from app.executions
+            where tenant_id = %(tenant)s and created_at > now() - interval '92 days')
+        select d.day,
+          count(*) filter (where e.kind = 'created') as created,
+          count(*) filter (where e.kind = 'completed') as completed,
+          count(*) filter (where e.kind = 'approval') as approvals_requested,
+          count(*) filter (where e.kind = 'ai') as ai_runs
+        from days d left join events e on (e.at at time zone d.timezone)::date = d.day
+        group by d.day order by d.day
         """,
         params,
     )
-    return Dashboard.model_validate({**(row or {}), "task_trend": trend})
+    return Dashboard.model_validate({**(row or {}), "trend": trend})
 
 
 async def _activity(ctx: WorkspaceContext, start: date, end: date, timezone: str) -> ActivityData:
