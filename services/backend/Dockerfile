@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.15-slim
 # Reads scans and pictures. One pack for each language that companies can choose.
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
     tesseract-ocr-fin tesseract-ocr-swe tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-spa \
