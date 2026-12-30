@@ -141,6 +141,11 @@ appears from 80rem. When the device asks for less transparency or more contrast,
 The accessibility checker can't judge text on glass. `readable()` in `e2e/tests/support.ts` compares each text with the pixels
 that are really behind it, on every page, in both looks. Run it after changing a colour.
 
+The one exception is the front page for visitors, `apps/web/public/landing/index.html`. The product owner chose its own dark look
+with a planet. It is a plain file without React, so visitors don't load the app. `proxy.ts` shows it at `/` to people who
+aren't signed in. Its libraries are unmodified copies in `vendor/`: three.js 0.143.0 (the planet's shaders depend on this version),
+Lenis 1.3.23, Google's Draco decoder and the Inter font. The logo is a copy of `packages/ui/src/imboni-logo.webp`.
+
 ## Knowledge and integrations
 
 **Files.** The API stores an upload and answers. The engine reads it (`modules/knowledge/extract.py`), suggests a kind, cuts it into passages and, if the company chose a provider, has their meaning worked out. Files to be removed from storage wait in `file_removals`, so none is forgotten.

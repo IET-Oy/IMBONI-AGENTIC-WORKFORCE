@@ -171,7 +171,15 @@ Nothing is deployed. A Supabase project for testing exists in Frankfurt with the
 
 ## Landing page
 
-`landing/index.html` is one self-contained file: the "Ascend" page with a WebGL planet, built exactly to the product owner's description. It is a **design with sample content**: Ascend, its customers, figures and claims (SOC 2, 11k+ teams) are made up, and its buttons only move within the page. It isn't connected to the company app and must not go online as Imboni's page before the words are Imboni's own. It loads three.js, Lenis, the planet files and the font from other servers (unpkg.com, www.gstatic.com, api.getlayers.ai, Google Fonts).
+| Feature | Status |
+|---|---|
+| Front page for visitors at `/` of the company app, with links to sign-up and sign-in. People who are signed in go to their company | Implemented |
+| Turning planet, for browsers with 3D graphics | Implemented. Without it, or if its files can't load, the page works on a dark background |
+| Planet files | Loaded from `api.getlayers.ai`. Move them to Imboni's own server once IET has **confirmed the right to use them** |
+| Search engines | Switched off (`noindex`), like the rest of the app, until Imboni opens to the public |
+| Privacy policy, terms, prices, contact address | **Missing**. IET has to supply them |
+
+The page says only what this list says. The dashboard on it is marked as an example.
 
 ## Known limits
 
