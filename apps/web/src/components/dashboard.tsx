@@ -22,7 +22,7 @@ export function Dashboard() {
   const name = me.full_name.trim().split(/\s+/)[0];
   return (
     <>
-      <header className="mb-5">
+      <header className="glass-plate mb-4 rounded-xl px-5 py-4">
         <h1 className="text-3xl wrap-break-word md:text-4xl">Welcome back{name && `, ${name}`}!</h1>
         <p className="text-muted mt-1.5">
           <strong className="text-ink">{workspace.name}</strong>

@@ -54,7 +54,7 @@ export function AgentWizard() {
       <Link href={`/w/${workspace.id}/agents`} className={`${buttonClass("quiet")} mb-2 -ml-4`}>All AI employees</Link>
       <PageHeader title="Add an AI employee" description="Nothing is saved until the last step. You can change everything later." />
       <div className="grid items-start gap-6 lg:grid-cols-[15rem_1fr]">
-        <nav aria-label="Steps">
+        <nav aria-label="Steps" className="glass-plate self-start rounded-xl p-3">
           <p className="text-muted mb-2 text-sm lg:hidden">Step {step + 1} of {STEPS.length}</p>
           <progress className="bg-sunken [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-sunken [&::-webkit-progress-value]:bg-brand mb-2 h-2 w-full appearance-none lg:hidden" aria-label="Progress" value={step + 1} max={STEPS.length} />
           <ol className="hidden space-y-1 lg:block">

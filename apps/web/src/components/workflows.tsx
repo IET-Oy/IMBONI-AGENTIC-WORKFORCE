@@ -61,7 +61,7 @@ function WorkflowList() {
   const workflows = useQuery(workflowsQuery(workspace.id, { status: view === "current" ? undefined : view, q: url.get("q") || undefined, page: url.page, page_size: PAGE_SIZE }));
   return (
     <>
-      <div className="mb-4 grid gap-4 sm:max-w-2xl sm:grid-cols-2">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid gap-4 sm:max-w-2xl sm:grid-cols-2">
         <SearchField label="Search workflows" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Show" options={LISTS.map(([value, label]) => ({ value, label }))} value={view} onChange={(e) => url.set({ view: e.target.value === "current" ? "" : e.target.value })} />
       </div>
@@ -124,7 +124,7 @@ export function RunList({ workflowId }: { workflowId?: string }) {
   const runs = useQuery(workflowRunsQuery(workspace.id, { view, workflow_id: workflowId, page: url.page, page_size: PAGE_SIZE }));
   return (
     <>
-      <div className="mb-4 max-w-xs"><SelectField label="Show runs" options={RUN_VIEWS.map(([value, label]) => ({ value, label }))} value={view} onChange={(e) => url.set({ view: e.target.value === "all" ? "" : e.target.value })} /></div>
+      <div className="glass-plate mb-4 rounded-xl p-4 max-w-xs"><SelectField label="Show runs" options={RUN_VIEWS.map(([value, label]) => ({ value, label }))} value={view} onChange={(e) => url.set({ view: e.target.value === "all" ? "" : e.target.value })} /></div>
       <Card>
         <QueryState query={runs}>
           {(data) => data.items.length === 0 ? <EmptyState title="No runs here">Each time a workflow starts, you can follow it here.</EmptyState> : (

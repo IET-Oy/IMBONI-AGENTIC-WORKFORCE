@@ -25,7 +25,7 @@ export function Usage() {
   const usage = useQuery({ ...aiUsageQuery(workspace.id, { days: Number(days) }), refetchInterval: 60_000 });
   return (
     <div className="space-y-4">
-      <div className="max-w-xs"><SelectField label="Period" options={PERIODS} value={days} onChange={(e) => url.set({ days: e.target.value })} /></div>
+      <div className="glass-plate max-w-xs rounded-xl p-4"><SelectField label="Period" options={PERIODS} value={days} onChange={(e) => url.set({ days: e.target.value })} /></div>
       <QueryState query={usage}>{(data) => <UsageView usage={data} />}</QueryState>
     </div>
   );

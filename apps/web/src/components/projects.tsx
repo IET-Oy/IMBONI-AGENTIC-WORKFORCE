@@ -47,7 +47,7 @@ export function Projects() {
         action={can("tasks.manage") && open && <Button onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> New project</Button>}
       />
       <Segmented label="View" value={view} options={VIEWS} onChange={(next) => url.set({ view: next === "active" ? "" : next })} />
-      <div className="mb-4 max-w-md"><SearchField label="Search projects" value={url.get("q")} onSearch={(q) => url.set({ q })} /></div>
+      <div className="glass-plate mb-4 rounded-xl p-4 max-w-md"><SearchField label="Search projects" value={url.get("q")} onSearch={(q) => url.set({ q })} /></div>
       <Card>
         <QueryState query={projects}>
           {(data) => data.items.length === 0 ? <EmptyState title="No projects here">A project groups tasks and counts how many are done.</EmptyState> : (

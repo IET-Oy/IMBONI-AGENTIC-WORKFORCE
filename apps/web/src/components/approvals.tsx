@@ -54,7 +54,7 @@ export function Approvals() {
         label="View" value={view} options={can("approvals.decide") ? VIEWS : VIEWS.filter(([key]) => key !== "for_me")}
         onChange={(next) => url.set({ view: next === "waiting" ? "" : next })}
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SearchField label="Search requests" value={url.get("q")} onSearch={(next) => url.set({ q: next })} />
         <SelectField label="Kind" placeholder="All kinds" options={ACTION_TYPE_OPTIONS} value={action_type ?? ""} onChange={(e) => url.set({ type: e.target.value })} />
         <SelectField label="Risk" placeholder="Every risk" options={RISK_OPTIONS} value={risk ?? ""} onChange={(e) => url.set({ risk: e.target.value })} />

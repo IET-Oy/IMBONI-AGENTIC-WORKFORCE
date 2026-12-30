@@ -240,7 +240,7 @@ export function PlatformAudit() {
   return (
     <>
       <PageHeader title="Audit log" description="Every change made by administrators. Times are UTC." />
-      <div className="mb-4 max-w-md"><SearchField label="Search by administrator or target" value={url.get("q")} onSearch={(q) => url.set({ q })} /></div>
+      <div className="glass-plate mb-4 rounded-xl p-4 max-w-md"><SearchField label="Search by administrator or target" value={url.get("q")} onSearch={(q) => url.set({ q })} /></div>
       <Card>
         <QueryState query={log}>
           {(data) => data.items.length === 0 ? <EmptyState title="Nothing here" /> : (

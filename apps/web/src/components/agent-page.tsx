@@ -51,7 +51,7 @@ function AgentView({ agent }: { agent: Agent }) {
     <Button variant={variant} onClick={() => setAction(name)}>{label}</Button>;
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-center gap-5">
+      <header className="glass-plate mb-4 flex flex-wrap items-center gap-5 rounded-xl p-5">
         <Portrait id={agent.portrait_id} name={agent.display_name} size="lg" />
         <div className="min-w-0 flex-1 basis-60">
           <h1 className="text-3xl wrap-break-word md:text-4xl">{agent.display_name}</h1>
@@ -63,7 +63,7 @@ function AgentView({ agent }: { agent: Agent }) {
         </div>
       </header>
       {manage && (
-        <div className="mb-6 flex flex-wrap gap-2">
+        <div className="glass-plate mb-4 flex flex-wrap gap-2 rounded-xl p-3">
           {agent.status === "archived" ? act("inactive", "Bring back", "primary") : agent.status === "active" ? act("inactive", "Deactivate") : act("active", "Activate", "primary")}
           <Button variant="secondary" onClick={() => setAction("picture")}>{agent.portrait_id ? "Change picture" : "Add a picture"}</Button>
           {act("duplicate", "Duplicate")}

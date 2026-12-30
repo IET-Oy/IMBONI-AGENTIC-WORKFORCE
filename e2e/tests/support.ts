@@ -61,8 +61,29 @@ export async function open(page: Page, name: string, heading = name) {
   await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
 }
 
-/** No sideways scrolling and no accessibility violations. */
+/** Text that lies straight on the photo, with no glass between. */
+const looseText = (page: Page) => page.evaluate(() => {
+  const loose = new Set<string>();
+  // The front page for visitors has its own design, without a photo.
+  if (!document.querySelector(".scene")) return [];
+  const texts = document.createTreeWalker(document.querySelector(".glass-canvas") ?? document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode.textContent!.trim();
+    const element = texts.currentNode.parentElement!;
+    if (!text || element.closest("script, style, option, .sr-only") || !element.checkVisibility()) continue;
+    let glass = false;
+    for (let up: Element | null = element; up && !glass; up = up.parentElement) {
+      const { backdropFilter, backgroundImage } = getComputedStyle(up);
+      glass = backdropFilter !== "none" || up.matches(".glass-control, .bg-accent") || (backgroundImage.includes("gradient") && up !== document.body);
+    }
+    if (!glass) loose.add(`${text.slice(0, 40)} in ${element.parentElement!.className} > ${element.tagName} ${element.className}`);
+  }
+  return [...loose];
+});
+
+/** No sideways scrolling, no accessibility violations and all text on glass. */
 export async function healthy(page: Page) {
+  expect.soft(await looseText(page), page.url()).toEqual([]);
   // The page itself scrolls inside the glass, so both are looked at.
   expect(await page.evaluate(() => {
     const content = document.getElementById("content");
@@ -152,7 +173,7 @@ export async function readable(page: Page) {
     while (texts.nextNode()) {
       const element = texts.currentNode.parentElement!;
       const text = texts.currentNode.textContent!.trim();
-      if (!text || element.closest("script, style, option, .sr-only, [aria-hidden=true], :disabled")) continue;
+      if (!text || !element.checkVisibility() || element.closest("script, style, option, .sr-only, [aria-hidden=true], :disabled")) continue;
       const range = document.createRange();
       range.selectNodeContents(texts.currentNode);
       const box = range.getBoundingClientRect();

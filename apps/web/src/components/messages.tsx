@@ -39,7 +39,7 @@ export function Messages() {
               <div className="md:hidden">
                 <SelectField label="Channel" value={current.id} options={list.map((c) => ({ value: c.id, label: name(c) }))} onChange={(e) => url.set({ channel: e.target.value })} />
               </div>
-              <ul className="hidden space-y-1 md:block" aria-label="Channels">
+              <ul className="glass-plate hidden space-y-1 self-start rounded-xl p-2 md:block" aria-label="Channels">
                 {list.map((c) => (
                   <li key={c.id}>
                     <button

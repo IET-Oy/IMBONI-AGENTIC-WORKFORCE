@@ -1,10 +1,12 @@
 /*
- * The glass design system. Everything that makes Imboni look like one sheet of glass
- * floating in soft light is here: change a value and every page follows.
+ * The glass design system. Everything that makes Imboni look like glass floating
+ * over a photo is here: change a value and every page follows.
  *
- * environment    the liquid glass behind everything: clear, with a few large drops that bend the light at their edges. No picture.
- * glass-canvas   the one large sheet. Only one on a page. It has no colour of its own.
- * glass-card     the cards and the menu that float on the sheet. Only they have a tint. See-through, but they never blur.
+ * scene          the photo behind everything. scene.tsx chooses which page has which.
+ * glass-canvas   the one large sheet that holds a page. It is clear, so the photo is seen as it is.
+ * glass-card     the cards and the menu that float on the photo. Frosted, with a light tint, so what they say stays readable.
+ * glass-plate    a small pane for what stands between the cards: the title of a page, the fields that filter a list.
+ * glass-loose    a part that is a pane only where it isn't on other glass already. Loose text gets one by itself.
  * glass-float    things above the sheet: dialogs, tooltips, toasts, the phone's navigation.
  * glass-dock     the small sheet with shortcuts beside the large one.
  * glass-control  buttons, fields and other things to touch.
@@ -12,32 +14,33 @@
  * bg-accent      violet to blue, for the page you are on, the chosen period and the main button. White text reads on all of it.
  * switch         a checkbox that looks like the switch of a phone.
  *
- * Every page looks the same: clear, colourless glass, with a little pink, lavender, blue and cyan light in the cards. The evening look is the same light at night.
- * People choose: see look.tsx.
+ * The evening look is the same photos at night, under dark glass. People choose: see look.tsx.
  */
 :root {
   /* Transparency: how much of its own colour each layer has. */
   --air: light-dark(#f0f2f4, #121316);
-  --pane: light-dark(rgb(250 251 252 / 0.16), rgb(120 124 134 / 0.1));
+  --pane: transparent;
+  --card: light-dark(rgb(250 250 255 / 0.72), rgb(14 16 36 / 0.66));
+  --plate: light-dark(rgb(250 250 255 / 0.74), rgb(14 16 36 / 0.68));
+  /* Over the photo: nothing by day, dusk in the evening. */
+  --dusk: light-dark(transparent, rgb(6 8 24 / 0.5));
   --well: light-dark(rgb(60 56 150 / 0.09), rgb(10 10 36 / 0.36));
   --selected: light-dark(rgb(255 255 255 / 0.56), rgb(226 226 255 / 0.2));
   --float: light-dark(rgb(243 243 248 / 0.95), rgb(30 30 42 / 0.95));
-  --glass-control: light-dark(rgb(255 255 255 / 0.32), rgb(16 17 48 / 0.26));
-  --glass-control-hover: light-dark(rgb(255 255 255 / 0.6), rgb(226 226 255 / 0.16));
+  --glass-control: light-dark(rgb(250 250 255 / 0.82), rgb(18 20 44 / 0.8));
+  --glass-control-hover: light-dark(rgb(255 255 255 / 0.96), rgb(48 50 84 / 0.9));
   --scrim: light-dark(rgb(44 42 96 / 0.32), rgb(8 8 26 / 0.58));
   /* Backdrop blur. */
-  --pane-blur: blur(10px) saturate(130%);
+  --card-blur: blur(18px) saturate(150%);
   --float-blur: blur(24px) saturate(140%);
   /* Lit edges and reflections. */
   --edge-lit: light-dark(rgb(255 255 255 / 0.9), rgb(255 250 245 / 0.46));
   --edge-dim: light-dark(rgb(255 255 255 / 0.5), rgb(255 250 245 / 0.12));
-  --sheen: light-dark(rgb(255 255 255 / 0.2), rgb(226 226 255 / 0.045));
   --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 250 245 / 0.1));
   /* Shadows and elevation. */
   --hair: light-dark(rgb(74 66 98 / 0.07), transparent);
   --shade: light-dark(rgb(44 48 62 / 0.34), rgb(0 0 0 / 0.55));
   --shade-soft: light-dark(rgb(44 48 62 / 0.14), rgb(0 0 0 / 0.28));
-  --pane-shadow: 0 0 0 1px var(--hair), 0 2.5rem 5rem -1.5rem var(--shade), 0 0.75rem 1.75rem -0.5rem var(--shade-soft);
   --card-shadow: 0 0 0 1px var(--hair), inset 0 1px 0 var(--rim), 0 1.2rem 2.2rem -1.2rem var(--shade), 0 0.2rem 0.7rem -0.2rem var(--shade-soft);
   --float-shadow: 0 1.25rem 3rem -0.75rem var(--shade), 0 0.25rem 0.75rem -0.25rem var(--shade-soft);
   --control-shadow: inset 0 1px 0 var(--rim), 0 1px 3px var(--shade-soft);
@@ -48,34 +51,54 @@
   --pane-gap: clamp(0.5rem, 5vmin - 0.9rem, 4rem);
   /* Animation. */
   --glass-ease: 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  /* The drops of liquid glass at the back: inside, lit edge, dark edge and its shadow. All without colour. */
-  --lens-soft: light-dark(rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.05));
-  --lens-lit: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.2));
-  --lens-dim: light-dark(rgb(52 60 74 / 0.15), rgb(0 0 0 / 0.4));
-  --lens-fade: light-dark(rgb(52 60 74 / 0.055), rgb(255 255 255 / 0.05));
-  /* The only colour: a soft light in the menu and the cards. */
+  /* A soft light in the menu and the cards. */
   --tint: linear-gradient(125deg,
-    light-dark(rgb(244 176 234 / 0.5), rgb(150 66 158 / 0.38)),
-    light-dark(rgb(200 184 250 / 0.5), rgb(92 74 190 / 0.4)) 42%,
-    light-dark(rgb(166 198 252 / 0.54), rgb(44 84 190 / 0.4)) 78%,
-    light-dark(rgb(160 230 246 / 0.54), rgb(26 124 158 / 0.36)));
+    light-dark(rgb(244 176 234 / 0.28), rgb(150 66 158 / 0.24)),
+    light-dark(rgb(200 184 250 / 0.28), rgb(92 74 190 / 0.24)) 42%,
+    light-dark(rgb(166 198 252 / 0.3), rgb(44 84 190 / 0.24)) 78%,
+    light-dark(rgb(160 230 246 / 0.3), rgb(26 124 158 / 0.22)));
 }
 
-body::before {
-  content: "";
+/* On glass a control needs less of its own. */
+.glass-card, .glass-plate, .glass-float, .glass-loose {
+  --glass-control: light-dark(rgb(255 255 255 / 0.4), rgb(16 17 48 / 0.3));
+  --glass-control-hover: light-dark(rgb(255 255 255 / 0.7), rgb(226 226 255 / 0.16));
+}
+
+/* The colour is seen until the photo has arrived. The small one is for phones. */
+.scene {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(34vmax 25vmax at 3% 6%, var(--lens-soft) 0 32%, transparent 84%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
-    radial-gradient(30vmax 34vmax at 101% 96%, var(--lens-soft) 0 32%, transparent 82%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
-    radial-gradient(44vmax 15vmax at 66% -3%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
-    radial-gradient(40vmax 14vmax at 30% 102%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
-    radial-gradient(9vmax 16vmax at 0% 62%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
-    radial-gradient(9vmax 13vmax at 100% 34%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
-    linear-gradient(135deg, var(--lens-fade), transparent 30% 66%, var(--lens-fade)),
-    var(--air);
+  background: var(--air) center / cover no-repeat;
+  transition: background-image 600ms ease, background-color 600ms ease;
+  &::after { content: ""; position: absolute; inset: 0; background: var(--dusk); }
+  &[data-scene="river"] {
+    background-color: #8fa9b8;
+    background-image: url("./scenes/river.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/river-small.webp"); }
+  }
+  &[data-scene="kites"] {
+    background-color: #c9ae6e;
+    background-image: url("./scenes/kites.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/kites-small.webp"); }
+  }
+  &[data-scene="waves"] {
+    background-color: #6fb3b3;
+    background-image: url("./scenes/waves.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/waves-small.webp"); }
+  }
+  &[data-scene="boat"] {
+    background-color: #7f9db3;
+    background-image: url("./scenes/boat.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/boat-small.webp"); }
+  }
+  &[data-scene="lagoon"] {
+    background-color: #2f6fae;
+    background-image: url("./scenes/lagoon.webp");
+    @media (max-width: 41rem) { background-image: url("./scenes/lagoon-small.webp"); }
+  }
 }
 
 /* The sheet itself is drawn behind its contents. That way it is never the parent of another blur. */
@@ -83,18 +106,13 @@ body::before {
   position: relative;
   isolation: isolate;
   border-radius: var(--pane-radius);
-  box-shadow: var(--pane-shadow);
   &::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background:
-      linear-gradient(118deg, var(--sheen), transparent 24% 58%, var(--sheen) 66%, transparent 74%),
-      var(--pane);
-    -webkit-backdrop-filter: var(--pane-blur);
-    backdrop-filter: var(--pane-blur);
+    background: var(--pane);
   }
   /* A thin edge that catches the light at two corners. */
   &::after {
@@ -119,18 +137,46 @@ body::before {
 }
 
 @utility glass-dock {
-  background: var(--pane);
+  background: var(--plate);
   border: 1px solid var(--edge-dim);
   border-top-color: var(--edge-lit);
   box-shadow: inset 0 1px 0 var(--rim), var(--float-shadow);
-  -webkit-backdrop-filter: var(--pane-blur);
-  backdrop-filter: var(--pane-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
 }
 
 @utility glass-card {
-  background: var(--tint), var(--surface);
+  background: var(--tint), var(--card);
   border-color: var(--edge-dim);
   box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  /* A card on a card has nothing to blur. */
+  .glass-card & {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@utility glass-plate {
+  background: var(--plate);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+}
+
+/* Text that a page puts straight on the photo gets a small pane of its own. e2e/tests/support.ts checks that none is left without. */
+:is(.glass-loose, #content :is(h2, h3, p, label, summary, .text-brand, .text-bad):not(:is(h2, h3, p, label, summary, .glass-loose) *)):not(:is(.glass-card, .glass-plate, .glass-float) *) {
+  background-color: var(--plate);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  &:not(.glass-loose, button, a) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.2rem 0.7rem;
+    border-radius: 0.8rem;
+  }
 }
 
 @utility glass-control {
@@ -198,19 +244,19 @@ body::before {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
     --pane: light-dark(#eaebee, #26272e);
+    --card: light-dark(#f6f6f9, #1f2029);
+    --plate: light-dark(#f6f6f9, #1f2029);
+    --glass-control: light-dark(#ffffff, #14151d);
     --float: light-dark(#f6f6f9, #1e1e2a);
     --surface: light-dark(#f6f6f9, #1f2029);
     --tint: none;
-    --lens-soft: transparent;
-    --lens-lit: transparent;
-    --lens-dim: transparent;
-    --pane-blur: none;
+      --card-blur: none;
     --float-blur: none;
   }
 }
 /* On paper there is no glass, and nothing scrolls. */
 @media print {
   :root { color-scheme: light !important; }
-  body::before, .glass-canvas::before, .glass-canvas::after { display: none; }
+  .scene, .glass-canvas::before, .glass-canvas::after { display: none; }
   .glass-canvas, .glass-canvas * { height: auto !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; }
 }

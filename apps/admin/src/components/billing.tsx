@@ -36,7 +36,7 @@ export function BillingPage() {
         <Revenue />
         <section aria-labelledby="invoices">
           <h2 id="invoices" className="mb-3 text-xl">Invoices</h2>
-          <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
+          <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
             <SearchField label="Search by company or number" value={url.get("q")} onSearch={(q) => url.set({ q })} />
             <SelectField label="Status" placeholder="Any status" options={toOptions(STATUS)} value={status ?? ""} onChange={(e) => url.set({ status: e.target.value })} />
           </div>

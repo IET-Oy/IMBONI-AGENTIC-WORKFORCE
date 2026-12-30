@@ -33,7 +33,7 @@ export function Runs() {
     <>
       <PageHeader title="AI work" description={can("executions.read") ? "Everything AI employees have been asked to do." : "What you asked AI employees to do."} />
       <Segmented label="View" value={view} options={VIEWS} onChange={(next) => url.set({ view: next === "all" ? "" : next })} />
-      <div className="mb-4 max-w-md">
+      <div className="glass-plate mb-4 max-w-md rounded-xl p-4">
         <SelectField label="AI employee" placeholder="All AI employees" options={agents} value={url.get("agent")} onChange={(e) => url.set({ agent: e.target.value })} />
       </div>
       {url.get("task") && <p className="mb-4 text-sm">Showing one task. <button type="button" className="text-brand min-h-8 font-semibold underline underline-offset-4" onClick={() => url.set({ task: "" })}>Show all</button></p>}

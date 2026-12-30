@@ -5,7 +5,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="mb-4 bg-(--well) inline-flex max-w-full flex-wrap rounded-3xl p-1">
+    <div role="group" aria-label={label} className="glass-loose mb-4 bg-(--well) inline-flex max-w-full flex-wrap rounded-3xl p-1">
       {options.map(([key, text]) => (
         <button
           key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}

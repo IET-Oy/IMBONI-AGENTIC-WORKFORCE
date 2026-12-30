@@ -47,7 +47,7 @@ export function AuditLog() {
     <>
       <PageHeader title="Audit log" description={`Changes, messages, decisions and AI actions in this company. Entries can only be added. Dates use ${workspace.timezone.replaceAll("_", " ")} time.`} />
       <CheckCard />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <SearchField key={cleared} label="Search names" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Area" placeholder="Everything" value={url.get("area")} options={[...AREAS]} onChange={(e) => url.set({ area: e.target.value })} />
         <SelectField label="Done by" placeholder="Everyone" value={url.get("by")} options={[...ACTORS]} onChange={(e) => url.set({ by: e.target.value })} />

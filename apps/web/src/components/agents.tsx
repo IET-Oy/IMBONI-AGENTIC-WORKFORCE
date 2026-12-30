@@ -44,7 +44,7 @@ export function Agents() {
       <div className="mb-6">
         <Notice>Activate an AI employee, give it a task, then choose Start work under Tasks.</Notice>
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="max-lg:col-span-2"><SearchField label="Search by name, #hashtag or title" value={url.get("q")} onSearch={(q) => url.set({ q })} /></div>
         <div className="max-sm:col-span-2"><SelectField label="Department" placeholder="All departments" options={departments} value={url.get("department")} onChange={(e) => url.set({ department: e.target.value })} /></div>
         <SelectField label="Status" placeholder="Not archived" value={status ?? ""} options={STATUSES.map((s) => ({ value: s, label: words(s) }))} onChange={(e) => url.set({ status: e.target.value })} />

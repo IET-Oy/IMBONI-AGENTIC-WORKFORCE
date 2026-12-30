@@ -51,7 +51,7 @@ export function Tasks() {
         )}
       />
       <Segmented label="View" value={view} options={VIEWS} onChange={(next) => url.set({ view: next === "active" ? "" : next })} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
         <SearchField label="Search tasks" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Department" placeholder="All departments" options={departments} value={url.get("department")} onChange={(e) => url.set({ department: e.target.value })} />
         <SelectField label="Project" placeholder="All projects" options={projects} value={url.get("project")} onChange={(e) => url.set({ project: e.target.value })} />

@@ -24,7 +24,7 @@ export function Accounts() {
   return (
     <>
       <PageHeader title="Accounts" description="Everyone who can sign in to Imboni." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
         <SearchField label="Search by name or email" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Status" placeholder="Any status" options={toOptions(ACCOUNT_STATUS)} value={status ?? ""} onChange={(e) => url.set({ status: e.target.value })} />
       </div>

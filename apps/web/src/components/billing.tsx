@@ -395,7 +395,7 @@ export function InvoicePage({ id }: { id: string }) {
             </div>
             <Card><InvoicePaper invoice={data} zone={workspace.timezone} /></Card>
             {data.status === "open" && usable && (
-              <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
+              <div className="glass-plate mt-4 flex flex-wrap items-center gap-3 rounded-xl p-4 print:hidden">
                 {online && <Button busy={pay.isPending} onClick={() => pay.mutate()}>Pay online</Button>}
                 {online && <em className="text-muted text-sm">with Flutterwave</em>}
                 {data.kind !== "renewal" && <Button variant="danger" busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Cancel this order</Button>}

@@ -54,7 +54,7 @@ export function Departments() {
         )}
       />
       {defaults.error && <div className="mb-4"><Notice tone="error">{defaults.error.message}</Notice></div>}
-      <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
         <SearchField label="Search departments" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Status" value={archived ? "archived" : ""} options={[{ value: "", label: "Not archived" }, { value: "archived", label: "Archived" }]} onChange={(e) => url.set({ status: e.target.value })} />
       </div>

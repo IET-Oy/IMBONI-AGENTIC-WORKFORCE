@@ -67,7 +67,7 @@ function Members() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="max-lg:col-span-2">
           <SearchField label="Search by name or email" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         </div>

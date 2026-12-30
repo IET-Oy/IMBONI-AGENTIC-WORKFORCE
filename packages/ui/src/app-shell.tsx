@@ -66,7 +66,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
         Skip to content
       </a>
       <GlassScreen dock={dock} className="flex flex-col overflow-hidden md:grid md:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside aria-label="Navigation" className="md:relative md:flex md:min-h-0 md:flex-col md:m-2 md:overflow-y-auto md:rounded-[calc(var(--pane-radius)-0.5rem)] md:[background:var(--tint),var(--surface)] md:p-1 md:shadow-(--card-shadow) lg:m-3 lg:p-4">
+        <aside aria-label="Navigation" className="md:relative md:flex md:min-h-0 md:flex-col md:m-2 md:overflow-y-auto md:rounded-[calc(var(--pane-radius)-0.5rem)] md:glass-card md:border md:p-1 lg:m-3 lg:p-4">
           <Link href={home} className="mb-4 hidden rounded-lg pt-1 md:flex md:justify-center lg:justify-start">
             <span className="lg:hidden"><Logo className="h-12" /></span>
             <span className="hidden lg:inline">
@@ -100,8 +100,8 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-3 px-3 pt-3 pb-1 md:px-8 md:pt-5">
-            <span className="shrink-0 md:hidden"><Logo className="h-12" /></span>
-            {product && <p className="text-muted text-sm font-medium lg:hidden">{product}</p>}
+            <span className="glass-plate shrink-0 rounded-2xl px-2 py-1 md:hidden"><Logo className="h-10" /></span>
+            {product && <p className="glass-plate rounded-full px-3 py-1 text-sm font-medium lg:hidden">{product}</p>}
             <div className="flex flex-1 items-center justify-end gap-2 lg:justify-between">
               <FindPage groups={groups} />
               <div className="flex items-center gap-2">

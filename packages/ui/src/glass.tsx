@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** The whole app on one sheet of glass, with a small dock beside it on a large screen. What is inside scrolls, never the sheet. */
+/** The whole app on one clear sheet of glass, with a small dock beside it on a large screen. What is inside scrolls, never the sheet. */
 export const GlassScreen = ({ children, dock, className = "" }: { children: ReactNode; dock?: ReactNode; className?: string }) => (
   <div className="flex h-dvh items-center justify-center gap-3 p-(--pane-gap) pt-[max(var(--pane-gap),env(safe-area-inset-top))]">
     {dock && <div className="hidden xl:block">{dock}</div>}
@@ -11,6 +11,6 @@ export const GlassScreen = ({ children, dock, className = "" }: { children: Reac
 /** A message or a loading sign in the middle of an otherwise empty sheet. */
 export const GlassMessage = ({ children }: { children: ReactNode }) => (
   <GlassScreen className="overflow-y-auto">
-    <main className="mx-auto max-w-md space-y-4 px-4 py-24">{children}</main>
+    <main className="glass-card mx-auto my-16 w-[calc(100%-2rem)] max-w-md space-y-4 rounded-3xl border p-6">{children}</main>
   </GlassScreen>
 );

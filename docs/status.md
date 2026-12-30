@@ -32,7 +32,7 @@ Updated 2026-12-30, after Prompt 8 (billing and platform administration).
 
 | Feature | Status |
 |---|---|
-| Clear, colourless liquid glass with softly tinted cards, on every page of the company app and platform administration, the same on each, with content shown as on a phone | Implemented |
+| Frosted cards that float over five photos, on every page of the company app and platform administration, with content shown as on a phone | Implemented |
 | Day (the default) and evening looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
 | Layouts for phones, folded and unfolded phones, tablets, desktops and large monitors | Implemented. Tested at those sizes in Chromium, not on real devices |
 | Finding a page by name (Ctrl or Command with K), and a dock with shortcuts on large screens | Implemented |

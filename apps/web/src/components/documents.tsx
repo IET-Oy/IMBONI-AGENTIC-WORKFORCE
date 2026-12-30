@@ -57,7 +57,7 @@ export function Documents() {
         )}
       />
       <SearchInside />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SearchField label="Search by file name" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Show" options={Object.entries(ORIGINS).map(([value, label]) => ({ value, label }))} value={origin} onChange={(e) => url.set({ from: e.target.value === "library" ? "" : e.target.value })} />
         <SelectField label="Kind" placeholder="Every kind" options={categoryOptions} value={url.get("category")} onChange={(e) => url.set({ category: e.target.value })} />

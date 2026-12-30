@@ -121,19 +121,21 @@ The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performa
 
 ## The glass interface
 
-Both apps are one sheet of clear, colourless glass that floats over liquid glass: a few large drops that bend the light at their edges, drawn with gradients. Only the cards and the menu on it have a soft pink, lavender, blue and cyan tint. All of it comes from `packages/ui`:
+Both apps float over a photo. The sheet that holds a page is clear, and the cards, the menu and the panes on it are frosted glass. All of it comes from `packages/ui`:
 
+- `scene.tsx` chooses which of the five photos in `scenes/` a page has. **Adding a page:** add the last part of its address there.
+  Each photo is there twice, the small one for phones. The product owner supplied them.
 - `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
-  for the one sheet, `glass-card` for the cards that float on it, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
+  for the one sheet, `glass-card` for the cards, `glass-plate` for titles and filters between them, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
 - `theme.css` holds the colours, the round corners and `figure`, the tall narrow numbers. Titles are bold; dates, names and
-  remarks are italic. Nothing there blurs, which keeps pages fast.
+  remarks are italic.
 - `meter.tsx` holds the widgets that show data as a phone does: `Tile` for a number, `TrendTile` for a number with its last
   days, and `Meter` and `Ring` for a share of a limit. `app-icon` and `switch` in `glass.css` are the menu icons and the switches.
 - `day-chart.tsx` draws bars, or smooth lines when each series has a `line` colour. The lines never go beyond the real values.
 - `glass.tsx` and `app-shell.tsx` place every page inside the sheet. The sheet stands still and `#content` scrolls.
 - `look.tsx` holds the choice between Day (the default), Evening and the device's own setting. It is kept in the browser.
-- The tint of the cards (`--tint`) and the liquid glass behind it are made in `glass.css`. Evening is the same glass, dark. There is no picture, and every
-  page looks the same.
+- Text never lies straight on a photo. Put it in a `Card` or a `glass-plate`. A heading or paragraph that is left loose gets a
+  small pane by itself, and `healthy()` in `e2e/tests/support.ts` fails for anything else. Evening is the same photos, darker.
 
 From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock
 appears from 80rem. When the device asks for less transparency or more contrast, the glass becomes solid.

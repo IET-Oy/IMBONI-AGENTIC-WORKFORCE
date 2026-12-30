@@ -10,9 +10,11 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "
   }[tone];
   const Icon = tone === "info" ? Info : CircleAlert;
   return (
-    <div role={tone === "error" ? "alert" : undefined} className={`flex gap-2.5 rounded-lg p-3 text-sm ${style}`}>
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <div className="min-w-0">{children}</div>
+    <div role={tone === "error" ? "alert" : undefined} className="glass-loose rounded-lg text-sm">
+      <div className={`flex gap-2.5 rounded-[inherit] p-3 ${style}`}>
+        <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <div className="min-w-0">{children}</div>
+      </div>
     </div>
   );
 }
@@ -30,7 +32,7 @@ export function ErrorState({ error, retry }: { error: Error; retry: () => void }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="px-4 py-12 text-center">
+    <div className="glass-loose rounded-xl px-4 py-12 text-center">
       <p className="text-lg font-bold">{title}</p>
       {children && <div className="text-muted mt-1 text-sm">{children}</div>}
     </div>
@@ -56,8 +58,8 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "good
     bad: "bg-bad-soft text-bad",
   }[tone];
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${style}`}>
-      {children}
+    <span className="glass-loose inline-block rounded-full text-xs font-semibold whitespace-nowrap">
+      <span className={`block rounded-full px-2.5 py-0.5 ${style}`}>{children}</span>
     </span>
   );
 }
@@ -68,7 +70,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <header className="glass-plate mb-4 flex flex-wrap items-center justify-between gap-4 rounded-xl px-5 py-4">
       <div className="min-w-0">
         <h1 className="text-3xl wrap-break-word md:text-4xl">{title}</h1>
         {description && <p className="text-muted mt-1.5 italic">{description}</p>}

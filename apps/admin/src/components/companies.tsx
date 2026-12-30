@@ -32,7 +32,7 @@ export function Companies() {
   return (
     <>
       <PageHeader title="Companies" description="Registration, plan and size only. What a company does inside its workspace isn't visible here." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SearchField label="Search by company name" value={url.get("q")} onSearch={(q) => url.set({ q })} />
         <SelectField label="Status" placeholder="Any status" options={toOptions(COMPANY_STATUS)} value={status ?? ""} onChange={(e) => url.set({ status: e.target.value })} />
         <SelectField label="Subscription" placeholder="Any subscription" options={toOptions(SUBSCRIPTION_STATUS)} value={subscription ?? ""} onChange={(e) => url.set({ subscription: e.target.value })} />

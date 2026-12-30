@@ -139,7 +139,7 @@ function Requests() {
   const found = useQuery(initiativesQuery(workspace.id, { view, page: url.page, page_size: PAGE_SIZE }));
   return (
     <>
-      <div className="mb-4 max-w-xs"><SelectField label="Show" options={VIEWS.map(([value, label]) => ({ value, label }))} value={view} onChange={(e) => url.set({ view: e.target.value === "all" ? "" : e.target.value })} /></div>
+      <div className="glass-plate mb-4 rounded-xl p-4 max-w-xs"><SelectField label="Show" options={VIEWS.map(([value, label]) => ({ value, label }))} value={view} onChange={(e) => url.set({ view: e.target.value === "all" ? "" : e.target.value })} /></div>
       <Card>
         <QueryState query={found}>
           {(data) => data.items.length === 0 ? <EmptyState title="No requests here">What you ask the Chief of Staff appears here, with its progress.</EmptyState> : (
@@ -199,7 +199,7 @@ function Issues() {
   const issues = useQuery(issuesQuery(workspace.id, { status, page: url.page, page_size: PAGE_SIZE }));
   return (
     <>
-      <div className="mb-4 max-w-xs"><SelectField label="Show" options={[{ value: "open", label: "Unresolved" }, { value: "resolved", label: "Resolved" }]} value={status} onChange={(e) => url.set({ view: e.target.value === "open" ? "" : e.target.value })} /></div>
+      <div className="glass-plate mb-4 rounded-xl p-4 max-w-xs"><SelectField label="Show" options={[{ value: "open", label: "Unresolved" }, { value: "resolved", label: "Resolved" }]} value={status} onChange={(e) => url.set({ view: e.target.value === "open" ? "" : e.target.value })} /></div>
       <Listing query={issues} empty={<EmptyState title={status === "open" ? "Nothing unresolved" : "Nothing here yet"}>Questions, delays, risks and contradictions between departments appear here.</EmptyState>}>
         {(issue) => <IssueRow key={issue.id} issue={issue} linked />}
       </Listing>
@@ -233,7 +233,7 @@ function Delegation() {
   const messages = useQuery(collaborationQuery(workspace.id, { agent_id: url.get("agent") || undefined, page: url.page, page_size: PAGE_SIZE }));
   return (
     <>
-      <div className="mb-4 max-w-md"><SelectField label="AI employee" placeholder="All AI employees" options={agents} value={url.get("agent")} onChange={(e) => url.set({ agent: e.target.value })} /></div>
+      <div className="glass-plate mb-4 rounded-xl p-4 max-w-md"><SelectField label="AI employee" placeholder="All AI employees" options={agents} value={url.get("agent")} onChange={(e) => url.set({ agent: e.target.value })} /></div>
       <Listing query={messages} empty={<EmptyState title="Nothing passed on yet">Every message between AI employees is kept here: who asked whom for what, and what came back.</EmptyState>}>
         {(message) => <MessageRow key={message.id} message={message} linked />}
       </Listing>

@@ -52,7 +52,7 @@ export function Performance() {
         title="Performance"
         description={performance.data && `${performance.data.name}, updated ${formatDateTime(performance.data.generated_at, workspace.timezone)}`}
       />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="glass-plate mb-4 rounded-xl p-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SelectField label="Department" placeholder="Whole company" options={departments} value={url.get("department")} onChange={(e) => url.set({ department: e.target.value, agent: "" })} />
         {can("agents.read") && <SelectField label="AI employee" placeholder="All" options={agents} value={url.get("agent")} onChange={(e) => url.set({ agent: e.target.value, department: "" })} />}
         <SelectField label="Period" options={PERIODS} value={days} onChange={(e) => url.set({ days: e.target.value === "30" ? "" : e.target.value, from: "", to: "" })} />
@@ -72,8 +72,10 @@ function View({ data, scope }: { data: Data; scope: Scope }) {
     <div className="space-y-6">
       <Alerts data={data} scope={scope} />
       <section aria-labelledby="figures">
+        <div className="glass-plate mb-3 w-fit rounded-xl px-4 py-3">
         <h2 id="figures" className="font-semibold">{formatDay(data.period.since)} to {formatDay(data.period.until)}</h2>
-        <p className="text-muted mb-3 text-sm">Counted from this company&apos;s own records. {compared ? `Compared with ${formatDay(compared.since)} to ${formatDay(compared.until)}.` : ""}</p>
+        <p className="text-muted text-sm">Counted from this company&apos;s own records. {compared ? `Compared with ${formatDay(compared.since)} to ${formatDay(compared.until)}.` : ""}</p>
+        </div>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{data.measures.map((m) => <Figure key={m.code} measure={m} onOpen={() => setMeasure(m)} />)}</ul>
       </section>
       <Charts data={data} />

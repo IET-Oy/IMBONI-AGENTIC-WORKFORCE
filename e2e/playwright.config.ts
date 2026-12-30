@@ -42,7 +42,7 @@ export default defineConfig({
     { name: "tablet", use: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
     // The other tests run in the day look, which is the default.
-    { name: "evening", grep: /every page(?! is one sheet)/, use: { viewport: { width: 1366, height: 850 }, storageState: { cookies: [], origins: ["http://127.0.0.1:3000", "http://127.0.0.1:3100"].map((origin) => ({ origin, localStorage: [{ name: "imboni-look", value: "evening" }] })) } } },
+    { name: "evening", grep: /every page(?! floats over)/, use: { viewport: { width: 1366, height: 850 }, storageState: { cookies: [], origins: ["http://127.0.0.1:3000", "http://127.0.0.1:3100"].map((origin) => ({ origin, localStorage: [{ name: "imboni-look", value: "evening" }] })) } } },
   ],
   webServer: [
     // Answers in place of every AI provider, so no real key is used and nothing is paid.
