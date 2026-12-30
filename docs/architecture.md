@@ -144,7 +144,7 @@ that are really behind it, on every page, in both looks. Run it after changing a
 The one exception is the front page for visitors, `apps/web/public/landing/index.html`. The product owner chose its own dark look
 with a planet. It is a plain file without React, so visitors don't load the app. `proxy.ts` shows it at `/` to people who
 aren't signed in. Its libraries are unmodified copies in `vendor/`: three.js 0.143.0 (the planet's shaders depend on this version),
-Lenis 1.3.23, Google's Draco decoder and the Inter font. The logo is a copy of `packages/ui/src/imboni-logo.webp`.
+Lenis 1.3.23, Google's Draco decoder and the Inter font. The planet's three files are in `planet/`. The logo is a copy of `packages/ui/src/imboni-logo.webp`.
 
 ## Knowledge and integrations
 

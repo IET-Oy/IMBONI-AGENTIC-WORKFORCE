@@ -175,7 +175,7 @@ Nothing is deployed. A Supabase project for testing exists in Frankfurt with the
 |---|---|
 | Front page for visitors at `/` of the company app, with links to sign-up and sign-in. People who are signed in go to their company | Implemented |
 | Turning planet, for browsers with 3D graphics | Implemented. Without it, or if its files can't load, the page works on a dark background |
-| Planet files | Loaded from `api.getlayers.ai`. Move them to Imboni's own server once IET has **confirmed the right to use them** |
+| Planet files, libraries and font | Served by Imboni itself. The product owner confirmed the right to use the planet files on 30 December 2026 |
 | Search engines | Switched off (`noindex`), like the rest of the app, until Imboni opens to the public |
 | Privacy policy, terms, prices, contact address | **Missing**. IET has to supply them |
 
