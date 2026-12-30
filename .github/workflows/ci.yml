@@ -93,6 +93,9 @@ jobs:
         run: |
           set -a; . services/backend/.env.test; set +a
           scripts/check-backup.sh "$(scripts/backup.sh "$RUNNER_TEMP/backup")"
+      - name: What the sign-in service said
+        if: failure()
+        run: docker logs supabase_auth_imboni-workforce 2>&1 | grep -E '"level":"(error|fatal)"' | tail -20 || true
 
   browser:
     strategy:

@@ -11,6 +11,7 @@ import os
 import secrets
 import struct
 import time
+import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -258,7 +259,14 @@ def two_step(token: str) -> str:
         return answer.json()
 
     factor = post("", {"factor_type": "totp", "friendly_name": "test"})
-    challenge = post(f"/{factor['id']}/challenge", {})
+    try:
+        challenge = post(f"/{factor['id']}/challenge", {})
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code < 500:
+            raise
+        # Seen once in CI: Supabase's own service failed here. Asking again only makes a new question.
+        warnings.warn(f"The sign-in service failed once: {exc.response.text}", stacklevel=2)
+        challenge = post(f"/{factor['id']}/challenge", {})
     code = one_time_code(factor["totp"]["secret"])
     body = {"challenge_id": challenge["id"], "code": code}
     return str(post(f"/{factor['id']}/verify", body)["access_token"])
