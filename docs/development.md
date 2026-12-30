@@ -103,14 +103,4 @@ Tests find every tenant table and every company route by themselves. They fail i
 
 ## Deploying
 
-Not yet done. It needs:
-
-1. **Supabase project:** apply migrations with `supabase db push`. Turn on email confirmation, set the site address, allow `<web address>/**` as a redirect, and connect an email provider.
-2. **Database roles:** in the SQL editor, run `alter role imboni_api password '<strong password>'`, and the same for `imboni_platform` and `imboni_worker`, each with a different password. The APIs refuse to start with a role that bypasses row level security.
-3. **Backend host:** build `services/backend/Dockerfile` once and run it as four services. Set only the variables each one needs from `.env.example`.
-   - Company API: the default command
-   - Platform API: `uvicorn --factory imboni.platform.main:create_platform_app --host 0.0.0.0 --port 8000`
-   - Worker: `python -m imboni.worker`
-   - AI engine: `python -m imboni.engine`. Generate one `IMBONI_ENCRYPTION_KEY` for it and the company API, and keep a copy
-4. **Vercel:** two projects, with roots `apps/web` and `apps/admin`. Set the variables in each `.env.example`.
-5. **First administrator:** see [architecture](architecture.md#the-first-administrator).
+Prepared, not yet done. See [deployment](deployment.md).

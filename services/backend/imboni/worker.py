@@ -23,7 +23,9 @@ JOBS = {
 def run_once(database_url: str) -> bool:
     """Run every job. One failing job does not stop the others."""
     healthy = True
-    with psycopg.connect(database_url, autocommit=True, connect_timeout=10) as conn:
+    with psycopg.connect(
+        database_url, autocommit=True, connect_timeout=10, prepare_threshold=None
+    ) as conn:
         for name, statement in JOBS.items():
             error: str | None = None
             try:

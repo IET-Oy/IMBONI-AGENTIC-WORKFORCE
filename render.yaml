@@ -1,0 +1,78 @@
+# Test deployment of the backend on Render: one image, four services, each with only the
+# settings it needs. Steps: docs/deployment.md. Values marked `sync: false` are asked for once,
+# in Render's own form, and are never stored here.
+services:
+  - type: web
+    name: imboni-company-api
+    runtime: docker
+    region: frankfurt # keep it close to the database
+    plan: free # sleeps when unused; the first request then takes about a minute
+    rootDir: services/backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false # migrations are applied by hand first
+    envVars:
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_SECRET_KEY, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: WEB_ORIGIN, sync: false }
+      - { key: DB_POOL_SIZE, value: "5" }
+      - { key: IMBONI_ENCRYPTION_KEY, generateValue: true }
+
+  - type: worker
+    name: imboni-engine
+    runtime: docker
+    region: frankfurt
+    plan: starter # workers have no free plan
+    rootDir: services/backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python -m imboni.engine
+    autoDeploy: false
+    envVars:
+      - { key: WORKER_DATABASE_URL, sync: false }
+      - { key: ENGINE_WORKERS, value: "2" }
+      - key: SUPABASE_URL
+        fromService: { type: web, name: imboni-company-api, envVarKey: SUPABASE_URL }
+      - key: SUPABASE_SECRET_KEY
+        fromService: { type: web, name: imboni-company-api, envVarKey: SUPABASE_SECRET_KEY }
+      - key: DATABASE_URL
+        fromService: { type: web, name: imboni-company-api, envVarKey: DATABASE_URL }
+      - key: WEB_ORIGIN
+        fromService: { type: web, name: imboni-company-api, envVarKey: WEB_ORIGIN }
+      - key: IMBONI_ENCRYPTION_KEY
+        fromService: { type: web, name: imboni-company-api, envVarKey: IMBONI_ENCRYPTION_KEY }
+
+  - type: web
+    name: imboni-platform-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    rootDir: services/backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c "exec uvicorn --factory imboni.platform.main:create_platform_app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - { key: PLATFORM_DATABASE_URL, sync: false }
+      - { key: ADMIN_ORIGIN, sync: false }
+      - { key: DB_POOL_SIZE, value: "3" }
+      - key: SUPABASE_URL
+        fromService: { type: web, name: imboni-company-api, envVarKey: SUPABASE_URL }
+
+  - type: cron
+    name: imboni-worker
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    schedule: "*/5 * * * *"
+    rootDir: services/backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python -m imboni.worker --once
+    autoDeploy: false
+    envVars:
+      - key: WORKER_DATABASE_URL
+        fromService: { type: worker, name: imboni-engine, envVarKey: WORKER_DATABASE_URL }

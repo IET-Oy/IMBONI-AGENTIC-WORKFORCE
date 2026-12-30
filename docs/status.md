@@ -77,7 +77,7 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Administrators and platform audit log | Implemented |
 | Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 
-Nothing is deployed. Everything runs locally.
+Nothing is deployed. Everything runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds, all four services start from it, and the backend tests pass through a transaction pooler.
 
 ## Known limits
 
