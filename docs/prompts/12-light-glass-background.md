@@ -18,3 +18,5 @@ Then: "imboni logo does not change". It is used complete, with the word IMBONI i
 Later the same day, with the same picture cut out of its background: "Actuary I wanted this but the back background to be a
 transparent glass". So the colour is in the sheet and the glass behind it is clear. The dashboard follows the picture's
 arrangement, with real records in place of its sample numbers, and the Imboni logo stays as it is.
+
+And then: "The background should be clear as liquid glass".

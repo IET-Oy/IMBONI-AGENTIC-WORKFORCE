@@ -2,7 +2,7 @@
  * The glass design system. Everything that makes Imboni look like one sheet of glass
  * floating in soft light is here: change a value and every page follows.
  *
- * environment    the glass behind everything: clear, with only a few reflections. No picture and hardly any colour.
+ * environment    the liquid glass behind everything: clear, with a few large drops that bend the light at their edges. No picture.
  * glass-canvas   the one large sheet. Only one on a page. The coloured light is in this sheet.
  * glass-card     the cards that float on the sheet. Tinted and see-through, but they never blur.
  * glass-float    things above the sheet: dialogs, tooltips, toasts, the phone's navigation.
@@ -17,9 +17,8 @@
  */
 :root {
   /* Transparency: how much of its own colour each layer has. */
-  --air: light-dark(#f1f3fa, #11122a);
-  --pane: light-dark(rgb(206 200 246 / 0.34), rgb(70 70 150 / 0.3));
-  --clear: light-dark(rgb(255 255 255 / 0.5), rgb(226 226 255 / 0.08));
+  --air: light-dark(#e4ebf7, #0d0f24);
+  --pane: light-dark(rgb(206 200 246 / 0.24), rgb(70 70 150 / 0.3));
   --side: light-dark(rgb(246 236 255 / 0.3), rgb(16 17 48 / 0.24));
   --well: light-dark(rgb(60 56 150 / 0.09), rgb(10 10 36 / 0.36));
   --selected: light-dark(rgb(255 255 255 / 0.56), rgb(226 226 255 / 0.2));
@@ -28,7 +27,7 @@
   --glass-control-hover: light-dark(rgb(255 255 255 / 0.6), rgb(226 226 255 / 0.16));
   --scrim: light-dark(rgb(44 42 96 / 0.32), rgb(8 8 26 / 0.58));
   /* Backdrop blur. */
-  --pane-blur: blur(18px) saturate(120%);
+  --pane-blur: blur(10px) saturate(130%);
   --float-blur: blur(24px) saturate(140%);
   /* Lit edges and reflections. */
   --edge-lit: light-dark(rgb(255 255 255 / 0.9), rgb(255 250 245 / 0.46));
@@ -50,11 +49,17 @@
   --pane-gap: clamp(0.5rem, 5vmin - 0.9rem, 4rem);
   /* Animation. */
   --glass-ease: 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* The drops of liquid glass at the back: inside, lit edge, dark edge, and the colours that light breaks into. */
+  --lens-soft: light-dark(rgb(255 255 255 / 0.42), rgb(150 165 255 / 0.07));
+  --lens-lit: light-dark(rgb(255 255 255 / 0.95), rgb(210 220 255 / 0.2));
+  --lens-dim: light-dark(rgb(86 112 190 / 0.2), rgb(0 0 0 / 0.4));
+  --lens-pink: light-dark(rgb(238 150 226 / 0.2), rgb(190 90 200 / 0.16));
+  --lens-cyan: light-dark(rgb(96 208 240 / 0.26), rgb(60 170 210 / 0.16));
   /* The light in the sheet. */
-  --glow-pink: light-dark(rgb(240 176 232 / 0.85), rgb(150 66 158 / 0.45));
-  --glow-violet: light-dark(rgb(196 178 246 / 0.8), rgb(92 74 190 / 0.5));
-  --glow-blue: light-dark(rgb(164 194 250 / 0.85), rgb(44 84 190 / 0.45));
-  --glow-cyan: light-dark(rgb(160 230 246 / 0.9), rgb(26 124 158 / 0.4));
+  --glow-pink: light-dark(rgb(240 170 230 / 0.62), rgb(150 66 158 / 0.45));
+  --glow-violet: light-dark(rgb(190 172 246 / 0.56), rgb(92 74 190 / 0.5));
+  --glow-blue: light-dark(rgb(152 186 250 / 0.62), rgb(44 84 190 / 0.45));
+  --glow-cyan: light-dark(rgb(140 224 244 / 0.68), rgb(26 124 158 / 0.4));
 }
 
 body::before {
@@ -64,7 +69,13 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(118deg, transparent 8%, var(--clear) 18% 24%, transparent 34% 66%, var(--clear) 76%, transparent 88%),
+    radial-gradient(34vmax 25vmax at 3% 6%, var(--lens-soft) 0 32%, transparent 84%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-cyan) 100%, transparent 107%),
+    radial-gradient(30vmax 34vmax at 101% 96%, var(--lens-soft) 0 32%, transparent 82%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-pink) 100%, transparent 107%),
+    radial-gradient(44vmax 15vmax at 66% -3%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-pink) 100%, transparent 107%),
+    radial-gradient(40vmax 14vmax at 30% 102%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-cyan) 100%, transparent 107%),
+    radial-gradient(9vmax 16vmax at 0% 62%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-pink) 100%, transparent 107%),
+    radial-gradient(9vmax 13vmax at 100% 34%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-cyan) 100%, transparent 107%),
+    linear-gradient(135deg, var(--lens-cyan), transparent 30% 66%, var(--lens-pink)),
     var(--air);
 }
 
@@ -195,6 +206,9 @@ body::before {
     --pane: light-dark(#e6e2f6, #2a2a58);
     --float: light-dark(#f3f1fb, #1b1b3c);
     --surface: light-dark(#f3f1fb, #20204a);
+    --lens-soft: transparent;
+    --lens-lit: transparent;
+    --lens-dim: transparent;
     --glow-pink: transparent;
     --glow-violet: transparent;
     --glow-blue: transparent;
