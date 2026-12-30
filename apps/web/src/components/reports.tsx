@@ -102,7 +102,7 @@ export function ReportView({ reportId }: { reportId: string }) {
                 ["Rejected", data.approvals_rejected], ["Messages sent", data.messages_sent],
                 ["Documents uploaded", data.documents_uploaded],
               ] as const).map(([label, value]) => (
-                <div key={label} className="border-line bg-surface rounded-xl border p-4">
+                <div key={label} className="glass-card rounded-xl border p-4">
                   <dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value.toLocaleString("en")}</dd>
                 </div>
               ))}

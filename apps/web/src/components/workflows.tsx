@@ -156,7 +156,7 @@ function Overview() {
 function Tile({ label, value, note, view }: { label: string; value: ReactNode; note?: string; view?: string }) {
   const { workspace } = useWorkspace();
   return (
-    <div className="border-line bg-surface rounded-xl border p-4">
+    <div className="glass-card rounded-xl border p-4">
       <dt className="text-muted text-sm">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
       {note && <dd className="text-muted text-sm">{note}</dd>}

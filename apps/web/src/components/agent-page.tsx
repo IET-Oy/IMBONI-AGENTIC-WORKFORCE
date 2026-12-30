@@ -250,7 +250,7 @@ function Figures({ agent }: { agent: Agent }) {
               ["Open tasks", data.open], ["Overdue", data.overdue], ["Completed in 30 days", data.completed_last_30_days],
               ["Finished on time", data.completed_with_due_date ? `${Math.round((100 * data.completed_on_time) / data.completed_with_due_date)}%` : "No data"],
             ] as const).map(([label, value]) => (
-              <div key={label} className="border-line bg-surface rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value}</dd></div>
+              <div key={label} className="glass-card rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value}</dd></div>
             ))}
           </dl>
           <p className="text-muted mt-2 text-sm">Counted from tasks assigned to {agent.display_name}, {formatDateTime(data.as_of, workspace.timezone)}.</p>

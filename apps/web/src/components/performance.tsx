@@ -110,7 +110,7 @@ function Figure({ measure, onOpen }: { measure: Measure; onOpen: () => void }) {
   const { can } = useWorkspace();
   const moved = movement(measure);
   return (
-    <li className="border-line bg-surface min-w-0 rounded-xl border p-4 text-sm">
+    <li className="glass-card min-w-0 rounded-xl border p-4 text-sm">
       <h3 className="text-muted">{measure.name}</h3>
       <p className="mt-1 text-2xl font-semibold">{measure.value === null ? "No data" : figure(measure.value, measure.unit)}</p>
       {moved && <p className={TONES[moved.tone]}>{moved.text}</p>}

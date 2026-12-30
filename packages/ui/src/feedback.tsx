@@ -63,7 +63,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "good
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`border-line bg-surface rounded-xl border ${className}`}>{children}</section>;
+  return <section className={`glass-card rounded-xl border ${className}`}>{children}</section>;
 }
 
 export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {

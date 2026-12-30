@@ -4,16 +4,16 @@
 @source "./";
 
 :root {
-  color-scheme: dark;
-  /* Behind the picture, and until it has arrived. */
-  --canvas: light-dark(#ddd8d1, #1d191c);
-  /* Tints on the glass. They have to stay readable over every part of the room: see e2e/tests/glass.spec.ts. */
-  --surface: light-dark(rgb(255 255 255 / 0.42), rgb(16 12 14 / 0.36));
-  --sunken: light-dark(rgb(70 54 42 / 0.09), rgb(255 255 255 / 0.08));
-  --line: light-dark(rgb(70 54 42 / 0.17), rgb(255 255 255 / 0.13));
-  --control: light-dark(#776c64, #a39b98);
-  --ink: light-dark(#1b1613, #fbf9f8);
-  --muted: light-dark(#3f362f, #ddd6d2);
+  color-scheme: light;
+  /* Behind the light. */
+  --canvas: light-dark(#fbfafc, #11141b);
+  /* Tints on the glass. They have to stay readable over every part of the light: see e2e/tests/glass.spec.ts. */
+  --surface: light-dark(color-mix(in oklab, var(--tint) 12%, rgb(255 255 255 / 0.62)), rgb(255 255 255 / 0.075));
+  --sunken: light-dark(rgb(50 50 80 / 0.07), rgb(255 255 255 / 0.08));
+  --line: light-dark(rgb(50 50 80 / 0.13), rgb(255 255 255 / 0.13));
+  --control: light-dark(#6c6c7e, #98a2b0);
+  --ink: light-dark(#191822, #f7f9fc);
+  --muted: light-dark(#41404f, #d0d8e2);
   --brand: light-dark(#07493c, #7fe3d4);
   --brand-strong: light-dark(#04342b, #a8f0e4);
   --on-brand: light-dark(#ffffff, #06211c);
@@ -27,7 +27,7 @@
   --series-2: light-dark(#a35f00, #c98a1c);
 }
 
-[data-look="day"] { color-scheme: light; }
+[data-look="evening"] { color-scheme: dark; }
 [data-look="device"] { color-scheme: light dark; }
 
 @theme inline {
@@ -63,7 +63,7 @@
   }
   /* The browser draws these lists itself, outside the glass. */
   option {
-    background: light-dark(#fbf9f7, #1b181a);
+    background: light-dark(#ffffff, #161a23);
     color: var(--ink);
   }
   * {

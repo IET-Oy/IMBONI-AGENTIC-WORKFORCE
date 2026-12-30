@@ -32,7 +32,7 @@ Updated 2026-12-30, after Prompt 7 (governance, approvals and performance).
 
 | Feature | Status |
 |---|---|
-| Floating glass on every page of the company app and platform administration | Implemented |
+| Clear floating glass on every page of the company app and platform administration, with a light tint for each kind of page | Implemented |
 | Evening and day looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
 | Layouts for phones, folded and unfolded phones, tablets, desktops and large monitors | Implemented. Tested at those sizes in Chromium, not on real devices |
 | Finding a page by name (Ctrl or Command with K), and a dock with shortcuts on large screens | Implemented |

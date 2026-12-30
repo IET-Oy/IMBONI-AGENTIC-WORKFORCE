@@ -65,8 +65,8 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
       <a href="#content" className="bg-brand text-on-brand sr-only z-50 rounded-lg p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <GlassScreen dock={dock} className="flex flex-col overflow-hidden md:grid md:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside aria-label="Navigation" className="md:flex md:min-h-0 md:flex-col md:overflow-y-auto md:bg-(--side) md:p-2 lg:p-5">
+      <GlassScreen dock={dock} className="flex flex-col overflow-hidden md:grid md:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside aria-label="Navigation" className="md:flex md:min-h-0 md:flex-col md:m-2 md:overflow-y-auto md:rounded-[calc(var(--pane-radius)-0.5rem)] md:bg-(--side) md:p-1 md:shadow-(--card-shadow) lg:m-3 lg:p-4">
           <Link href={home} className="mb-4 hidden rounded-lg pt-1 md:flex md:justify-center lg:justify-start">
             <span className="lg:hidden"><Logo compact /></span>
             <span className="hidden lg:inline">

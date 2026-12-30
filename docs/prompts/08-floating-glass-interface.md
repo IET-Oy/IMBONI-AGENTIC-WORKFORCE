@@ -3,6 +3,8 @@
 > The reference image is not in this repository, because the photo in it isn't ours. It shows a dark, smoky sheet of glass
 > in front of a living room at dusk: a slightly darker side column, a pale highlight on the selected page, dark inner panels
 > without strong outlines, a near-black tooltip, and a small separate dock with icons to the left of the sheet.
+>
+> **Changed on 30 December 2026** by `09-clear-pastel-glass.md`: no room, no picture, light pastel glass. Where the two differ, 09 counts.
 
 Use the attached reference image as the PRIMARY visual design reference.
 

@@ -149,7 +149,7 @@ function Canvas({ graph, selected, onSelect, problems, statuses, onChange, onDro
 
 /** The drawing of a workflow. Everything it can do is also possible in the list of steps. */
 export const WorkflowCanvas = ({ className = "h-[60vh] min-h-96", ...props }: Props & { className?: string }) => (
-  <div className={`border-line bg-surface workflow-canvas overflow-hidden rounded-xl border ${className}`}>
+  <div className={`glass-card workflow-canvas overflow-hidden rounded-xl border ${className}`}>
     <ReactFlowProvider><Canvas {...props} /></ReactFlowProvider>
   </div>
 );

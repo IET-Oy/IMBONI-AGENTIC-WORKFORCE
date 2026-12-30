@@ -98,21 +98,22 @@ The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performa
 
 ## The glass interface
 
-Both apps are one sheet of glass that floats in a room. All of it comes from `packages/ui`:
+Both apps are one sheet of clear, lightly tinted glass that floats in soft light. All of it comes from `packages/ui`:
 
-- `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
-  for the one sheet, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
-- `theme.css` holds the colours. Cards are only a tint (`--surface`). They never blur by themselves, which keeps pages fast.
+- `glass.css` holds the tokens (tints, transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
+  for the one sheet, `glass-card` for the cards that float on it, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
+- `theme.css` holds the colours. They never blur by themselves, which keeps pages fast.
 - `glass.tsx` and `app-shell.tsx` place every page inside the sheet. The sheet stands still and `#content` scrolls.
-- `look.tsx` holds the choice between Evening (the default), Day and the device's own setting. It is kept in the browser.
-- The two pictures of the room are ours, rendered by `scripts/scenery/room.py`. Only the one in use is downloaded.
+- `look.tsx` holds the choice between Day (the default), Evening and the device's own setting. It is kept in the browser.
+- `tint.tsx` holds which page has which tint. It sets `data-tint` on the page, `glass.css` turns that into one colour
+  (`--tint`), and every layer of glass is mixed from it. **A new page:** add its address to `TINTS`, or it stays pink.
+- Behind the glass there is only soft light, made in `glass.css`. There is no picture.
 
 From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock
-appears from 80rem. Without `backdrop-filter`, or when the device asks for less transparency or more contrast, the glass
-becomes solid.
+appears from 80rem. When the device asks for less transparency or more contrast, the glass becomes solid.
 
 The accessibility checker can't judge text on glass. `readable()` in `e2e/tests/support.ts` compares each text with the pixels
-that are really behind it, on every page, in both looks. Run it after changing a colour or a picture.
+that are really behind it, on every page, in both looks. Run it after changing a colour.
 
 ## Knowledge and integrations
 

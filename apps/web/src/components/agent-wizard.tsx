@@ -118,7 +118,7 @@ function TemplateStep({ onChoose }: { onChoose: (template?: AgentTemplate) => vo
               <h3 className="mb-3 font-semibold">{kind === "private" ? "Your company's templates" : "Default templates"}</h3>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {items.map((template) => (
-                  <li key={template.id ?? template.code} className="border-line bg-surface flex flex-col rounded-xl border p-4 text-sm">
+                  <li key={template.id ?? template.code} className="glass-card flex flex-col rounded-xl border p-4 text-sm">
                     <div className="flex items-start gap-3">
                       <Portrait id={template.portrait_id} name={template.name} />
                       <div className="min-w-0"><h4 className="text-base font-semibold wrap-break-word">{template.name}</h4><p className="text-muted wrap-break-word">{template.profile.job_title}</p></div>

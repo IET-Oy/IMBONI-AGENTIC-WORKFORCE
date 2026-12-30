@@ -52,7 +52,7 @@ function Figures({ data }: { data: Data }) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         {tiles.filter((tile) => !tile.needs || can(tile.needs)).map(({ label, value, path, alert }) => (
           <li key={label}>
-            <Link href={`/w/${workspace.id}${path}`} className="border-line bg-surface hover:border-control hover:bg-sunken transition-colors block rounded-xl border p-4">
+            <Link href={`/w/${workspace.id}${path}`} className="glass-card hover:border-control hover:bg-sunken transition-colors block rounded-xl border p-4">
               <span className="text-muted block text-sm">{label}</span>
               <span className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="text-3xl font-semibold">{value.toLocaleString("en")}</span>

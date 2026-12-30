@@ -40,7 +40,7 @@ function UsageView({ usage }: { usage: AIUsage }) {
           ["Estimated cost", money(totals.cost_micros)], ["AI requests", totals.requests.toLocaleString("en")],
           ["Pieces of work", usage.runs.toLocaleString("en")], ["Failed work", usage.failed_runs.toLocaleString("en")],
         ] as const).map(([label, value]) => (
-          <div key={label} className="border-line bg-surface min-w-0 rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold wrap-break-word">{value}</dd></div>
+          <div key={label} className="glass-card min-w-0 rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold wrap-break-word">{value}</dd></div>
         ))}
       </dl>
       <Card className="space-y-4 p-4 sm:p-5">

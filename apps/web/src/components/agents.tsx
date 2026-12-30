@@ -63,7 +63,7 @@ export function Agents() {
           <>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.items.map((agent) => (
-                <li key={agent.id} className="border-line bg-surface flex flex-col rounded-xl border p-5 text-sm">
+                <li key={agent.id} className="glass-card flex flex-col rounded-xl border p-5 text-sm">
                   <div className="flex items-start gap-3">
                     <Portrait id={agent.portrait_id} name={agent.display_name} />
                     <div className="min-w-0 flex-1">
