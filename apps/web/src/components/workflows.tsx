@@ -158,7 +158,7 @@ function Tile({ label, value, note, view }: { label: string; value: ReactNode; n
   return (
     <div className="glass-card rounded-xl border p-4">
       <dt className="text-muted text-sm">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+      <dd className="figure mt-2 text-3xl tabular-nums">{value}</dd>
       {note && <dd className="text-muted text-sm">{note}</dd>}
       {view && <dd><Link href={`/w/${workspace.id}/workflows?tab=runs&view=${view}`} className="text-brand mt-1 inline-flex min-h-8 items-center text-sm font-semibold underline underline-offset-4">See runs<span className="sr-only">: {label}</span></Link></dd>}
     </div>

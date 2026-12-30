@@ -43,7 +43,7 @@ export function Notifications() {
                     <li key={item.id}>
                       <Link href={`/w/${workspace.id}/${place(item)}`} onClick={() => setShown(false)} className="hover:bg-sunken block py-3">
                         <span className={`block wrap-break-word ${item.is_read ? "" : "font-semibold"}`}>{!item.is_read && <span className="sr-only">Unread: </span>}{item.title}</span>
-                        <span className="text-muted">{formatDateTime(item.created_at, workspace.timezone)}</span>
+                        <span className="text-muted italic">{formatDateTime(item.created_at, workspace.timezone)}</span>
                       </Link>
                     </li>
                   ))}

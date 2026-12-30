@@ -11,18 +11,18 @@ const GROUPS: NavGroup[] = [
   {
     label: "Customers",
     items: [
-      { href: "/", label: "Overview", icon: Gauge, primary: true },
-      { href: "/companies", label: "Companies", icon: Building2, primary: true },
-      { href: "/accounts", label: "Accounts", icon: UsersRound, primary: true },
+      { href: "/", label: "Overview", icon: Gauge, color: "#2f74e0", primary: true },
+      { href: "/companies", label: "Companies", icon: Building2, color: "#c95f17", primary: true },
+      { href: "/accounts", label: "Accounts", icon: UsersRound, color: "#128089", primary: true },
     ],
   },
   {
     label: "Service",
     items: [
-      { href: "/plans", label: "Plans", icon: CreditCard },
-      { href: "/settings", label: "Settings", icon: Settings },
-      { href: "/staff", label: "Administrators", icon: ShieldUser },
-      { href: "/audit", label: "Audit log", icon: ScrollText },
+      { href: "/plans", label: "Plans", icon: CreditCard, color: "#1f8a50" },
+      { href: "/settings", label: "Settings", icon: Settings, color: "#6b6f78" },
+      { href: "/staff", label: "Administrators", icon: ShieldUser, color: "#5560d8" },
+      { href: "/audit", label: "Audit log", icon: ScrollText, color: "#cf433b" },
     ],
   },
 ];

@@ -54,7 +54,7 @@ function AgentView({ agent }: { agent: Agent }) {
       <header className="mb-6 flex flex-wrap items-center gap-5">
         <Portrait id={agent.portrait_id} name={agent.display_name} size="lg" />
         <div className="min-w-0 flex-1 basis-60">
-          <h1 className="text-2xl font-semibold tracking-tight wrap-break-word md:text-3xl">{agent.display_name}</h1>
+          <h1 className="text-3xl wrap-break-word md:text-4xl">{agent.display_name}</h1>
           <p className="wrap-break-word">{agent.job_title}{agent.department_name && ` in ${agent.department_name}`}</p>
           <p className="text-muted mt-1 mb-2 text-sm wrap-break-word">
             #{agent.hashtag}{agent.previous_hashtags.length > 0 && `, before that ${agent.previous_hashtags.map((h) => `#${h}`).join(", ")}`}
@@ -250,7 +250,7 @@ function Figures({ agent }: { agent: Agent }) {
               ["Open tasks", data.open], ["Overdue", data.overdue], ["Completed in 30 days", data.completed_last_30_days],
               ["Finished on time", data.completed_with_due_date ? `${Math.round((100 * data.completed_on_time) / data.completed_with_due_date)}%` : "No data"],
             ] as const).map(([label, value]) => (
-              <div key={label} className="glass-card rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value}</dd></div>
+              <div key={label} className="glass-card rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="figure mt-2 text-3xl">{value}</dd></div>
             ))}
           </dl>
           <p className="text-muted mt-2 text-sm">Counted from tasks assigned to {agent.display_name}, {formatDateTime(data.as_of, workspace.timezone)}.</p>

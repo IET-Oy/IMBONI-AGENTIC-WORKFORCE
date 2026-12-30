@@ -1,6 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { Building2, CircleOff, CirclePause, Sparkles, UserRoundX, UsersRound } from "lucide-react";
+import { Tile } from "@ui/meter";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
 import { formatBytes } from "@ui/format";
 import { QueryState } from "@ui/query-state";
@@ -18,22 +20,21 @@ export function Overview() {
       <QueryState query={overview}>
         {(data) => {
           const tiles = [
-            ["Active companies", data.companies_active, "/companies?status=active"],
-            ["New in 30 days", data.companies_new_30_days, "/companies"],
-            ["Suspended companies", data.companies_suspended, "/companies?status=suspended"],
-            ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled"],
-            ["Active accounts", data.accounts_active, "/accounts?status=active"],
-            ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended"],
+            ["Active companies", data.companies_active, "/companies?status=active", Building2],
+            ["New in 30 days", data.companies_new_30_days, "/companies", Sparkles],
+            ["Suspended companies", data.companies_suspended, "/companies?status=suspended", CirclePause],
+            ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled", CircleOff],
+            ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound],
+            ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended", UserRoundX],
           ] as const;
           const asOf = Date.parse(data.as_of);
           return (
             <>
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-                {tiles.map(([label, value, href]) => (
+                {tiles.map(([label, value, href, icon]) => (
                   <li key={label}>
-                    <Link href={href} className="glass-card hover:border-control hover:bg-sunken transition-colors block rounded-xl border p-4">
-                      <span className="text-muted block text-sm">{label}</span>
-                      <span className="mt-1 block text-3xl font-semibold">{value.toLocaleString("en")}</span>
+                    <Link href={href} className="glass-card hover:border-control hover:bg-sunken transition-colors block h-full rounded-xl border p-4">
+                      <Tile label={label} value={value} icon={icon} />
                     </Link>
                   </li>
                 ))}

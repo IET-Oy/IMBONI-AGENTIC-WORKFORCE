@@ -103,7 +103,7 @@ export function ReportView({ reportId }: { reportId: string }) {
                 ["Documents uploaded", data.documents_uploaded],
               ] as const).map(([label, value]) => (
                 <div key={label} className="glass-card rounded-xl border p-4">
-                  <dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value.toLocaleString("en")}</dd>
+                  <dt className="text-muted text-sm">{label}</dt><dd className="figure mt-2 text-3xl">{value.toLocaleString("en")}</dd>
                 </div>
               ))}
             </dl>

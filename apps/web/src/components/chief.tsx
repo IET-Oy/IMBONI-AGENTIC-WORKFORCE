@@ -123,7 +123,7 @@ function Ask({ overview }: { overview: ChiefOverview }) {
           </div>
         )}
         <dl className="grid grid-cols-2 gap-3">
-          {facts.map(([count, label]) => <div key={label} className="flex flex-col-reverse"><dt className="text-muted">{label}</dt><dd className="text-2xl font-semibold tabular-nums">{count}</dd></div>)}
+          {facts.map(([count, label]) => <div key={label} className="flex flex-col-reverse"><dt className="text-muted">{label}</dt><dd className="figure text-3xl tabular-nums">{count}</dd></div>)}
         </dl>
         <p className="text-muted mt-4">As of {formatDateTime(overview.as_of, workspace.timezone)}</p>
         <p className="mt-3">You don&apos;t have to go through the Chief of Staff. <Link href={`/w/${workspace.id}/tasks`} className={link}>Give a department a task directly</Link></p>

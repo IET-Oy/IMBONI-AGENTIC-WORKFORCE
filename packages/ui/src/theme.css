@@ -1,20 +1,22 @@
 @import "tailwindcss";
-@import "@fontsource-variable/instrument-sans";
+/* The width axis is for tall numbers, the italics for names, dates and remarks. */
+@import "@fontsource-variable/instrument-sans/standard.css";
+@import "@fontsource-variable/instrument-sans/standard-italic.css";
 @import "./glass.css";
 @source "./";
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   /* Behind the light. */
   --canvas: var(--air);
   /* Tints on the glass. They have to stay readable over every part of the light: see e2e/tests/glass.spec.ts. */
-  --surface: light-dark(color-mix(in oklab, var(--tint) 5%, transparent), rgb(255 255 255 / 0.075));
-  --sunken: light-dark(rgb(50 50 80 / 0.07), rgb(255 255 255 / 0.08));
-  --line: light-dark(rgb(50 50 80 / 0.13), rgb(255 255 255 / 0.13));
-  --control: light-dark(#6c6c7e, #98a2b0);
-  --ink: light-dark(#191822, #f7f9fc);
-  --muted: light-dark(#41404f, #d0d8e2);
-  --brand: light-dark(#07493c, #7fe3d4);
+  --surface: light-dark(rgb(255 255 255 / 0.34), rgb(20 14 11 / 0.36));
+  --sunken: light-dark(rgb(40 42 50 / 0.07), rgb(255 248 242 / 0.08));
+  --line: light-dark(rgb(40 42 50 / 0.14), rgb(255 248 242 / 0.12));
+  --control: light-dark(#64666f, #aaa29b);
+  --ink: light-dark(#17181c, #fdfbf9);
+  --muted: light-dark(#3d3f47, #ece7e2);
+  --brand: light-dark(#07493c, #8fe9db);
   --brand-strong: light-dark(#04342b, #a8f0e4);
   --on-brand: light-dark(#ffffff, #06211c);
   --brand-soft: light-dark(rgb(10 140 114 / 0.16), rgb(14 104 92 / 0.42));
@@ -27,12 +29,18 @@
   --series-2: light-dark(#a35f00, #c98a1c);
 }
 
-[data-look="evening"] { color-scheme: dark; }
+[data-look="day"] { color-scheme: light; }
 [data-look="device"] { color-scheme: light dark; }
 
 @theme inline {
   /* A little below the usual 48rem, so an unfolded phone gets the layout with a side column. */
   --breakpoint-md: 41rem;
+  /* Round corners like those of a phone's widgets. */
+  --radius-md: 0.8rem;
+  --radius-lg: 1.05rem;
+  --radius-xl: 1.7rem;
+  --radius-2xl: 1.8rem;
+  --radius-3xl: 2.1rem;
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --color-canvas: var(--canvas);
   --color-selected: var(--selected);
@@ -63,7 +71,7 @@
   }
   /* The browser draws these lists itself, outside the glass. */
   option {
-    background: light-dark(color-mix(in oklab, var(--tint) 10%, #fff), #161a23);
+    background: light-dark(#f4f5f7, #1a1614);
     color: var(--ink);
   }
   * {
@@ -86,4 +94,15 @@
       transition: none !important;
     }
   }
+}
+
+/* Outside the layers, so a title is bold whatever else it is given. */
+h1, h2 { font-weight: 700; letter-spacing: -0.02em; }
+
+/* A tall, narrow number, like the clock of a phone. */
+@utility figure {
+  font-stretch: 78%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }

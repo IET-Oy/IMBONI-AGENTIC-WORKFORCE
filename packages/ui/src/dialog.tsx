@@ -22,14 +22,14 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       className="glass-float text-ink m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl p-5 backdrop:bg-(--scrim) sm:p-6"
     >
       <div className="mb-4 flex items-start justify-between gap-4">
-        <h2 id={titleId} className="min-w-0 pt-2 text-lg font-semibold wrap-break-word">
+        <h2 id={titleId} className="min-w-0 pt-2 text-xl wrap-break-word">
           {title}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="text-muted hover:bg-sunken grid size-11 shrink-0 place-items-center rounded-lg"
+          className="bg-sunken grid size-11 shrink-0 place-items-center rounded-full hover:bg-selected"
         >
           <X aria-hidden className="size-5" />
         </button>

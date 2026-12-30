@@ -17,40 +17,40 @@ import { meQuery, workspaceQuery } from "@/lib/api/queries";
 import { Notifications } from "./notifications";
 import { WorkspaceContext } from "./workspace-context";
 
-type Item = { path: string; label: string; icon: LucideIcon; needs?: Permission | Permission[]; primary?: boolean };
+type Item = { path: string; label: string; icon: LucideIcon; color: string; needs?: Permission | Permission[]; primary?: boolean };
 const NAV: { label: string; items: Item[] }[] = [
   {
     label: "Work",
     items: [
-      { path: "", label: "Dashboard", icon: LayoutDashboard, primary: true },
-      { path: "/chief", label: "Chief of Staff", icon: Network, needs: "agents.read" },
-      { path: "/tasks", label: "Tasks", icon: ListTodo, needs: "tasks.read", primary: true },
-      { path: "/workflows", label: "Workflows", icon: Workflow, needs: ["workflows.read", "workflows.run"] },
-      { path: "/work", label: "AI work", icon: BriefcaseBusiness, needs: "agents.read" },
-      { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
-      { path: "/messages", label: "Messages", icon: MessagesSquare, needs: "messages.read", primary: true },
-      { path: "/documents", label: "Documents", icon: FileText, needs: "documents.read" },
-      { path: "/performance", label: "Performance", icon: Gauge, needs: "reports.read" },
-      { path: "/reports", label: "Reports", icon: ChartNoAxesColumn, needs: "reports.read" },
+      { path: "", label: "Dashboard", icon: LayoutDashboard, color: "#2f74e0", primary: true },
+      { path: "/chief", label: "Chief of Staff", icon: Network, color: "#7d55d6", needs: "agents.read" },
+      { path: "/tasks", label: "Tasks", icon: ListTodo, color: "#c95f17", needs: "tasks.read", primary: true },
+      { path: "/workflows", label: "Workflows", icon: Workflow, color: "#5560d8", needs: ["workflows.read", "workflows.run"] },
+      { path: "/work", label: "AI work", icon: BriefcaseBusiness, color: "#128089", needs: "agents.read" },
+      { path: "/approvals", label: "Approvals", icon: ShieldCheck, color: "#1f8a50", needs: "approvals.read", primary: true },
+      { path: "/messages", label: "Messages", icon: MessagesSquare, color: "#1f8a50", needs: "messages.read", primary: true },
+      { path: "/documents", label: "Documents", icon: FileText, color: "#a4700c", needs: "documents.read" },
+      { path: "/performance", label: "Performance", icon: Gauge, color: "#c9437c", needs: "reports.read" },
+      { path: "/reports", label: "Reports", icon: ChartNoAxesColumn, color: "#2f74e0", needs: "reports.read" },
     ],
   },
   {
     label: "Workforce",
     items: [
-      { path: "/agents", label: "AI employees", icon: Bot, needs: "agents.read" },
-      { path: "/departments", label: "Departments", icon: Building2 },
-      { path: "/members", label: "People", icon: UsersRound, needs: "members.read" },
+      { path: "/agents", label: "AI employees", icon: Bot, color: "#7d55d6", needs: "agents.read" },
+      { path: "/departments", label: "Departments", icon: Building2, color: "#c95f17" },
+      { path: "/members", label: "People", icon: UsersRound, color: "#128089", needs: "members.read" },
     ],
   },
   {
     label: "Company",
     items: [
-      { path: "/roles", label: "Roles", icon: KeyRound },
-      { path: "/governance", label: "Governance", icon: Scale, needs: "agents.read" },
-      { path: "/ai", label: "AI settings", icon: SlidersHorizontal, needs: "ai.manage" },
-      { path: "/integrations", label: "Integrations", icon: Plug },
-      { path: "/audit", label: "Audit log", icon: ScrollText, needs: "audit.read" },
-      { path: "/settings", label: "Settings", icon: Settings },
+      { path: "/roles", label: "Roles", icon: KeyRound, color: "#a4700c" },
+      { path: "/governance", label: "Governance", icon: Scale, color: "#5560d8", needs: "agents.read" },
+      { path: "/ai", label: "AI settings", icon: SlidersHorizontal, color: "#6b6f78", needs: "ai.manage" },
+      { path: "/integrations", label: "Integrations", icon: Plug, color: "#c9437c" },
+      { path: "/audit", label: "Audit log", icon: ScrollText, color: "#cf433b", needs: "audit.read" },
+      { path: "/settings", label: "Settings", icon: Settings, color: "#6b6f78" },
     ],
   },
 ];

@@ -9,7 +9,7 @@ const VARIANTS = {
 };
 
 export const buttonClass = (variant: keyof typeof VARIANTS = "primary") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]}`;
 
 export function Button({
   variant,

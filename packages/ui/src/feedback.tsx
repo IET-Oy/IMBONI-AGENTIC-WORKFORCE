@@ -31,7 +31,7 @@ export function ErrorState({ error, retry }: { error: Error; retry: () => void }
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="px-4 py-12 text-center">
-      <p className="font-semibold">{title}</p>
+      <p className="text-lg font-bold">{title}</p>
       {children && <div className="text-muted mt-1 text-sm">{children}</div>}
     </div>
   );
@@ -56,7 +56,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "good
     bad: "bg-bad-soft text-bad",
   }[tone];
   return (
-    <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${style}`}>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${style}`}>
       {children}
     </span>
   );
@@ -70,8 +70,8 @@ export function PageHeader({ title, description, action }: { title: string; desc
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight wrap-break-word md:text-3xl">{title}</h1>
-        {description && <p className="text-muted mt-1">{description}</p>}
+        <h1 className="text-3xl wrap-break-word md:text-4xl">{title}</h1>
+        {description && <p className="text-muted mt-1.5 italic">{description}</p>}
       </div>
       {action}
     </header>

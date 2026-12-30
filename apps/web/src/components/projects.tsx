@@ -26,7 +26,7 @@ const VIEWS = [["active", "Active"], ["completed", "Completed"], ["archived", "A
 /** Progress as a bar with its number, so it never depends on colour or shape alone. */
 export const Progress = ({ value, label }: { value: number; label: string }) => (
   <div className="flex items-center gap-3">
-    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="bg-sunken h-2 min-w-20 flex-1 overflow-hidden rounded-full">
+    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="bg-(--well) h-4 min-w-20 flex-1 overflow-hidden rounded-full">
       <div className="bg-brand h-full rounded-full" style={{ width: `${value}%` }} />
     </div>
     <span className="text-muted text-sm tabular-nums">{value}%</span>

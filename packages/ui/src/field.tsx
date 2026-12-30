@@ -41,9 +41,9 @@ export function TextArea({ label, hint, ...props }: ComponentProps<"textarea"> &
 export function Checkbox({ label, hint, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
   const id = useId();
   return (
-    <div className="flex min-h-11 items-start gap-3 py-2">
-      <input id={id} type="checkbox" aria-describedby={hint ? `${id}-hint` : undefined} {...props} className="accent-brand mt-0.5 size-5 shrink-0" />
-      <div className="min-w-0 text-sm">
+    <div className="flex min-h-11 flex-row-reverse items-start justify-between gap-4 py-2">
+      <input id={id} type="checkbox" aria-describedby={hint ? `${id}-hint` : undefined} {...props} className="switch" />
+      <div className="min-w-0 flex-1 pt-1 text-sm">
         <label htmlFor={id} className={props.disabled ? "text-muted" : "font-medium"}>{label}</label>
         {hint && <p id={`${id}-hint`} className="text-muted">{hint}</p>}
       </div>

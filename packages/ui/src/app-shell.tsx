@@ -2,7 +2,7 @@
 import { Menu, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { buttonClass } from "./button";
 import { Dialog } from "./dialog";
 import { FindPage } from "./find-page";
@@ -12,7 +12,7 @@ import { LookChoice } from "./look";
 import { SignOutButton } from "./sign-out";
 import { usePageScroll } from "./use-page-scroll";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; primary?: boolean };
+export type NavItem = { href: string; label: string; icon: LucideIcon; primary?: boolean; /** Of its icon in the menu. */ color?: string };
 export type NavGroup = { label: string; items: NavItem[] };
 
 /**
@@ -40,14 +40,14 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
   const current = (href: string) => (pathname === href || (href !== home && pathname.startsWith(`${href}/`)) ? "page" : undefined);
   const primary = groups.flatMap((group) => group.items).filter((item) => item.primary);
   const tab = "text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-14 flex-col items-center justify-center gap-1 text-center text-xs font-medium";
-  const row = "lg:min-h-9 text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors";
+  const row = "lg:min-h-10 text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-11 items-center gap-3 rounded-full px-2 text-sm font-medium transition-colors";
   const list = (onNavigate?: () => void) =>
     groups.map((group) => (
       <div key={group.label} className="mb-3">
-        <p className="text-muted px-3 pb-1 text-xs font-semibold">{group.label}</p>
-        {group.items.map(({ href, label, icon: Icon }) => (
+        <p className="px-3 pt-1 pb-1.5 text-sm font-bold">{group.label}</p>
+        {group.items.map(({ href, label, icon: Icon, color }) => (
           <Link key={href} href={href} aria-current={current(href)} onClick={onNavigate} className={row}>
-            <Icon aria-hidden className="size-5" /> {label}
+            <span aria-hidden className="app-icon" style={{ "--app": color } as CSSProperties}><Icon className="size-4" /></span> {label}
           </Link>
         ))}
       </div>
@@ -66,7 +66,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
         Skip to content
       </a>
       <GlassScreen dock={dock} className="flex flex-col overflow-hidden md:grid md:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside aria-label="Navigation" className="md:flex md:min-h-0 md:flex-col md:m-2 md:overflow-y-auto md:rounded-[calc(var(--pane-radius)-0.5rem)] md:bg-(--side) md:p-1 md:shadow-(--card-shadow) lg:m-3 lg:p-4">
+        <aside aria-label="Navigation" className="md:relative md:flex md:min-h-0 md:flex-col md:m-2 md:overflow-y-auto md:rounded-[calc(var(--pane-radius)-0.5rem)] md:bg-(--side) md:p-1 md:shadow-(--card-shadow) lg:m-3 lg:p-4">
           <Link href={home} className="mb-4 hidden rounded-lg pt-1 md:flex md:justify-center lg:justify-start">
             <span className="lg:hidden"><Logo compact /></span>
             <span className="hidden lg:inline">
@@ -112,7 +112,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
               </div>
             </div>
           </header>
-          <main ref={content} id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">
+          <main ref={content} id="content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">
             <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pt-5 pb-28 md:px-8 md:pt-6 md:pb-10">
               {banner && <div className="mb-6">{banner}</div>}
               {children}

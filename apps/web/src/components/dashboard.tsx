@@ -1,11 +1,14 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { AlarmClock, Bot, Building2, HardDrive, ListTodo, ShieldCheck, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { TaskTrend } from "@/components/trend-chart";
 import { buttonClass } from "@ui/button";
 import { Badge, Card, PageHeader } from "@ui/feedback";
 import { formatBytes } from "@ui/format";
+import { Meter, Tile } from "@ui/meter";
 import { QueryState } from "@ui/query-state";
 import { formatDate, formatDateTime } from "@ui/time";
 import type { Dashboard as Data, Permission } from "@/lib/api/client";
@@ -29,7 +32,7 @@ export function Dashboard() {
         description={dashboard.data && `Updated ${formatDateTime(dashboard.data.as_of, workspace.timezone)}`}
       />
       <QueryState query={dashboard}>{(data) => <Figures data={data} />}</QueryState>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_3fr] lg:items-start">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_3fr] lg:items-start">
         <Plan />
         {can("audit.read") && <RecentActivity />}
       </div>
@@ -37,34 +40,66 @@ export function Dashboard() {
   );
 }
 
+const greeting = (hour: number) => (hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
+const few = (count: number, one: string, many: string) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
+
+/** The company's own time, large, with what is waiting right now. */
+function Clock({ data }: { data: Data }) {
+  const { me, workspace, can } = useWorkspace();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), 5_000);
+    return () => clearInterval(tick);
+  }, []);
+  const show = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: workspace.timezone }).format(now);
+  const time = show({ hour: "2-digit", minute: "2-digit" });
+  const name = me.full_name.trim().split(/\s+/)[0];
+  const late = can("tasks.read") ? data.tasks_overdue : 0;
+  const waiting = can("approvals.read") ? data.approvals_pending : 0;
+  return (
+    <Card className="flex flex-col justify-between gap-6 p-6">
+      <div>
+        <p className="font-semibold">{show({ weekday: "long", day: "numeric", month: "long" })}</p>
+        <p className="figure mt-3 text-8xl">{time}</p>
+        <p className="text-muted mt-3 text-sm italic">{workspace.timezone.split("/").at(-1)!.replaceAll("_", " ")} time</p>
+      </div>
+      <p className="text-lg leading-snug">
+        {greeting(Number(time.slice(0, 2)))}{name && <>, <em>{name}</em></>}.{" "}
+        {late > 0 && <><strong>{few(late, "task is", "tasks are")}</strong> <em>overdue</em>. </>}
+        {waiting > 0 && <><strong>{few(waiting, "approval waits", "approvals wait")}</strong> for a decision.</>}
+        {late + waiting === 0 && can("tasks.read") && can("approvals.read") && <>Nothing is <em>late</em> or waiting for a decision.</>}
+      </p>
+    </Card>
+  );
+}
+
 function Figures({ data }: { data: Data }) {
   const { workspace, can } = useWorkspace();
-  const tiles: { label: string; value: number; path: string; needs?: Permission; alert?: boolean }[] = [
-    { label: "Active tasks", value: data.tasks_active, path: "/tasks", needs: "tasks.read" },
-    { label: "Overdue tasks", value: data.tasks_overdue, path: "/tasks?view=overdue", needs: "tasks.read", alert: data.tasks_overdue > 0 },
-    { label: "Pending approvals", value: data.approvals_pending, path: "/approvals", needs: "approvals.read" },
-    { label: "AI employees", value: data.ai_employees, path: "/agents", needs: "agents.read" },
-    { label: "Departments", value: data.departments, path: "/departments" },
-    { label: "Active people", value: data.active_people, path: "/members", needs: "members.read" },
+  const tiles: { label: string; value: number; path: string; icon: LucideIcon; needs?: Permission; urgent?: boolean; note?: string }[] = [
+    { label: "Active tasks", value: data.tasks_active, path: "/tasks", icon: ListTodo, needs: "tasks.read" },
+    { label: "Overdue tasks", value: data.tasks_overdue, path: "/tasks?view=overdue", icon: AlarmClock, needs: "tasks.read", urgent: data.tasks_overdue > 0, note: data.tasks_overdue > 0 ? "needs attention" : "none late" },
+    { label: "Pending approvals", value: data.approvals_pending, path: "/approvals", icon: ShieldCheck, needs: "approvals.read", note: data.approvals_pending > 0 ? "to be decided" : "none waiting" },
+    { label: "AI employees", value: data.ai_employees, path: "/agents", icon: Bot, needs: "agents.read" },
+    { label: "Departments", value: data.departments, path: "/departments", icon: Building2 },
+    { label: "Active people", value: data.active_people, path: "/members", icon: UsersRound, needs: "members.read" },
   ];
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-        {tiles.filter((tile) => !tile.needs || can(tile.needs)).map(({ label, value, path, alert }) => (
-          <li key={label}>
-            <Link href={`/w/${workspace.id}${path}`} className="glass-card hover:border-control hover:bg-sunken transition-colors block rounded-xl border p-4">
-              <span className="text-muted block text-sm">{label}</span>
-              <span className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="text-3xl font-semibold">{value.toLocaleString("en")}</span>
-                {alert && <Badge tone="bad">Needs attention</Badge>}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
+        <Clock data={data} />
+        <ul className="grid grid-cols-2 gap-3 md:gap-4">
+          {tiles.filter((tile) => !tile.needs || can(tile.needs)).map(({ path, label, value, note, icon, urgent }) => (
+            <li key={label}>
+              <Link href={`/w/${workspace.id}${path}`} className="glass-card hover:border-control hover:bg-sunken transition-colors block h-full rounded-xl border p-4">
+                <Tile label={label} value={value} note={note} icon={icon} urgent={urgent} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
       {can("tasks.read") && (
-        <Card className="mt-6 p-5">
-          <h2 className="font-semibold">Tasks in the last 14 days</h2>
+        <Card className="mt-4 p-5">
+          <h2 className="text-lg">Tasks in the last <em>14 days</em></h2>
           {data.task_trend.some((day) => day.created || day.completed) ? (
             <TaskTrend days={data.task_trend} />
           ) : (
@@ -78,35 +113,23 @@ function Figures({ data }: { data: Data }) {
   );
 }
 
-function Meter({ label, used, limit, text }: { label: string; used: number; limit: number; text: string }) {
-  const share = limit > 0 ? Math.min(100, (used / limit) * 100) : 100;
-  return (
-    <div>
-      <div className="flex justify-between gap-3 text-sm"><span>{label}</span><span className="text-muted tabular-nums">{text}</span></div>
-      <div aria-hidden className="bg-sunken mt-1.5 h-2 overflow-hidden rounded-full">
-        <div className={`h-full rounded-full ${share >= 100 ? "bg-bad" : "bg-brand"}`} style={{ width: `${share}%` }} />
-      </div>
-    </div>
-  );
-}
-
 function Plan() {
   const { subscription: plan, timezone } = useWorkspace().workspace;
   const status = STATUS[plan.status];
   const seats = plan.seats_used + plan.seats_reserved;
   return (
-    <Card className="space-y-4 p-5">
+    <Card className="space-y-3 p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">{plan.plan_name} plan</h2>
+        <h2 className="text-lg">{plan.plan_name} plan</h2>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
-      <Meter label="People and invitations" used={seats} limit={plan.seats_limit} text={`${seats} of ${plan.seats_limit}`} />
-      <Meter label="AI employees" used={plan.agents_used} limit={plan.agents_limit} text={`${plan.agents_used} of ${plan.agents_limit}`} />
+      <Meter icon={UsersRound} label="People and invitations" used={seats} limit={plan.seats_limit} text={`${seats} of ${plan.seats_limit}`} />
+      <Meter icon={Bot} label="AI employees" used={plan.agents_used} limit={plan.agents_limit} text={`${plan.agents_used} of ${plan.agents_limit}`} />
       <Meter
-        label="Storage" used={plan.storage_used_bytes} limit={plan.storage_limit_bytes}
+        icon={HardDrive} label="Storage" used={plan.storage_used_bytes} limit={plan.storage_limit_bytes}
         text={`${formatBytes(plan.storage_used_bytes)} of ${formatBytes(plan.storage_limit_bytes)}`}
       />
-      <p className="text-muted text-sm">
+      <p className="text-muted text-sm italic">
         {plan.status === "trialing" && plan.trial_ends_at && `Trial period ends ${formatDate(plan.trial_ends_at, timezone)}. `}
         Online payment isn&apos;t available yet.
       </p>
@@ -120,7 +143,7 @@ function RecentActivity() {
   return (
     <Card>
       <div className="flex items-center justify-between gap-3 px-5 pt-3">
-        <h2 className="font-semibold">Recent activity</h2>
+        <h2 className="text-lg">Recent activity</h2>
         <Link href={`/w/${workspace.id}/audit`} className={buttonClass("quiet")}>View all</Link>
       </div>
       <QueryState query={recent}>
@@ -129,7 +152,7 @@ function RecentActivity() {
             {data.items.map((entry) => (
               <li key={entry.id} className="py-3 text-sm">
                 <p className="wrap-break-word"><strong className="font-semibold">{entry.actor_label}</strong> {describe(entry)}</p>
-                <p className="text-muted mt-0.5">{formatDateTime(entry.created_at, workspace.timezone)}</p>
+                <p className="text-muted mt-0.5 italic">{formatDateTime(entry.created_at, workspace.timezone)}</p>
               </li>
             ))}
           </ul>

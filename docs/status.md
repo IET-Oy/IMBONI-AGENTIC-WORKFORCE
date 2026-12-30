@@ -32,7 +32,7 @@ Updated 2026-12-30, after Prompt 7 (governance, approvals and performance).
 
 | Feature | Status |
 |---|---|
-| Clear floating glass on every page of the company app and platform administration, with a light tint for each kind of page | Implemented |
+| Clear floating glass on every page of the company app and platform administration, the same on each, with content shown as on a phone | Implemented |
 | Evening and day looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
 | Layouts for phones, folded and unfolded phones, tablets, desktops and large monitors | Implemented. Tested at those sizes in Chromium, not on real devices |
 | Finding a page by name (Ctrl or Command with K), and a dock with shortcuts on large screens | Implemented |
@@ -148,7 +148,7 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Administrators and platform audit log | Implemented |
 | Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 
-Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 5 and no data. The tables of prompts 6 and 7 are not there yet. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 7 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
 
 ## Known limits
 

@@ -1,5 +1,9 @@
 # Prompt 9: clear pastel glass
 
+> **Replaced later on 30 December 2026.** The product owner sent the reference image of prompt 8 again: "I want something
+> like this, no page colours. Just the lounge is replaced by a transparent glass." The pastel colours below are gone.
+> No room and no picture still counts.
+
 > **Added on 30 December 2026:** "Remove the whiteish": the light colours are part of the transparent glass itself, and the
 > contents float on that glass. So in the day look no layer is white: each is mixed from the tint of the page.
 > Then: "Make these colors very light, almost not visible".

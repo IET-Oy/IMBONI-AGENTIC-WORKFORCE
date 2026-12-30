@@ -13,4 +13,5 @@ Architecture and build order: `docs/superpowers/specs/2026-12-29-platform-founda
 - No fake integrations, AI output or success messages. Label every feature: implemented, simulated, awaiting credentials or unavailable.
 - Never show demo values as live data.
 - Secrets stay on the server and out of the repository.
+- Every page, new ones too, uses the smoky glass and phone-style look from `packages/ui` (see "The glass interface" in `docs/architecture.md`). No page gets its own look.
 - For each module: inspect, reuse, plan, implement, migrate, test, verify end to end, document.

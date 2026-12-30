@@ -3,18 +3,9 @@ import { healthy, newCompany, open, readable, team } from "./support";
 
 const PAGES = ["Dashboard", "Chief of Staff", "Tasks", "Workflows", "AI work", "Approvals", "Messages", "Documents", "Performance", "Reports", "AI employees", "Departments", "People", "Roles", "Governance", "AI settings", "Integrations", "Audit log", "Settings"];
 
-/** The pages by the tint of their glass. */
-const TINTS: Record<string, string[]> = {
-  pink: ["Dashboard"], lavender: ["Chief of Staff", "AI work", "Approvals"], cyan: ["AI employees"], blue: ["Departments", "People", "Messages"],
-  mint: ["Performance"], peach: ["Tasks", "Workflows"], champagne: ["Reports", "Documents"],
-  grey: ["Roles", "Governance", "AI settings", "Integrations", "Audit log", "Settings"],
-};
-const tintOf = (name: string) => Object.keys(TINTS).find((tint) => TINTS[tint]!.includes(name))!;
-
-/** One see-through sheet that floats over soft light, never over a picture. */
-async function onGlass(page: Page, tint = "pink") {
+/** One see-through sheet that floats over another pane of glass, never over a picture. */
+async function onGlass(page: Page) {
   await expect(page.locator(".glass-canvas")).toHaveCount(1);
-  await expect(page.locator("html")).toHaveAttribute("data-tint", tint);
   const sheet = await page.locator(".glass-canvas").evaluate((element) => {
     const { left, top } = element.getBoundingClientRect();
     const { backdropFilter, backgroundColor } = getComputedStyle(element, "::before");
@@ -42,11 +33,14 @@ for (const look of ["evening", "day"] as const) {
       await open(page, name, name === "Dashboard" ? "Amber Glassworks" : name);
       await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
       await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
-      await onGlass(page, tintOf(name));
+      await onGlass(page);
       await readable(page);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${test.info().project.name}-${look}-${name}.png` });
       const content = page.locator("#content");
       await content.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      // Only the content scrolls. Nothing in it may make the sheet or the window longer, or the top bar could slide away.
+      const spare = () => page.evaluate(() => [document.documentElement, document.querySelector(".glass-canvas")!].map((e) => e.scrollHeight - e.clientHeight));
+      expect(await spare(), name).toEqual([0, 0]);
       await readable(page);
     }
     // A new page starts at its top, although the sheet stays where it is.
@@ -80,33 +74,15 @@ test("a new page starts at its top, and Back returns to the place", async ({ pag
 test("the look is a choice that stays", async ({ page }) => {
   await newCompany(page, "Two Lights");
   const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
-  expect(await scheme()).toBe("light");
-  await page.getByRole("button", { name: "Your account" }).click();
-  await page.getByRole("button", { name: "Evening", exact: true }).click();
   expect(await scheme()).toBe("dark");
+  await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Day", exact: true }).click();
+  expect(await scheme()).toBe("light");
   await page.waitForTimeout(400); // The colours fade from one look to the other.
   await healthy(page);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Two Lights", level: 1 })).toBeVisible();
-  expect(await scheme()).toBe("dark");
-});
-
-test("the glass fades from the tint of one page to that of the next", async ({ page }) => {
-  await newCompany(page, "Pastel House");
-  const colour = () => page.locator(".glass-canvas").evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
-  const pink = await colour();
-  await open(page, "Performance");
-  await expect(page.locator("html")).toHaveAttribute("data-tint", "mint");
-  // Not at once, but on its way.
-  const running = await page.evaluate(() => document.getAnimations().filter((one) => (one as CSSTransition).transitionProperty === "background-color").length);
-  expect(running).toBeGreaterThan(0);
-  await page.waitForTimeout(900);
-  const mint = await colour();
-  expect(mint).not.toBe(pink);
-  // The first picture of a page already has its tint.
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Performance", level: 1 })).toBeVisible();
-  expect(await colour()).toBe(mint);
+  expect(await scheme()).toBe("light");
 });
 
 test("any page can be found by its name", async ({ page }) => {

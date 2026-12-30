@@ -112,7 +112,7 @@ function Figure({ measure, onOpen }: { measure: Measure; onOpen: () => void }) {
   return (
     <li className="glass-card min-w-0 rounded-xl border p-4 text-sm">
       <h3 className="text-muted">{measure.name}</h3>
-      <p className="mt-1 text-2xl font-semibold">{measure.value === null ? "No data" : figure(measure.value, measure.unit)}</p>
+      <p className="figure mt-2 text-3xl">{measure.value === null ? "No data" : figure(measure.value, measure.unit)}</p>
       {moved && <p className={TONES[moved.tone]}>{moved.text}</p>}
       <p className="text-muted mt-1">{measure.counted.charAt(0).toUpperCase() + measure.counted.slice(1)}: {measure.sample.toLocaleString("en")}</p>
       <details className="mt-1">

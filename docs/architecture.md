@@ -98,17 +98,18 @@ The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performa
 
 ## The glass interface
 
-Both apps are one sheet of clear, lightly tinted glass that floats in soft light. All of it comes from `packages/ui`:
+Both apps are one sheet of smoky, see-through glass that floats in front of another pane of glass. All of it comes from `packages/ui`:
 
-- `glass.css` holds the tokens (tints, transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
+- `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
   for the one sheet, `glass-card` for the cards that float on it, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
-- `theme.css` holds the colours. They never blur by themselves, which keeps pages fast.
+- `theme.css` holds the colours, the round corners and `figure`, the tall narrow numbers. Titles are bold; dates, names and
+  remarks are italic. Nothing there blurs, which keeps pages fast.
+- `meter.tsx` holds the widgets that show data as a phone does: `Tile` for a number and `Meter` for a share of a limit.
+  `app-icon` and `switch` in `glass.css` are the coloured menu icons and the switches.
 - `glass.tsx` and `app-shell.tsx` place every page inside the sheet. The sheet stands still and `#content` scrolls.
-- `look.tsx` holds the choice between Day (the default), Evening and the device's own setting. It is kept in the browser.
-- `tint.tsx` holds which page has which tint. It sets `data-tint` on the page, `glass.css` turns that into one colour
-  (`--tint`), and every layer of glass is mixed from it. **A new page:** add its address to `TINTS`, or it stays pink.
-- Behind the glass there is only soft light in the same tint, made in `glass.css`. There is no picture, and in the day look
-  no layer is white.
+- `look.tsx` holds the choice between Evening (the default), Day and the device's own setting. It is kept in the browser.
+- Behind the sheet there is another, darker pane with soft light in it, made in `glass.css`. There is no picture, and every
+  page looks the same.
 
 From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock
 appears from 80rem. When the device asks for less transparency or more contrast, the glass becomes solid.

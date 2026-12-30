@@ -5,6 +5,7 @@ import { Simulated } from "@/components/ai-bits";
 import { DayChart } from "@/components/trend-chart";
 import { useWorkspace } from "@/components/workspace-context";
 import { Badge, Card, EmptyState, Notice } from "@ui/feedback";
+import { Meter } from "@ui/meter";
 import { SelectField } from "@ui/field";
 import { Pagination } from "@ui/pagination";
 import { QueryState } from "@ui/query-state";
@@ -40,14 +41,14 @@ function UsageView({ usage }: { usage: AIUsage }) {
           ["Estimated cost", money(totals.cost_micros)], ["AI requests", totals.requests.toLocaleString("en")],
           ["Pieces of work", usage.runs.toLocaleString("en")], ["Failed work", usage.failed_runs.toLocaleString("en")],
         ] as const).map(([label, value]) => (
-          <div key={label} className="glass-card min-w-0 rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="mt-1 text-2xl font-semibold wrap-break-word">{value}</dd></div>
+          <div key={label} className="glass-card min-w-0 rounded-xl border p-4"><dt className="text-muted text-sm">{label}</dt><dd className="figure mt-2 text-3xl wrap-break-word">{value}</dd></div>
         ))}
       </dl>
       <Card className="space-y-4 p-4 sm:p-5">
         <h2 className="font-semibold">Limits</h2>
-        <Bar label="Your monthly budget" used={usage.month_spent_micros} limit={usage.month_budget_micros} text={`${money(usage.month_spent_micros)} of ${money(usage.month_budget_micros)}`} />
-        <Bar label="AI credit in your plan this month" used={usage.credit_used_micros} limit={plan.monthly_ai_credit_usd * 1_000_000} text={`${money(usage.credit_used_micros)} of ${money(plan.monthly_ai_credit_usd * 1_000_000)}`} />
-        <Bar label="Work started today" used={plan.ai_runs_today} limit={plan.max_ai_runs_per_day} text={`${plan.ai_runs_today} of ${plan.max_ai_runs_per_day}`} />
+        <Meter label="Your monthly budget" used={usage.month_spent_micros} limit={usage.month_budget_micros} text={`${money(usage.month_spent_micros)} of ${money(usage.month_budget_micros)}`} />
+        <Meter label="AI credit in your plan this month" used={usage.credit_used_micros} limit={plan.monthly_ai_credit_usd * 1_000_000} text={`${money(usage.credit_used_micros)} of ${money(plan.monthly_ai_credit_usd * 1_000_000)}`} />
+        <Meter label="Work started today" used={plan.ai_runs_today} limit={plan.max_ai_runs_per_day} text={`${plan.ai_runs_today} of ${plan.max_ai_runs_per_day}`} />
         <p className="text-muted text-sm">Requests on your own provider key don&apos;t use the plan&apos;s credit. Your plan allows models up to the {TIERS[plan.max_model_tier].toLowerCase()} level. Months and days follow UTC.</p>
       </Card>
       <Card className="p-4 sm:p-5">
@@ -64,16 +65,6 @@ function UsageView({ usage }: { usage: AIUsage }) {
           <Shares title="By model" items={usage.by_model} />
         </div>
       )}
-    </div>
-  );
-}
-
-function Bar({ label, used, limit, text }: { label: string; used: number; limit: number; text: string }) {
-  const share = limit > 0 ? Math.min(100, (used / limit) * 100) : 100;
-  return (
-    <div>
-      <div className="flex flex-wrap justify-between gap-x-3 text-sm"><span>{label}</span><span className="text-muted tabular-nums">{text}{share >= 100 && ", used up"}</span></div>
-      <div aria-hidden className="bg-sunken mt-1.5 h-2 overflow-hidden rounded-full"><div className={`h-full rounded-full ${share >= 100 ? "bg-bad" : "bg-brand"}`} style={{ width: `${share}%` }} /></div>
     </div>
   );
 }

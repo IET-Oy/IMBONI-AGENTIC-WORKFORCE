@@ -1,4 +1,3 @@
-import { tintOf } from "@ui/tint";
 import { describe as group, expect, test } from "vitest";
 import { inOrder } from "@/components/departments";
 import { cleanProfile, cropOf, EMPTY_PROFILE, splitMentions, suggestHashtag } from "./agent-profile";
@@ -161,12 +160,5 @@ group("governance", () => {
   });
   test("every new action has words", () => {
     for (const action of ["message.sent", "tool.refused", "run.planned", "approval.changes_requested", "autonomy_rule.saved", "kpi_result.recorded"]) expect(ACTIONS[action]).toBeTruthy();
-  });
-});
-
-group("the tint of the glass", () => {
-  test("follows the page, in both apps, and is pink otherwise", () => {
-    const pages = { "/": "pink", "/login": "pink", "/w/1": "pink", "/w/1/agents/2": "cyan", "/w/1/work": "lavender", "/w/1/departments": "blue", "/w/1/performance": "mint", "/w/1/projects": "peach", "/w/1/reports/2": "champagne", "/w/1/settings": "grey", "/settings": "grey", "/companies/3": "blue" };
-    for (const [page, tint] of Object.entries(pages)) expect([page, tintOf(page)]).toEqual([page, tint]);
   });
 });
