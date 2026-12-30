@@ -167,7 +167,11 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Opening and closing company registration, pausing AI for every company | Implemented |
 | Administrators and platform audit log | Implemented |
 
-Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 7 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 8 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+
+## Landing page
+
+`landing/index.html` is one self-contained file: the "Ascend" page with a WebGL planet, built exactly to the product owner's description. It is a **design with sample content**: Ascend, its customers, figures and claims (SOC 2, 11k+ teams) are made up, and its buttons only move within the page. It isn't connected to the company app and must not go online as Imboni's page before the words are Imboni's own. It loads three.js, Lenis, the planet files and the font from other servers (unpkg.com, www.gstatic.com, api.getlayers.ai, Google Fonts).
 
 ## Known limits
 
