@@ -12,6 +12,8 @@ updates:
   - package-ecosystem: docker
     directory: /services/backend
     schedule: { interval: weekly }
+    # A new version of Python itself is a decision: the lock file and the checks have to move with it.
+    ignore: [{ dependency-name: python, update-types: [version-update:semver-major, version-update:semver-minor] }]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
