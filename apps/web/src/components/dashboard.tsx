@@ -61,8 +61,8 @@ function Figures({ data }: { data: Data }) {
   const line = (pick: (day: Data["trend"][number]) => number) => ({ days: recent.map(pick), sum: recent.reduce((sum, day) => sum + pick(day), 0) });
   const [created, completed, requested, ai] = [line((d) => d.created), line((d) => d.completed), line((d) => d.approvals_requested), line((d) => d.ai_runs)];
   const tiles: { label: string; value: number; note: string; days: number[]; path: string; icon: LucideIcon; color: string; needs: Permission }[] = [
-    { label: "Active tasks", value: data.tasks_active, note: `${created.sum.toLocaleString("en")} new in 14 days`, days: created.days, path: "/tasks", icon: ListTodo, color: "#17594f", needs: "tasks.read" },
-    { label: "Completed tasks", value: completed.sum, note: "in the last 14 days", days: completed.days, path: "/tasks?view=all", icon: CircleCheck, color: "#1f7a6c", needs: "tasks.read" },
+    { label: "Active tasks", value: data.tasks_active, note: `${created.sum.toLocaleString("en")} new in 14 days`, days: created.days, path: "/tasks", icon: ListTodo, color: "#083868", needs: "tasks.read" },
+    { label: "Completed tasks", value: completed.sum, note: "in the last 14 days", days: completed.days, path: "/tasks?view=all", icon: CircleCheck, color: "#386898", needs: "tasks.read" },
     { label: "Pending approvals", value: data.approvals_pending, note: `${requested.sum.toLocaleString("en")} asked in 14 days`, days: requested.days, path: "/approvals", icon: ShieldCheck, color: "#96661a", needs: "approvals.read" },
     { label: "AI employees", value: data.ai_employees, note: `${few(ai.sum, "run", "runs")} in 14 days`, days: ai.days, path: "/agents", icon: Bot, color: "#46525a", needs: "agents.read" },
   ];
@@ -102,9 +102,9 @@ function Assistant() {
 function QuickActions() {
   const { workspace, can } = useWorkspace();
   const actions: { label: string; path: string; icon: LucideIcon; color: string; needs: Permission }[] = [
-    { label: "Add a task", path: "/tasks", icon: ListPlus, color: "#17594f", needs: "tasks.create" },
+    { label: "Add a task", path: "/tasks", icon: ListPlus, color: "#083868", needs: "tasks.create" },
     { label: "Run a workflow", path: "/workflows", icon: Workflow, color: "#46525a", needs: "workflows.run" },
-    { label: "Manage team", path: "/members", icon: UsersRound, color: "#1f7a6c", needs: "members.read" },
+    { label: "Manage team", path: "/members", icon: UsersRound, color: "#386898", needs: "members.read" },
     { label: "View reports", path: "/reports", icon: ChartNoAxesColumn, color: "#96661a", needs: "reports.read" },
   ];
   const mine = actions.filter(({ needs }) => can(needs));

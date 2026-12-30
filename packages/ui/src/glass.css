@@ -11,7 +11,7 @@
  * glass-dock     the small sheet with shortcuts beside the large one.
  * glass-control  buttons, fields and other things to touch.
  * app-icon       the round glass button with the icon of a page.
- * bg-accent      deep evergreen, for the page you are on, the chosen period and the main button. White text reads on all of it.
+ * bg-accent      the dark blue of the logo, for the page you are on, the chosen period and the main button. White text reads on all of it.
  * switch         a checkbox that looks like the switch of a phone.
  *
  * The evening look is the same photos at night, under dark glass. People choose: see look.tsx.
@@ -222,7 +222,7 @@
 }
 
 @utility bg-accent {
-  background: linear-gradient(100deg, #113f39, #1a5a50);
+  background: linear-gradient(100deg, #082c52, #184878);
 }
 
 @utility switch {

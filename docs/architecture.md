@@ -140,7 +140,7 @@ Both apps float over a photo. The sheet that holds a page is clear, and the card
   Each photo is there twice, the small one for phones. The product owner supplied them.
 - `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
   for the one sheet, `glass-card` for the cards, `glass-plate` for titles and filters between them, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
-- `theme.css` holds the colours (deep evergreen, brass and graphite on ivory glass; no pink, violet or bright blue), the round corners and `figure`, the tall narrow numbers. Titles are bold; dates, names and
+- `theme.css` holds the colours (the dark blue of the logo, brass and graphite on ivory glass; no pink, violet or bright blue), the round corners and `figure`, the tall narrow numbers. Titles are bold; dates, names and
   remarks are italic.
 - `meter.tsx` holds the widgets that show data as a phone does: `Tile` for a number, `TrendTile` for a number with its last
   days, and `Meter` and `Ring` for a share of a limit. `app-icon` and `switch` in `glass.css` are the menu icons and the switches.

@@ -16,10 +16,10 @@
   --control: light-dark(#5b6664, #a4aeab);
   --ink: light-dark(#131a19, #fafbf9);
   --muted: light-dark(#36413f, #e1e6e3);
-  --brand: light-dark(#0d4a42, #b5dfd2);
-  --brand-strong: light-dark(#08352f, #d5eee6);
-  --on-brand: light-dark(#ffffff, #0b2420);
-  --brand-soft: light-dark(rgb(22 84 75 / 0.12), rgb(46 122 108 / 0.36));
+  --brand: light-dark(#083868, #b9d6f0);
+  --brand-strong: light-dark(#082848, #d8e8f7);
+  --on-brand: light-dark(#ffffff, #081838);
+  --brand-soft: light-dark(rgb(24 72 120 / 0.12), rgb(56 110 165 / 0.36));
   --good: light-dark(#07493c, #8fe9db);
   --good-soft: light-dark(rgb(10 140 114 / 0.18), rgb(14 104 92 / 0.45));
   --warn: light-dark(#5e3800, #fbc86c);
@@ -27,7 +27,7 @@
   --bad: light-dark(#8a1c12, #ffb8ad);
   --bad-soft: light-dark(rgb(220 60 45 / 0.15), rgb(134 34 24 / 0.45));
   /* Chart series, checked for contrast and colour blindness on the glass. */
-  --series-1: light-dark(#007f69, #1f9e85);
+  --series-1: light-dark(#1f5a94, #4a8fd0);
   --series-2: light-dark(#a34526, #d0694c);
   --series-3: light-dark(#46525a, #a3b0b6);
   --series-4: light-dark(#b07409, #c08a28);

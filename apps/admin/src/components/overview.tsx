@@ -28,13 +28,13 @@ export function Overview() {
         <QueryState query={overview}>
           {(data) => {
             const tiles = [
-              ["Active companies", data.companies_active, "/companies?status=active", Building2, "#17594f"],
+              ["Active companies", data.companies_active, "/companies?status=active", Building2, "#083868"],
               ["New in 30 days", data.companies_new_30_days, "/companies", Sparkles, "#46525a"],
               ["In a trial", data.trials_running, "/companies?subscription=trialing", Hourglass, "#5f6d3a"],
               ["Suspended companies", data.companies_suspended, "/companies?status=suspended", CirclePause, "#96661a"],
               ["Of those, unpaid", data.companies_suspended_for_billing, "/companies?status=suspended&subscription=suspended", Wallet, "#9a4632"],
               ["Need help", data.support_open, "/companies?support=open", LifeBuoy, "#c22f22"],
-              ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound, "#1f7a6c"],
+              ["Active accounts", data.accounts_active, "/accounts?status=active", UsersRound, "#386898"],
               ["Suspended accounts", data.accounts_suspended, "/accounts?status=suspended", UserRoundX, "#96661a"],
               ["Deactivated companies", data.companies_cancelled, "/companies?status=cancelled", CircleOff, "#5f6866"],
             ] as const;
