@@ -60,7 +60,7 @@ jobs:
   # Each has a machine and a database of its own, so they can't disturb each other.
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -73,7 +73,10 @@ jobs:
           pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
           ./scripts/local-env.sh
       - name: Reader for scans
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fin tesseract-ocr-fra
+        run: |
+          # Leave a slow mirror after 20 seconds and ask again.
+          echo 'Acquire { Retries "5"; http::Timeout "20"; https::Timeout "20"; }' | sudo tee /etc/apt/apt.conf.d/99-patience
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-fin tesseract-ocr-fra
       - name: Backend tests
         working-directory: services/backend
         run: |
@@ -94,7 +97,7 @@ jobs:
       fail-fast: false
       matrix: { part: [1, 2] }
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -107,10 +110,13 @@ jobs:
           pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
           ./scripts/local-env.sh
       - name: Reader for scans
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fin tesseract-ocr-fra
+        run: |
+          # Leave a slow mirror after 20 seconds and ask again.
+          echo 'Acquire { Retries "5"; http::Timeout "20"; https::Timeout "20"; }' | sudo tee /etc/apt/apt.conf.d/99-patience
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-fin tesseract-ocr-fra
       - name: Browser tests
         run: |
           (cd services/backend && uv sync --frozen)
           pnpm --filter "./apps/*" build
-          pnpm --filter @imboni/e2e exec playwright install --with-deps chromium
+          pnpm --filter @imboni/e2e exec playwright install chromium
           pnpm --filter @imboni/e2e exec playwright test --shard ${{ matrix.part }}/2
