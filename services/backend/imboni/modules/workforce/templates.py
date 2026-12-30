@@ -19,9 +19,9 @@ from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.workforce import agents, portraits
 from imboni.modules.workforce.agents import Agent, CreateAgent
-from imboni.modules.workforce.defaults import AGENTS, BY_CODE, DefaultAgent
+from imboni.modules.workforce.defaults import AGENTS, BY_CODE, DefaultAgent, kpi
 from imboni.modules.workforce.departments import Added
-from imboni.modules.workforce.profile import FROM_TEMPLATE, AgentProfile, Kpi
+from imboni.modules.workforce.profile import FROM_TEMPLATE, AgentProfile
 
 MAX_TEMPLATES = 50
 
@@ -60,7 +60,7 @@ def _default_profile(default: DefaultAgent, hashtag: str) -> AgentProfile:
         model=DEFAULT_MODEL,
         effort="medium",
         tools=list(default.tools),
-        kpis=[Kpi(name=n, target=t, period=p) for n, t, p in default.kpis],
+        kpis=[kpi(goal) for goal in default.kpis],
     )
 
 

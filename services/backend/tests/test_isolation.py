@@ -102,6 +102,7 @@ def fill(account, admin_db):
         "document_id": document,
         "provider": "openai",
     }
+    ids |= fill_governance(account, admin_db, ids)
     ids |= fill_ai(account, admin_db, ids)
     ids |= fill_workflow(account, admin_db, ids)
     ids |= fill_integration(account, admin_db, ids)
@@ -115,6 +116,52 @@ def fill(account, admin_db):
     )
     admin_db.execute("select app.worker_record_usage()")
     return ids
+
+
+def fill_governance(account, admin_db, ids):
+    """Rules, a standing approval, an answered request and a KPI result."""
+    place = {"department_id": ids["department_id"]}
+    rules = account.ws(
+        "PUT",
+        "/governance/autonomy-rules",
+        json={**place, "max_autonomy": "assisted", "note": "Secret rule"},
+    ).json()
+    account.ws(
+        "PUT", "/governance/approval-policies/payment", json={"expires_hours": 5}
+    ).raise_for_status()
+    poster = account.add(
+        "/agents",
+        display_name="Cy",
+        hashtag="cy",
+        job_title="Clerk",
+        tools=["messages.post"],
+        autonomy="approved_autonomous",
+    )
+    standing = account.add(
+        "/governance/standing-approvals",
+        agent_id=poster["id"],
+        tool="messages.post",
+        note="Secret reason",
+    )
+    admin_db.execute(
+        "insert into app.approval_decisions (tenant_id, approval_id, user_id, decision, note)"
+        " values (%s, %s, %s, 'approved', 'Secret answer')",
+        (account.workspace, ids["approval_id"], account.id),
+    )
+    department = account.add("/departments", name="Measured", kpis=[{"name": "Visits", "goal": 5}])
+    account.add(
+        "/performance/kpi-results",
+        department_id=department["id"],
+        kpi_id=department["kpis"][0]["id"],
+        value=4,
+        measured_on="2026-01-31",
+        source="Secret source",
+    )
+    return {
+        "rule_id": rules[0]["id"],
+        "standing_id": standing[0]["id"],
+        "action_type": "payment",
+    }
 
 
 def fill_ai(account, admin_db, ids):
@@ -349,6 +396,7 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/channels/{channel_id}": {"description": "Taken", "is_archived": True},
         "/channels/{channel_id}/messages": {"body": "Taken"},
         "/approvals/{approval_id}/decision": {"decision": "approved"},
+        "/approvals/{approval_id}/carried-out": {"note": "Taken"},
         "/documents/{document_id}": {"name": "Taken", "category": "other"},
         "/documents/{document_id}/access": {"ai_shared": True},
         "/agents/{agent_id}/memories/{memory_id}/expiry": {"expires_on": None},
@@ -382,7 +430,9 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
     for method, path in company_routes(client):
         tail = path.removeprefix(prefix)
         # A provider is the same for every company, so its routes carry no record of one.
-        if "{" not in tail.replace("{provider}", "").replace("{connector}", ""):
+        if "{" not in tail.replace("{provider}", "").replace("{connector}", "").replace(
+            "{action_type}", ""
+        ):
             continue
         body = None if method in ("GET", "DELETE") else bodies.get(tail)
         sent = {"files": {"file": ("a.png", png())}} if tail.endswith(uploads) else {}
@@ -423,6 +473,7 @@ def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
         ("POST", "/departments", {"name": "Ops", "manager_member_id": ids["member_id"]}),
         ("POST", "/invitations", {**invitation, **foreign}),
         ("PATCH", f"/members/{outsider.member_id()}", foreign),
+        ("POST", "/approvals", {"title": "Ask", "revises_id": ids["approval_id"]}),
     ]
     for method, path, body in attempts:
         response = outsider.ws(method, path, json=body)
@@ -433,6 +484,12 @@ def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
     assert outsider.upload(**foreign).status_code == 422
     stolen = outsider.ws("POST", "/invitations", json={**invitation, "role_id": ids["role_id"]})
     assert stolen.status_code == 404
+    rule = {**foreign, "max_autonomy": "advisory"}
+    assert outsider.ws("PUT", "/governance/autonomy-rules", json=rule).status_code == 404
+    for scope in (foreign, {"agent_id": ids["agent_id"]}):
+        assert outsider.ws("GET", "/performance", params=scope).status_code == 404
+        records = {**scope, "measure": "tasks_completed"}
+        assert outsider.ws("GET", "/performance/records", params=records).status_code == 404
     for path in ("/tasks", "/documents", "/agents", "/members"):
         listed = outsider.ws("GET", path, params={"department_id": ids["department_id"]})
         assert listed.json()["total"] == 0

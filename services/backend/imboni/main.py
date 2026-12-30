@@ -15,6 +15,7 @@ from imboni.modules.communication.router import router as communication_router
 from imboni.modules.coordination.router import router as coordination_router
 from imboni.modules.execution.router import router as execution_router
 from imboni.modules.governance.router import router as governance_router
+from imboni.modules.governance.router import rules_router as governance_rules_router
 from imboni.modules.identity.router import router as identity_router
 from imboni.modules.integrations.router import router as integrations_router
 from imboni.modules.integrations.service import Services
@@ -24,6 +25,7 @@ from imboni.modules.intelligence.vault import Vault
 from imboni.modules.knowledge.router import router as knowledge_router
 from imboni.modules.knowledge.router import settings_router as knowledge_settings_router
 from imboni.modules.notifications.router import router as notifications_router
+from imboni.modules.performance.router import router as performance_router
 from imboni.modules.reporting.router import router as reporting_router
 from imboni.modules.roles.router import router as roles_router
 from imboni.modules.tasks.router import agent_router as agent_work_router
@@ -51,7 +53,9 @@ ROUTERS = (
     knowledge_router,
     knowledge_settings_router,
     governance_router,
+    governance_rules_router,
     reporting_router,
+    performance_router,
     integrations_router,
     audit_router,
 )

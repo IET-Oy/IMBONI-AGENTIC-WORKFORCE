@@ -29,6 +29,7 @@ from imboni.modules.execution.gateway import (
     Rights,
     Run,
     carry_out,
+    input_schema,
     load_run,
     offered,
     rights,
@@ -125,6 +126,7 @@ class Runner:
                     "rule": rule_for(tool, holder, run.depth) if tool else None,
                 }
             )
+        saved_tools = sorted({s["tool"] for s in steps if s["tool"]})
         saved = {"steps": steps, "missing": [m[:300] for m in plan.missing[:10]]}
         async with self.session.open("update") as ctx:
             await ctx.conn.execute(
@@ -133,6 +135,9 @@ class Runner:
             )
             await lifecycle.event(
                 ctx, run.id, "planned", f"Planned {len(steps)} steps", origin="model"
+            )
+            await lifecycle.record(
+                ctx, run.id, "run.planned", {"steps": len(steps), "tools": saved_tools}
             )
         lines = "\n".join(f"{n}. {s['what']}" for n, s in enumerate(steps, 1))
         first = f"{state['turns'][0]['text']}\n\nYour plan:\n{lines}\n\nNow do the work."
@@ -147,7 +152,7 @@ class Runner:
         async with self.session.open() as ctx:
             run, holder = await self._current(ctx)
             specs = [
-                ToolSpec(model_name(t.code), t.description, t.input.model_json_schema())
+                ToolSpec(model_name(t.code), t.description, input_schema(t))
                 for t in offered(ctx, holder, run)
             ]
         turns = list(state["turns"])
@@ -330,7 +335,8 @@ async def _finish(session: RunSession, result: dict[str, Any]) -> None:
                 if result["outcome"] == "needs_person":
                     await tasks.set_status(ctx, run.task_id, "blocked")
                 elif (
-                    holder.autonomy in ("approved_autonomous", "controlled_autonomous")
+                    holder.level("internal_work")
+                    in ("approved_autonomous", "controlled_autonomous")
                     and not task.waiting_for
                     and not task.open_subtasks
                 ):

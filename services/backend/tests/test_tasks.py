@@ -132,7 +132,13 @@ def test_comments_files_and_history(owner, join):
     assert reader.ws("DELETE", f"{files}/{file}").status_code == 403
     assert worker.ws("DELETE", f"{files}/{file}").json()["documents"] == []
     actions = [h["action"] for h in detail(owner, task)["history"]]
-    assert actions == ["task.document_removed", "task.deliverable_added", "task.created"]
+    assert actions == [
+        "task.document_removed",
+        "task.deliverable_added",
+        "task.commented",
+        "task.commented",
+        "task.created",
+    ]
 
 
 def test_progress_is_set_by_hand_while_the_task_is_open(owner):

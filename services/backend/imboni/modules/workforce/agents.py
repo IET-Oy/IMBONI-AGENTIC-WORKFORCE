@@ -19,8 +19,9 @@ from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.workforce import departments
-from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, Autonomy, ToolCode
+from imboni.modules.workforce import autonomy, departments
+from imboni.modules.workforce.autonomy import Ceiling
+from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, ActionType, Autonomy, ToolCode
 from imboni.modules.workforce.links import Link, replace_documents, visible
 from imboni.modules.workforce.profile import (
     AgentProfile,
@@ -53,12 +54,17 @@ class SetAgentStatus(BaseModel):
 
 
 class Limits(BaseModel):
-    """What the AI employee may do after its department's limits are applied."""
+    """What the AI employee may do after the company's and its department's limits are applied."""
 
     autonomy: Autonomy
     tools: list[ToolCode]
     autonomy_lowered: bool
     blocked_tools: list[ToolCode]
+    # Rules for one tool or one kind of action, where it has less freedom than in general.
+    narrower: list[Ceiling] = []
+
+    def level(self, action_type: ActionType, tool: str | None = None) -> Autonomy:
+        return autonomy.level(self.autonomy, self.narrower, tool, action_type)
 
 
 class AgentSummary(BaseModel):
@@ -132,6 +138,9 @@ _DETAIL = (
     + """,
       a.autonomy, a.manager_agent_id, a.manager_member_id, a.template_code, a.version, a.config,
       a.created_at, d.config as department_config,
+"""
+    + autonomy.CEILINGS
+    + """,
       coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name) order by f.name)
         from app.agent_documents l join app.documents f on f.id = l.document_id
         where l.agent_id = a.id), '[]') as documents,
@@ -187,14 +196,23 @@ async def search(
     )
 
 
-def limits_for(profile: AgentProfile, department: dict[str, Any] | None) -> Limits:
+def limits_for(
+    profile: AgentProfile, department: dict[str, Any] | None, ceilings: list[Ceiling]
+) -> Limits:
     ceiling = departments.DepartmentConfig.model_validate(department or {})
-    allowed = min(profile.autonomy, ceiling.max_autonomy, key=AUTONOMY_ORDER.index)
+    general = [c.max_autonomy for c in ceilings if not c.tool and not c.action_type]
+    allowed = autonomy.lowest([profile.autonomy, ceiling.max_autonomy, *general])
     return Limits(
         autonomy=allowed,
         tools=[t for t in profile.tools if t not in ceiling.blocked_tools],
         autonomy_lowered=allowed != profile.autonomy,
         blocked_tools=[t for t in profile.tools if t in ceiling.blocked_tools],
+        narrower=[
+            c
+            for c in ceilings
+            if (c.tool or c.action_type)
+            and AUTONOMY_ORDER.index(c.max_autonomy) < AUTONOMY_ORDER.index(allowed)
+        ],
     )
 
 
@@ -218,7 +236,11 @@ async def get(ctx: WorkspaceContext, agent_id: UUID) -> Agent:
     return Agent.model_validate(
         {
             **values,
-            "limits": limits_for(profile, row["department_config"]),
+            "limits": limits_for(
+                profile,
+                row["department_config"],
+                [Ceiling.model_validate(c) for c in row["ceilings"]],
+            ),
             "missing": missing_for_activation(profile),
         }
     )

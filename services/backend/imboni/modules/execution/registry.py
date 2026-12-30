@@ -12,7 +12,8 @@ from imboni.modules.execution.base import Kind, Risk
 from imboni.modules.execution.gateway import Rights, rule_for
 from imboni.modules.execution.tools import REGISTRY
 from imboni.modules.workforce.agents import limits_for
-from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, TOOLS, Autonomy
+from imboni.modules.workforce.autonomy import CEILINGS, Ceiling
+from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, TOOLS, ActionType, Autonomy
 from imboni.modules.workforce.profile import AgentProfile
 
 
@@ -31,6 +32,7 @@ class RegisteredTool(BaseModel):
     version: int | None = None
     kind: Kind | None = None
     risk: Risk | None = None
+    action_type: ActionType | None = None
     # What the person asking needs in their role.
     permission: str | None = None
     built_in: bool = False
@@ -48,8 +50,8 @@ class RegisteredTool(BaseModel):
 async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
     rows = await fetch_all(
         ctx.conn,
-        "select a.id, a.display_name, a.hashtag, a.job_title, a.autonomy, a.config,"
-        " d.config as department_config from app.agents a"
+        "select a.id, a.display_name, a.hashtag, a.job_title, a.autonomy, a.config,"  # noqa: S608
+        f" d.config as department_config, {CEILINGS} from app.agents a"
         " left join app.departments d on d.id = a.department_id"
         " where a.tenant_id = %s and a.status = 'active' order by lower(a.display_name)",
         (ctx.tenant_id,),
@@ -58,17 +60,20 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
     holders = []
     for row in rows:
         profile = AgentProfile.model_validate({**row["config"], **row})
-        limits = limits_for(profile, row["department_config"])
+        ceilings = [Ceiling.model_validate(c) for c in row["ceilings"]]
+        limits = limits_for(profile, row["department_config"], ceilings)
         holders.append((row, limits, frozenset(profile.approval_categories)))
 
     found = []
     for tool in REGISTRY.values():
 
         def rule(
-            autonomy: Autonomy, held: bool, categories: frozenset[Any] = frozenset()
+            autonomy: Autonomy,
+            categories: frozenset[Any] = frozenset(),
+            ceilings: tuple[Ceiling, ...] = (),
         ) -> Literal["allowed", "needs_approval", "not_allowed"]:
-            tools = frozenset({tool.code} if held else ())  # noqa: B023 - used at once
-            return rule_for(tool, Rights(None, autonomy, tools, categories))  # type: ignore[arg-type]  # noqa: B023
+            tools = frozenset({tool.code})  # noqa: B023 - used at once
+            return rule_for(tool, Rights(None, autonomy, tools, categories, ceilings))  # type: ignore[arg-type]  # noqa: B023
 
         found.append(
             RegisteredTool(
@@ -79,6 +84,7 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
                 version=tool.version,
                 kind=tool.kind,
                 risk=tool.risk,
+                action_type=tool.action_type if tool.kind == "act" else None,
                 permission=tool.permission,
                 built_in=tool.built_in,
                 place=tool.place,
@@ -86,12 +92,12 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
                 attempts=tool.attempts,
                 input_schema=tool.input.model_json_schema(),
                 output_schema=tool.output.model_json_schema(),
-                rules={a: rule(a, True) for a in AUTONOMY_ORDER},
+                rules={a: rule(a) for a in AUTONOMY_ORDER},
                 agents=[
                     AllowedAgent(
                         id=row["id"],
                         name=row["display_name"],
-                        rule=rule(limits.autonomy, True, categories),
+                        rule=rule(limits.autonomy, categories, tuple(limits.narrower)),
                     )
                     for row, limits, categories in holders
                     if (tool.built_in or tool.code in limits.tools)

@@ -13,9 +13,9 @@ from imboni.core.fields import text
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.workforce.catalogue import Autonomy
-from imboni.modules.workforce.defaults import DEPARTMENTS
+from imboni.modules.workforce.defaults import DEPARTMENTS, kpi
 from imboni.modules.workforce.links import Link, replace_documents, visible
-from imboni.modules.workforce.profile import Ids, Kpi, Kpis, Lines, Tools
+from imboni.modules.workforce.profile import Ids, Kpis, Lines, Tools
 
 DepartmentStatus = Literal["active", "inactive", "archived"]
 
@@ -222,7 +222,7 @@ async def add_defaults(ctx: WorkspaceContext) -> Added:
                 name=default.name,
                 description=default.description,
                 objectives=list(default.objectives),
-                kpis=[Kpi(name=n, target=t, period=p) for n, t, p in default.kpis],
+                kpis=[kpi(goal) for goal in default.kpis],
                 procedures=[Procedure(title=title, body=body)],
             ),
             default.code,

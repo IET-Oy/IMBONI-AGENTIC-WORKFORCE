@@ -2096,6 +2096,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/approvals/{approval_id}/carried-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Carried Out */
+        post: operations["recordApprovalCarriedOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Governance */
+        get: operations["getGovernance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance/autonomy-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Autonomy Rule */
+        put: operations["saveAutonomyRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance/autonomy-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Autonomy Rule */
+        delete: operations["removeAutonomyRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance/approval-policies/{action_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Approval Policy */
+        put: operations["saveApprovalPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance/standing-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Standing Approval */
+        post: operations["grantStandingApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance/standing-approvals/{standing_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Standing Approval */
+        post: operations["endStandingApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/dashboard": {
         parameters: {
             query?: never;
@@ -2142,6 +2261,58 @@ export interface paths {
         get: operations["getReport"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Performance */
+        get: operations["getPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/performance/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Performance Records */
+        get: operations["listPerformanceRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/performance/kpi-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Kpi Results */
+        get: operations["listKpiResults"];
+        put?: never;
+        /** Record Kpi Result */
+        post: operations["recordKpiResult"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2293,6 +2464,23 @@ export interface paths {
         };
         /** List Audit Log */
         get: operations["listAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/audit-log/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Audit Log */
+        get: operations["checkAuditLog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2493,7 +2681,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -2504,7 +2692,7 @@ export interface components {
              * Approval Categories
              * @default []
              */
-            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "external_communication" | "data_deletion")[];
+            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "accounts" | "external_communication" | "data_deletion")[];
             /**
              * Kpis
              * @default []
@@ -2719,7 +2907,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -2730,7 +2918,7 @@ export interface components {
              * Approval Categories
              * @default []
              */
-            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "external_communication" | "data_deletion")[];
+            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "accounts" | "external_communication" | "data_deletion")[];
             /**
              * Kpis
              * @default []
@@ -2855,6 +3043,23 @@ export interface components {
             /** Department Id */
             department_id?: string | null;
             /**
+             * Action Type
+             * @default other
+             * @enum {string}
+             */
+            action_type: "payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other";
+            /**
+             * Impact
+             * @default
+             */
+            impact: string;
+            /** Amount */
+            amount?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Revises Id */
+            revises_id?: string | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -2863,7 +3068,16 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
+            status: "pending" | "approved" | "rejected" | "changes_requested" | "withdrawn" | "expired";
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "low" | "medium" | "high" | "critical";
+            /** Reason */
+            reason: string;
+            /** Evidence Count */
+            evidence_count: number;
             /** Department Name */
             department_name: string | null;
             /** Requested By Name */
@@ -2881,6 +3095,12 @@ export interface components {
             created_at: string;
             /** Can Decide */
             can_decide: boolean;
+            /** Can Request Changes */
+            can_request_changes: boolean;
+            /** Approvals Given */
+            approvals_given: number;
+            /** Approvals Needed */
+            approvals_needed: number;
             /** Agent Id */
             agent_id: string | null;
             /** Agent Name */
@@ -2903,6 +3123,146 @@ export interface components {
             used_at: string | null;
             /** Can Withdraw */
             can_withdraw: boolean;
+            /** Needs Person */
+            needs_person: boolean;
+            /** Carried Out At */
+            carried_out_at: string | null;
+            /** Carried Out By Name */
+            carried_out_by_name: string | null;
+            /** Carried Out Note */
+            carried_out_note: string;
+        };
+        /** ApprovalDetail */
+        ApprovalDetail: {
+            /** Title */
+            title: string;
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Action Type
+             * @default other
+             * @enum {string}
+             */
+            action_type: "payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other";
+            /**
+             * Impact
+             * @default
+             */
+            impact: string;
+            /** Amount */
+            amount?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Revises Id */
+            revises_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "changes_requested" | "withdrawn" | "expired";
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "low" | "medium" | "high" | "critical";
+            /** Reason */
+            reason: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /** Department Name */
+            department_name: string | null;
+            /** Requested By Name */
+            requested_by_name: string;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decision Note */
+            decision_note: string;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Request Changes */
+            can_request_changes: boolean;
+            /** Approvals Given */
+            approvals_given: number;
+            /** Approvals Needed */
+            approvals_needed: number;
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Execution Id */
+            execution_id: string | null;
+            /** Tool */
+            tool: string | null;
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            } | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Used At */
+            used_at: string | null;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /** Needs Person */
+            needs_person: boolean;
+            /** Carried Out At */
+            carried_out_at: string | null;
+            /** Carried Out By Name */
+            carried_out_by_name: string | null;
+            /** Carried Out Note */
+            carried_out_note: string;
+            /** Evidence */
+            evidence: components["schemas"]["ApprovalEvidence"][];
+            /** Votes */
+            votes: components["schemas"]["ApprovalVote"][];
+            /** History */
+            history: components["schemas"]["ApprovalStep"][];
+            /**
+             * Decider
+             * @enum {string}
+             */
+            decider: "anyone" | "company" | "owner";
+            /** Problem */
+            problem: string | null;
+            /** Can Carry Out */
+            can_carry_out: boolean;
+            /** Revised By Id */
+            revised_by_id: string | null;
+        };
+        /**
+         * ApprovalEvidence
+         * @description A record that Imboni saw the work read or make.
+         */
+        ApprovalEvidence: {
+            /** Type */
+            type: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Did */
+            did: string;
         };
         /** ApprovalNode */
         ApprovalNode: {
@@ -2938,12 +3298,86 @@ export interface components {
             /** Department Id */
             department_id?: string | null;
             /**
+             * Action Type
+             * @default other
+             * @enum {string}
+             */
+            action_type: "payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other";
+            /**
              * Someone Else
              * @default false
              */
             someone_else: boolean;
             /** Wait Hours */
             wait_hours?: number | null;
+        };
+        /** ApprovalPolicy */
+        ApprovalPolicy: {
+            /**
+             * Decider
+             * @default anyone
+             * @enum {string}
+             */
+            decider: "anyone" | "company" | "owner";
+            /**
+             * Approvals Needed
+             * @default 1
+             */
+            approvals_needed: number;
+            /**
+             * Expires Hours
+             * @default 72
+             */
+            expires_hours: number;
+            /**
+             * Action Type
+             * @enum {string}
+             */
+            action_type: "payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other";
+            /** Name */
+            name: string;
+            /** Category */
+            category: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "accounts" | "external_communication" | "data_deletion") | null;
+            /**
+             * Lowest Risk
+             * @enum {string}
+             */
+            lowest_risk: "low" | "medium" | "high" | "critical";
+            /** Always Asks */
+            always_asks: boolean;
+            /** Is Default */
+            is_default: boolean;
+            /** People */
+            people: number;
+        };
+        /** ApprovalStep */
+        ApprovalStep: {
+            /** Actor Label */
+            actor_label: string;
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ApprovalVote */
+        ApprovalVote: {
+            /** Name */
+            name: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected" | "changes_requested";
+            /** Note */
+            note: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Attachment */
         Attachment: {
@@ -2958,6 +3392,24 @@ export interface components {
             size_bytes: number;
             /** In Library */
             in_library: boolean;
+        };
+        /** AuditCheck */
+        AuditCheck: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Entries */
+            entries: number;
+            /** Intact */
+            intact: boolean;
+            /** First Problem */
+            first_problem: number | null;
+            /** Code */
+            code: string | null;
+            /** Code Matches */
+            code_matches: boolean | null;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -2984,6 +3436,43 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AutonomyRule */
+        AutonomyRule: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Agent Id */
+            agent_id?: string | null;
+            /** Tool */
+            tool?: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
+            /** Action Type */
+            action_type?: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
+            /**
+             * Max Autonomy
+             * @enum {string}
+             */
+            max_autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Department Name */
+            department_name: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Created By Name */
+            created_by_name: string;
             /**
              * Created At
              * Format: date-time
@@ -3046,6 +3535,11 @@ export interface components {
             /** Spent Micros */
             spent_micros: number;
         };
+        /** CarriedOut */
+        CarriedOut: {
+            /** Note */
+            note: string;
+        };
         /** Catalogue */
         Catalogue: {
             /** Tools */
@@ -3068,6 +3562,18 @@ export interface components {
             portrait_generation: "implemented" | "simulated" | "awaiting_credentials" | "unavailable";
             /** Ai Requests Per Day */
             ai_requests_per_day: number;
+        };
+        /** Ceiling */
+        Ceiling: {
+            /** Tool */
+            tool: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
+            /** Action Type */
+            action_type: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
+            /**
+             * Max Autonomy
+             * @enum {string}
+             */
+            max_autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
         };
         /** Channel */
         Channel: {
@@ -3468,7 +3974,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -3479,7 +3985,7 @@ export interface components {
              * Approval Categories
              * @default []
              */
-            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "external_communication" | "data_deletion")[];
+            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "accounts" | "external_communication" | "data_deletion")[];
             /**
              * Kpis
              * @default []
@@ -3663,7 +4169,7 @@ export interface components {
              * Decision
              * @enum {string}
              */
-            decision: "approved" | "rejected";
+            decision: "approved" | "rejected" | "changes_requested";
             /**
              * Note
              * @default
@@ -3810,7 +4316,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -4247,6 +4753,42 @@ export interface components {
              * Note
              * @default
              */
+            note: string;
+        };
+        /** Governance */
+        Governance: {
+            /** Rules */
+            rules: components["schemas"]["AutonomyRule"][];
+            /** Policies */
+            policies: components["schemas"]["ApprovalPolicy"][];
+            /** Standing Approvals */
+            standing_approvals: components["schemas"]["StandingApproval"][];
+            /** Routine Tools */
+            routine_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+        };
+        /** GrantStanding */
+        GrantStanding: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            /**
+             * Max Per Day
+             * @default 10
+             */
+            max_per_day: number;
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+            /** Note */
             note: string;
         };
         /** Graph */
@@ -4712,9 +5254,14 @@ export interface components {
         };
         /** Kpi */
         Kpi: {
+            /** Id */
+            id?: string | null;
             /** Name */
             name: string;
-            /** Target */
+            /**
+             * Target
+             * @default
+             */
             target: string;
             /**
              * Period
@@ -4722,10 +5269,107 @@ export interface components {
              * @enum {string}
              */
             period: "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
+            /** Measure */
+            measure?: ("tasks_completed" | "on_time_rate" | "first_time_rate" | "rework_rate" | "response_hours" | "approval_hours" | "failure_rate" | "ai_cost" | "cost_per_task") | null;
+            /** Goal */
+            goal?: number | null;
+            /**
+             * Direction
+             * @default at_least
+             * @enum {string}
+             */
+            direction: "at_least" | "at_most";
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+        };
+        /** KpiResult */
+        KpiResult: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kpi Name */
+            kpi_name: string;
+            /** Value */
+            value: number;
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Source */
+            source: string;
+            /** Recorded By Name */
+            recorded_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** KpiStatus */
+        KpiStatus: {
+            /**
+             * Owner Type
+             * @enum {string}
+             */
+            owner_type: "department" | "agent";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Owner Name */
+            owner_name: string;
+            /**
+             * Kpi Id
+             * Format: uuid
+             */
+            kpi_id: string;
+            /** Name */
+            name: string;
+            /** Target */
+            target: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Measure */
+            measure: ("tasks_completed" | "on_time_rate" | "first_time_rate" | "rework_rate" | "response_hours" | "approval_hours" | "failure_rate" | "ai_cost" | "cost_per_task") | null;
+            /** Goal */
+            goal: number | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "at_least" | "at_most";
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "on_target" | "off_target" | "running" | "no_data" | "not_comparable";
+            /** Note */
+            note: string;
+            /** Can Record */
+            can_record: boolean;
         };
         /**
          * Limits
-         * @description What the AI employee may do after its department's limits are applied.
+         * @description What the AI employee may do after the company's and its department's limits are applied.
          */
         Limits: {
             /**
@@ -4734,11 +5378,16 @@ export interface components {
              */
             autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
             /** Tools */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /** Autonomy Lowered */
             autonomy_lowered: boolean;
             /** Blocked Tools */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            /**
+             * Narrower
+             * @default []
+             */
+            narrower: components["schemas"]["Ceiling"][];
         };
         /** Link */
         Link: {
@@ -4801,6 +5450,37 @@ export interface components {
             price: number;
             /** Usable */
             usable: boolean;
+        };
+        /** MeasureResult */
+        MeasureResult: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "tasks_completed" | "on_time_rate" | "first_time_rate" | "rework_rate" | "response_hours" | "approval_hours" | "failure_rate" | "ai_cost" | "cost_per_task";
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Better
+             * @enum {string}
+             */
+            better: "higher" | "lower";
+            /** How */
+            how: string;
+            /** Counted */
+            counted: string;
+            /** Value */
+            value: number | null;
+            /** Sample */
+            sample: number;
+            /** Missing */
+            missing: string[];
+            /** Before */
+            before?: number | null;
+            /** Before Sample */
+            before_sample?: number | null;
         };
         /** Member */
         Member: {
@@ -5254,10 +5934,32 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[KpiResult] */
+        Page_KpiResult_: {
+            /** Items */
+            items: components["schemas"]["KpiResult"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[Member] */
         Page_Member_: {
             /** Items */
             items: components["schemas"]["Member"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[PerformanceRecord] */
+        Page_PerformanceRecord_: {
+            /** Items */
+            items: components["schemas"]["PerformanceRecord"][];
             /** Total */
             total: number;
             /** Page */
@@ -5387,11 +6089,130 @@ export interface components {
              */
             value: string;
         };
+        /** PerformanceAlert */
+        PerformanceAlert: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "overdue_tasks" | "waiting_approvals" | "failed_runs" | "kpis_off_target";
+            /** Count */
+            count: number;
+            /** Message */
+            message: string;
+        };
+        /** PerformanceOverview */
+        PerformanceOverview: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "company" | "department" | "agent";
+            /** Name */
+            name: string;
+            period: components["schemas"]["PerformancePeriod"];
+            compared_with: components["schemas"]["PerformancePeriod"] | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Measures */
+            measures: components["schemas"]["MeasureResult"][];
+            /**
+             * Points Are
+             * @enum {string}
+             */
+            points_are: "days" | "weeks";
+            /** Points */
+            points: components["schemas"]["PerformancePoint"][];
+            /** Breakdown By */
+            breakdown_by: ("department" | "agent") | null;
+            /** Breakdown */
+            breakdown: components["schemas"]["PerformanceShare"][];
+            /** Kpis */
+            kpis: components["schemas"]["KpiStatus"][];
+            /** Alerts */
+            alerts: components["schemas"]["PerformanceAlert"][];
+        };
+        /** PerformancePeriod */
+        PerformancePeriod: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** PerformancePoint */
+        PerformancePoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Tasks Completed */
+            tasks_completed: number;
+            /** With Due Date */
+            with_due_date: number;
+            /** On Time */
+            on_time: number;
+            /** Runs Ended */
+            runs_ended: number;
+            /** Runs Failed */
+            runs_failed: number;
+            /** Ai Cost */
+            ai_cost: number;
+        };
+        /** PerformanceRecord */
+        PerformanceRecord: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "task" | "approval" | "run" | "other";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Who */
+            who: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Value */
+            value: number | null;
+            /** Unit */
+            unit: string;
+            /** Good */
+            good: boolean | null;
+        };
+        /** PerformanceShare */
+        PerformanceShare: {
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "workspace.update" | "workspace.deactivate" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "reports.read" | "reports.create";
+        Permission: "workspace.update" | "workspace.deactivate" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "governance.manage" | "reports.read" | "reports.create";
         /** PermissionInfo */
         PermissionInfo: {
             code: components["schemas"]["Permission"];
@@ -5641,6 +6462,27 @@ export interface components {
             /** Output Price */
             output_price: number;
         };
+        /** RecordKpiResult */
+        RecordKpiResult: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Agent Id */
+            agent_id?: string | null;
+            /**
+             * Kpi Id
+             * Format: uuid
+             */
+            kpi_id: string;
+            /** Value */
+            value: number;
+            /**
+             * Measured On
+             * Format: date
+             */
+            measured_on: string;
+            /** Source */
+            source: string;
+        };
         /** RecordedAction */
         RecordedAction: {
             /**
@@ -5677,6 +6519,8 @@ export interface components {
             kind?: ("read" | "draft" | "act" | "ask" | "delegate" | "consult" | "note") | null;
             /** Risk */
             risk?: ("low" | "medium" | "high") | null;
+            /** Action Type */
+            action_type?: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
             /** Permission */
             permission?: string | null;
             /**
@@ -5816,6 +6660,23 @@ export interface components {
             details: string;
             /** Department Id */
             department_id?: string | null;
+            /**
+             * Action Type
+             * @default other
+             * @enum {string}
+             */
+            action_type: "payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other";
+            /**
+             * Impact
+             * @default
+             */
+            impact: string;
+            /** Amount */
+            amount?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Revises Id */
+            revises_id?: string | null;
         };
         /**
          * RequestEntry
@@ -6205,7 +7066,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -6312,24 +7173,6 @@ export interface components {
              */
             status: "active" | "achieved" | "dropped";
         };
-        /** SavePolicy */
-        SavePolicy: {
-            /** Paused */
-            paused: boolean;
-            /**
-             * Fallback
-             * @enum {string}
-             */
-            fallback: "none" | "same_provider" | "any_provider";
-            /** Monthly Budget Micros */
-            monthly_budget_micros: number;
-            /** Run Budget Micros */
-            run_budget_micros: number;
-            /** Max Steps */
-            max_steps: number;
-            /** Max Minutes */
-            max_minutes: number;
-        };
         /** SaveProject */
         SaveProject: {
             /** Name */
@@ -6366,6 +7209,30 @@ export interface components {
             department_scoped: boolean;
             /** Permissions */
             permissions: components["schemas"]["Permission"][];
+        };
+        /**
+         * SaveRule
+         * @description A ceiling. Neither a department nor an AI employee: the whole company.
+         */
+        SaveRule: {
+            /** Department Id */
+            department_id?: string | null;
+            /** Agent Id */
+            agent_id?: string | null;
+            /** Tool */
+            tool?: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
+            /** Action Type */
+            action_type?: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
+            /**
+             * Max Autonomy
+             * @enum {string}
+             */
+            max_autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** SaveTask */
         SaveTask: {
@@ -6597,6 +7464,48 @@ export interface components {
              * @default
              */
             place: string;
+        };
+        /** StandingApproval */
+        StandingApproval: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Agent Name */
+            agent_name: string;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            /** Max Per Day */
+            max_per_day: number;
+            /** Used Today */
+            used_today: number;
+            /** Note */
+            note: string;
+            /** Granted By Name */
+            granted_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Problem */
+            problem: string | null;
+            /** Can End */
+            can_end: boolean;
         };
         /** StartInitiative */
         StartInitiative: {
@@ -7112,7 +8021,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            code: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
             /** Name */
             name: string;
             /** Description */
@@ -7284,7 +8193,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -7295,7 +8204,7 @@ export interface components {
              * Approval Categories
              * @default []
              */
-            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "external_communication" | "data_deletion")[];
+            approval_categories: ("financial" | "legal" | "personnel" | "cybersecurity" | "production" | "accounts" | "external_communication" | "data_deletion")[];
             /**
              * Kpis
              * @default []
@@ -7346,7 +8255,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -8068,6 +8977,43 @@ export interface components {
         WriteToChief: {
             /** Body */
             body: string;
+        };
+        /** SavePolicy */
+        imboni__modules__governance__policies__SavePolicy: {
+            /**
+             * Decider
+             * @default anyone
+             * @enum {string}
+             */
+            decider: "anyone" | "company" | "owner";
+            /**
+             * Approvals Needed
+             * @default 1
+             */
+            approvals_needed: number;
+            /**
+             * Expires Hours
+             * @default 72
+             */
+            expires_hours: number;
+        };
+        /** SavePolicy */
+        imboni__modules__intelligence__policy__SavePolicy: {
+            /** Paused */
+            paused: boolean;
+            /**
+             * Fallback
+             * @enum {string}
+             */
+            fallback: "none" | "same_provider" | "any_provider";
+            /** Monthly Budget Micros */
+            monthly_budget_micros: number;
+            /** Run Budget Micros */
+            run_budget_micros: number;
+            /** Max Steps */
+            max_steps: number;
+            /** Max Minutes */
+            max_minutes: number;
         };
         /** DayCount */
         imboni__modules__reporting__service__DayCount: {
@@ -9110,7 +10056,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SavePolicy"];
+                "application/json": components["schemas"]["imboni__modules__intelligence__policy__SavePolicy"];
             };
         };
         responses: {
@@ -14428,8 +15374,15 @@ export interface operations {
     listApprovals: {
         parameters: {
             query?: {
-                status?: ("pending" | "approved" | "rejected" | "withdrawn" | "expired") | null;
+                status?: ("pending" | "approved" | "rejected" | "changes_requested" | "withdrawn" | "expired") | null;
+                view?: ("waiting" | "history") | null;
                 for_me?: boolean;
+                action_type?: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
+                risk?: ("low" | "medium" | "high" | "critical") | null;
+                agent_id?: string | null;
+                q?: string | null;
+                since?: string | null;
+                until?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -14491,7 +15444,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Approval"];
+                    "application/json": components["schemas"]["ApprovalDetail"];
                 };
             };
             /** @description Client Error */
@@ -14532,7 +15485,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Approval"];
+                    "application/json": components["schemas"]["ApprovalDetail"];
                 };
             };
             /** @description Client Error */
@@ -14577,7 +15530,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Approval"];
+                    "application/json": components["schemas"]["ApprovalDetail"];
                 };
             };
             /** @description Client Error */
@@ -14618,7 +15571,307 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Approval"];
+                    "application/json": components["schemas"]["ApprovalDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recordApprovalCarriedOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarriedOut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getGovernance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Governance"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveAutonomyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutonomyRule"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    removeAutonomyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutonomyRule"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveApprovalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_type: "payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other";
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["imboni__modules__governance__policies__SavePolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalPolicy"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    grantStandingApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantStanding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingApproval"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    endStandingApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standing_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingApproval"][];
                 };
             };
             /** @description Client Error */
@@ -14787,6 +16040,191 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getPerformance: {
+        parameters: {
+            query?: {
+                compare?: "previous" | "year" | "none";
+                since?: string | null;
+                until?: string | null;
+                department_id?: string | null;
+                agent_id?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformanceOverview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listPerformanceRecords: {
+        parameters: {
+            query: {
+                measure: "tasks_completed" | "on_time_rate" | "first_time_rate" | "rework_rate" | "response_hours" | "approval_hours" | "failure_rate" | "ai_cost" | "cost_per_task";
+                q?: string | null;
+                problems_only?: boolean;
+                page?: number;
+                page_size?: number;
+                since?: string | null;
+                until?: string | null;
+                department_id?: string | null;
+                agent_id?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PerformanceRecord_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listKpiResults: {
+        parameters: {
+            query: {
+                kpi_id: string;
+                owner_id: string;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_KpiResult_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recordKpiResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordKpiResult"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiResult"];
                 };
             };
             /** @description Client Error */
@@ -15156,6 +16594,8 @@ export interface operations {
             query?: {
                 q?: string | null;
                 action?: string | null;
+                area?: ("communication" | "work" | "approvals" | "configuration" | "people" | "data") | null;
+                actor_type?: ("user" | "agent" | "system") | null;
                 since?: string | null;
                 until?: string | null;
                 page?: number;
@@ -15176,6 +16616,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEntry_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    checkAuditLog: {
+        parameters: {
+            query?: {
+                code?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditCheck"];
                 };
             };
             /** @description Client Error */

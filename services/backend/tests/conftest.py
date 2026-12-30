@@ -156,10 +156,10 @@ class Account:
         name = ROLE_NAMES.get(key, key)
         return next(str(r["id"]) for r in self.ws("GET", "/roles").json() if r["name"] == name)
 
-    def add(self, path: str, **body: Any) -> dict[str, Any]:
+    def add(self, path: str, **body: Any) -> Any:
         response = self.ws("POST", path, json=body)
         assert response.status_code == 201, response.text
-        return dict(response.json())
+        return response.json()
 
     def upload(self, name: str = "plan.txt", content: bytes = b"plan", **data: str) -> Any:
         return self.ws("POST", "/documents", files={"file": (name, content)}, data=data)

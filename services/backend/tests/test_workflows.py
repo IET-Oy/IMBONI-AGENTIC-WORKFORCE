@@ -535,7 +535,7 @@ def test_a_workflow_stops_starting_when_its_activator_loses_access(owner, join, 
 
 def test_delegated_work_has_no_more_freedom_than_either_side(owner, stand_in, engine):
     bo = hire(owner, "Bo", autonomy="controlled_autonomous")
-    ann = hire(owner, "Ann", autonomy="assisted", collaborator_ids=[bo["id"]])
+    ann = hire(owner, "Ann", autonomy="advisory", collaborator_ids=[bo["id"]])
     alone = hire(owner, "Cid")
     step_ = node(
         "delegate",
@@ -566,7 +566,7 @@ def test_delegated_work_has_no_more_freedom_than_either_side(owner, stand_in, en
     engine()
     assert look(owner, run)["status"] == "succeeded"
     assert "Ann passes this task on to you" in seen[0].prompt
-    assert "messages_post" not in seen[-1].tools  # Ann may only prepare work
+    assert "messages_post" not in seen[-1].tools  # Ann may only advise
     channel = owner.ws("GET", "/channels").json()[0]["id"]
     assert owner.ws("GET", f"/channels/{channel}/messages").json()["items"] == []
 

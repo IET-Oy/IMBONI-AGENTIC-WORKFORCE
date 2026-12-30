@@ -497,7 +497,7 @@ async def set_status(ctx: WorkspaceContext, task_id: UUID, status: TaskStatus) -
         # The database moved it back to in progress together with that.
         before = await get(ctx, task_id)
     if status == "done" and before.requires_approval:
-        await governance.ask_for_task(
+        approval_id = await governance.ask_for_task(
             ctx,
             task_id,
             title=f"Is this done? {before.title}",
@@ -507,9 +507,8 @@ async def set_status(ctx: WorkspaceContext, task_id: UUID, status: TaskStatus) -
             requester_may_decide=before.assignee_agent_id is not None,
         )
         status = "in_review"
-        people = await leaders(ctx, before.department_id)
-        if before.assignee_agent_id is None:
-            people.discard(ctx.user_id)
+        leading = await leaders(ctx, before.department_id)
+        people = await governance.people_to_ask(ctx, approval_id, leading)
         for user_id in people:
             await notify(
                 ctx, user_id, "task_review", f"Is this done? {before.title}", task_id=task_id

@@ -15,7 +15,7 @@ from imboni.modules.intelligence import metering
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.metering import Work
 from imboni.modules.intelligence.routing import Need
-from imboni.modules.workforce import agents
+from imboni.modules.workforce import agents, autonomy
 from imboni.modules.workforce.catalogue import TOOLS
 from imboni.modules.workforce.profile import AgentProfile, check_model, missing_for_activation
 
@@ -57,9 +57,10 @@ class TestAnswer(BaseModel):
 
 
 _AUTONOMY = {
-    "advisory": "You give advice. People do the work.",
-    "assisted": "You prepare work and drafts. A person carries it out.",
-    "approved_autonomous": "You may carry out an action only after a person approves it.",
+    "advisory": "You advise and propose. People do the work.",
+    "assisted": "You prepare work. A person confirms each action before it happens.",
+    "approved_autonomous": "You may carry out routine actions that people approved beforehand."
+    " For others, a person is asked first.",
     "controlled_autonomous": "You may carry out routine work with the tools you are given.",
 }
 _DETAIL = {"brief": "Keep answers short.", "balanced": "", "thorough": "Give thorough answers."}
@@ -73,7 +74,8 @@ async def preview(ctx: WorkspaceContext, profile: AgentProfile) -> Preview:
         (profile.department_id, ctx.tenant_id),
     )
     assert row is not None  # noqa: S101 - the workspace was just checked
-    limits = agents.limits_for(profile, row["config"])
+    ceilings = await autonomy.for_department(ctx, profile.department_id)
+    limits = agents.limits_for(profile, row["config"], ceilings)
     return Preview(
         instructions=compile_instructions(
             Place(row["company"], row["department"]), profile, limits
@@ -112,8 +114,9 @@ def compile_instructions(place: Place, profile: AgentProfile, limits: agents.Lim
         and "Your targets:\n" + lines([f"{k.name}: {k.target} ({k.period})" for k in profile.kpis]),
         " ".join(part for part in style if part),
         _AUTONOMY[limits.autonomy],
-        "Always ask a person to approve anything about money, contracts, people's jobs, security"
-        " or live systems. You cannot approve your own requests or change your own permissions.",
+        "Always ask a person to approve anything about money, contracts, people's jobs, security,"
+        " accounts or live systems. You cannot approve your own requests or change your own"
+        " permissions.",
         "Tools you may be given: " + (", ".join(tools) if tools else "none") + ".",
         "Never say that something was done unless a tool confirms it. If you don't know, say so.",
     ]

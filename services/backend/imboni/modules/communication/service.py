@@ -195,8 +195,8 @@ async def list_messages(ctx: WorkspaceContext, channel_id: UUID, before: int | N
 
 
 async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessage) -> Message:
-    """Messages are their own record, so they are not copied into the audit log."""
-    if (await _get(ctx, channel_id)).is_archived:
+    channel = await _get(ctx, channel_id)
+    if channel.is_archived:
         raise AppError(409, "channel_archived", "This channel is archived.")
     row = await fetch_one(
         ctx.conn,
@@ -223,6 +223,15 @@ async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessag
         (row["id"], ctx.tenant_id, [h.lower() for h in _HASHTAG.findall(body.body)]),
     )
     await _attach(ctx, row["id"], list(dict.fromkeys(body.document_ids)))
+    # Who and where, not what was said: that stays in the channel.
+    await audit.record(
+        ctx,
+        "message.sent",
+        target_type="channel",
+        target_id=channel_id,
+        target_label=channel.name,
+        details={"message_id": row["id"]},
+    )
     saved = await fetch_one(
         ctx.conn, _MESSAGE + " and m.id = %(id)s", {**_reader(ctx), "id": row["id"]}
     )

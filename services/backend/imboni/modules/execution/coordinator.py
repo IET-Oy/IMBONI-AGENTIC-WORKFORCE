@@ -237,7 +237,7 @@ class _Coordinator:
         """Only a Chief that may act by itself starts its own plan. Its work then never has more
         freedom than the Chief: see gateway.rights()."""
         agent = await agents.get(self.ctx, chief.id)
-        if agent.limits.autonomy != "controlled_autonomous":
+        if agent.limits.level("internal_work") != "controlled_autonomous":
             return False
         try:
             async with self.ctx.conn.transaction():

@@ -1,6 +1,6 @@
 """What an AI employee can be given: tools, models, ways of working. Shared by every company."""
 
-from typing import Literal, get_args
+from typing import Literal, NamedTuple, get_args
 
 from pydantic import BaseModel
 
@@ -20,6 +20,7 @@ ToolCode = Literal[
     "tasks.create",
     "messages.post",
     "approvals.request",
+    "actions.propose",
     "reports.draft",
     "email.draft",
     "work.delegate",
@@ -37,18 +38,92 @@ ApprovalCategory = Literal[
     "personnel",
     "cybersecurity",
     "production",
+    "accounts",
     "external_communication",
     "data_deletion",
 ]
-# From section 6 of the master instructions. No company, role or AI employee can remove these.
+# Section 6 of the master instructions, and account changes from prompt 7. No company, role or
+# AI employee can remove these.
 ALWAYS_APPROVED: tuple[ApprovalCategory, ...] = (
     "financial",
     "legal",
     "personnel",
     "cybersecurity",
     "production",
+    "accounts",
 )
+Risk = Literal["low", "medium", "high", "critical"]
+RISKS: tuple[Risk, ...] = get_args(Risk)
+ActionType = Literal[
+    "payment",
+    "financial_commitment",
+    "legal_agreement",
+    "hr_decision",
+    "security_remediation",
+    "account_change",
+    "production_operation",
+    "internal_work",
+    "internal_message",
+    "external_message",
+    "data_deletion",
+    "other",
+]
+
+
+class ActionKind(NamedTuple):
+    name: str
+    category: ApprovalCategory | None
+    # The least risk a request of this kind has. A model can say more, never less.
+    risk: Risk
+
+
+ACTION_TYPES: dict[ActionType, ActionKind] = {
+    "payment": ActionKind("Payment", "financial", "high"),
+    "financial_commitment": ActionKind("Financial commitment", "financial", "high"),
+    "legal_agreement": ActionKind("Legal agreement", "legal", "high"),
+    "hr_decision": ActionKind("HR decision", "personnel", "high"),
+    "security_remediation": ActionKind("Security remediation", "cybersecurity", "high"),
+    "account_change": ActionKind("Account change", "accounts", "medium"),
+    "production_operation": ActionKind("Production operation", "production", "high"),
+    "internal_work": ActionKind("Work inside Imboni", None, "low"),
+    "internal_message": ActionKind("Message inside the company", None, "low"),
+    "external_message": ActionKind("Sent outside the company", "external_communication", "medium"),
+    "data_deletion": ActionKind("Deleting data", "data_deletion", "high"),
+    "other": ActionKind("Other", None, "low"),
+}
+
+
+class Act(NamedTuple):
+    # Raise it when the meaning changes. Approvals given to an older version stop counting.
+    version: int
+    action_type: ActionType
+
+
+# The tools that change something others see. Their code is in the execution module.
+ACTS: dict[ToolCode, Act] = {
+    "tasks.create": Act(1, "internal_work"),
+    "workflows.run": Act(1, "internal_work"),
+    "messages.post": Act(1, "internal_message"),
+}
+
+
+def sensitive(action_type: ActionType) -> bool:
+    """A person has to approve each one, whatever the rules say."""
+    return ACTION_TYPES[action_type].category in ALWAYS_APPROVED
+
+
 KpiPeriod = Literal["daily", "weekly", "monthly", "quarterly", "yearly"]
+MeasureCode = Literal[
+    "tasks_completed",
+    "on_time_rate",
+    "first_time_rate",
+    "rework_rate",
+    "response_hours",
+    "approval_hours",
+    "failure_rate",
+    "ai_cost",
+    "cost_per_task",
+]
 Tone = Literal["professional", "friendly", "formal", "empathetic", "direct"]
 Detail = Literal["brief", "balanced", "thorough"]
 Effort = Literal["low", "medium", "high"]
@@ -103,6 +178,7 @@ IMPLEMENTED: frozenset[ToolCode] = frozenset(
         "tasks.create",
         "messages.post",
         "approvals.request",
+        "actions.propose",
         "reports.draft",
         "email.draft",
         "work.delegate",
@@ -124,6 +200,12 @@ _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
         "approvals.request",
         "Ask for approval",
         "Ask a person to decide, and wait for the answer",
+        False,
+    ),
+    (
+        "actions.propose",
+        "Propose a sensitive action",
+        "Propose a payment, contract, HR decision or similar. A person decides and does it",
         False,
     ),
     ("reports.draft", "Draft reports", "Prepare a report for someone to check", False),
@@ -153,12 +235,16 @@ TOOLS = [
     for code, name, description, outside in _TOOLS
 ]
 AUTONOMY = [
-    Choice(code="advisory", name="Advisory", description="Suggests. People do everything."),
-    Choice(code="assisted", name="Assisted", description="Prepares work. A person carries it out."),
+    Choice(code="advisory", name="Advisory", description="Only proposes. People do everything."),
+    Choice(
+        code="assisted",
+        name="Assisted",
+        description="Prepares each action. A person confirms it before it happens.",
+    ),
     Choice(
         code="approved_autonomous",
         name="Approved autonomous",
-        description="Carries out work after a person approves each action.",
+        description="Carries out routine actions that have a standing approval. Asks for the rest.",
     ),
     Choice(
         code="controlled_autonomous",
@@ -174,6 +260,7 @@ APPROVALS = [
         ("personnel", "Decisions about people's jobs"),
         ("cybersecurity", "Security changes"),
         ("production", "Changes to live systems"),
+        ("accounts", "Changes to accounts and access"),
         ("external_communication", "Messages to anyone outside the company"),
         ("data_deletion", "Deleting data"),
     )

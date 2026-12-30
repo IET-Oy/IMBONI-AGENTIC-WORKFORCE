@@ -1,7 +1,7 @@
 """The shape of an AI employee's profile. One definition for saving, templates and history."""
 
-from typing import Annotated, Any, Self
-from uuid import UUID
+from typing import Annotated, Any, Literal, Self
+from uuid import UUID, uuid5
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
@@ -15,6 +15,7 @@ from imboni.modules.workforce.catalogue import (
     Detail,
     Effort,
     KpiPeriod,
+    MeasureCode,
     Tone,
     ToolCode,
 )
@@ -37,13 +38,60 @@ Hashtag = Annotated[
 DisplayName = Annotated[str, text(80, 1)]
 
 
+_KPIS = UUID("6f0f6c1e-7a52-4c58-9d5e-1d2f4b1f7a10")
+# What Imboni's own measures are counted in.
+MEASURE_UNITS: dict[MeasureCode, str] = {
+    "tasks_completed": "",
+    "on_time_rate": "%",
+    "first_time_rate": "%",
+    "rework_rate": "%",
+    "response_hours": "hours",
+    "approval_hours": "hours",
+    "failure_rate": "%",
+    "ai_cost": "USD",
+    "cost_per_task": "USD",
+}
+
+
 class Kpi(BaseModel):
+    # Results belong to this, so a KPI can be renamed. Older profiles get one from the name.
+    id: UUID | None = None
     name: Annotated[str, text(120, 2)]
-    target: Annotated[str, text(120, 1)]
+    # In words. Written by Imboni when there is a goal.
+    target: Annotated[str, text(120)] = ""
     period: KpiPeriod = "monthly"
+    # Counted by Imboni. None: people record the results.
+    measure: MeasureCode | None = None
+    goal: Annotated[float, Field(ge=0, le=1e12)] | None = None
+    direction: Literal["at_least", "at_most"] = "at_least"
+    unit: Annotated[str, text(20)] = ""
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        self.id = self.id or uuid5(_KPIS, self.name.lower())
+        if self.measure:
+            self.unit = MEASURE_UNITS[self.measure]
+            if self.goal is None:
+                raise ValueError("A KPI that Imboni measures needs a number as its goal")
+        if self.goal is not None:
+            unit = self.unit if self.unit in ("", "%") else f" {self.unit}"
+            word = "At least" if self.direction == "at_least" else "At most"
+            self.target = f"{word} {self.goal:.12g}{unit}"
+        if not self.target:
+            raise ValueError("Give the KPI a target")
+        return self
 
 
-Kpis = Annotated[list[Kpi], Field(max_length=15)]
+def _separate(kpis: list[Kpi]) -> list[Kpi]:
+    seen: set[UUID | None] = set()
+    for place, kpi in enumerate(kpis):
+        if kpi.id in seen:
+            kpi.id = uuid5(_KPIS, f"{kpi.id} {place}")
+        seen.add(kpi.id)
+    return kpis
+
+
+Kpis = Annotated[list[Kpi], Field(max_length=15), AfterValidator(_separate)]
 
 
 class AgentProfile(BaseModel):

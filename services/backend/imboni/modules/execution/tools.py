@@ -6,10 +6,10 @@ These functions do the work only. gateway.py decides whether they may.
 import re
 from dataclasses import replace
 from datetime import date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
@@ -30,6 +30,7 @@ from imboni.modules.tasks import service as tasks
 from imboni.modules.workflows import runs
 from imboni.modules.workflows import service as workflows
 from imboni.modules.workforce.agents import colleagues
+from imboni.modules.workforce.catalogue import ACTS, Risk
 
 # Reading ------------------------------------------------------------------------------
 
@@ -323,6 +324,47 @@ class AskPerson(BaseModel):
     details: Annotated[str, text(5000)] = Field(description="What they need to know to decide")
 
 
+class Particular(BaseModel):
+    name: Annotated[str, text(80, 1)]
+    value: Annotated[str, text(500)]
+
+
+class ProposeAction(BaseModel):
+    action_type: Literal[
+        "payment",
+        "financial_commitment",
+        "legal_agreement",
+        "hr_decision",
+        "security_remediation",
+        "account_change",
+        "production_operation",
+        "external_message",
+        "data_deletion",
+        "other",
+    ]
+    title: Title = Field(description="The action, in one line")
+    reason: Annotated[str, text(2000, 3)] = Field(description="Why it should be done")
+    particulars: Annotated[list[Particular], Field(min_length=1, max_length=20)] = Field(
+        description="Everything that has to be exactly right, such as the payee and the reference"
+    )
+    impact: Annotated[str, text(2000)] = Field(
+        description="What it means for money or daily work, and what happens if it goes wrong"
+    )
+    amount: Annotated[float, Field(ge=0, lt=1e15)] | None = Field(description="Or null")
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")] | None = Field(
+        description="Three letters, such as EUR, or null"
+    )
+    risk: Risk
+
+    @model_validator(mode="after")
+    def _whole(self) -> Self:
+        if (self.amount is None) != (self.currency is None):
+            raise ValueError("Give both an amount and a currency, or neither")
+        if self.amount is not None:
+            self.amount = round(self.amount, 2)
+        return self
+
+
 class Decision(Output):
     decision: str
 
@@ -446,7 +488,9 @@ _TOOLS: tuple[Tool[Any], ...] = (
     ),
     Tool(
         code="tasks.create",
-        version=1,
+        version=ACTS["tasks.create"].version,
+        action_type=ACTS["tasks.create"].action_type,
+        effect="A new task appears for the people or AI employee it is for. No work starts.",
         name="Create a task",
         description="Add a task for a colleague or for people. This does not start the work.",
         kind="act",
@@ -458,7 +502,9 @@ _TOOLS: tuple[Tool[Any], ...] = (
     ),
     Tool(
         code="workflows.run",
-        version=1,
+        version=ACTS["workflows.run"].version,
+        action_type=ACTS["workflows.run"].action_type,
+        effect="The workflow starts and carries out its steps, with their own checks.",
         name="Run a workflow",
         description="Start one of the company's active workflows. If you don't know their names,"
         " a wrong name returns the list.",
@@ -471,7 +517,9 @@ _TOOLS: tuple[Tool[Any], ...] = (
     ),
     Tool(
         code="messages.post",
-        version=1,
+        version=ACTS["messages.post"].version,
+        action_type=ACTS["messages.post"].action_type,
+        effect="Everyone who can open the channel can read the message.",
         name="Post a message",
         description="Write a message in one of the company's channels, where everyone can read it.",
         kind="act",
@@ -515,6 +563,19 @@ _TOOLS: tuple[Tool[Any], ...] = (
         risk="low",
         permission=Permission.APPROVALS_REQUEST,
         input=AskPerson,
+        output=Decision,
+        run=None,
+    ),
+    Tool(
+        code="actions.propose",
+        version=1,
+        name="Propose a sensitive action",
+        description="Propose a payment, contract, HR decision, change to accounts or live systems,"
+        " or anything else that a person has to approve and carry out. You can't do it yourself.",
+        kind="ask",
+        risk="medium",
+        permission=Permission.APPROVALS_REQUEST,
+        input=ProposeAction,
         output=Decision,
         run=None,
     ),

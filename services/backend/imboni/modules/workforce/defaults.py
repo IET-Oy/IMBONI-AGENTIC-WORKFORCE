@@ -3,11 +3,27 @@
 A company gets its own copy, so changing this file never changes a company's records.
 """
 
+import re
 from dataclasses import dataclass
+from typing import Literal
 
 from imboni.modules.workforce.catalogue import KpiPeriod, Tone, ToolCode
+from imboni.modules.workforce.profile import Kpi
 
 Goal = tuple[str, str, KpiPeriod]
+
+
+def kpi(goal: Goal) -> Kpi:
+    """A target that is a plain number becomes one that results can be compared with."""
+    name, target, period = goal
+    if name == "Work delivered on time":
+        return Kpi(name=name, goal=95, period=period, measure="on_time_rate")
+    if share := re.fullmatch(r"(Below )?([\d.]+)%", target):
+        way: Literal["at_least", "at_most"] = "at_most" if share[1] else "at_least"
+        return Kpi(name=name, goal=float(share[2]), unit="%", direction=way, period=period)
+    if days := re.fullmatch(r"(\d+) days or less", target):
+        return Kpi(name=name, goal=float(days[1]), unit="days", direction="at_most", period=period)
+    return Kpi(name=name, target=target, period=period)
 
 
 @dataclass(frozen=True)
@@ -338,6 +354,7 @@ AGENTS = (
             "tasks.create",
             "messages.post",
             "approvals.request",
+            "actions.propose",
             "reports.draft",
             "documents.search",
         ),
@@ -379,6 +396,7 @@ AGENTS = (
             "accounting.read",
             "reports.draft",
             "approvals.request",
+            "actions.propose",
             "tasks.create",
         ),
         (
@@ -414,7 +432,14 @@ AGENTS = (
         " let a person decide. Never use age, gender, health, religion, ethnicity or family"
         " situation as a factor. Refer distress, harassment and legal disputes to a person at"
         " once.",
-        ("documents.search", "email.draft", "calendar.manage", "tasks.create", "approvals.request"),
+        (
+            "documents.search",
+            "email.draft",
+            "calendar.manage",
+            "tasks.create",
+            "approvals.request",
+            "actions.propose",
+        ),
         (
             ("Onboarding plans ready before the first day", "100%", "monthly"),
             ("Policy questions answered within a day", "95%", "weekly"),
@@ -479,7 +504,14 @@ AGENTS = (
         "Write for one audience at a time and give each piece one goal. Check every fact and never"
         " invent quotes, reviews, customers or statistics. Mark anything that still needs a source."
         " Nothing is published until a person approves it.",
-        ("documents.search", "web.research", "reports.draft", "email.draft", "approvals.request"),
+        (
+            "documents.search",
+            "web.research",
+            "reports.draft",
+            "email.draft",
+            "approvals.request",
+            "actions.propose",
+        ),
         (
             ("Planned content ready on time", "90%", "monthly"),
             ("Drafts approved with minor changes", "80%", "monthly"),
@@ -512,7 +544,14 @@ AGENTS = (
         "Acknowledge the customer's problem before solving it. Answer only from approved"
         " information, and say so when you don't know. Never offer a refund or compensation beyond"
         " policy. Escalate anything about safety, legal action or a vulnerable person at once.",
-        ("documents.search", "email.draft", "crm.update", "tasks.create", "approvals.request"),
+        (
+            "documents.search",
+            "email.draft",
+            "crm.update",
+            "tasks.create",
+            "approvals.request",
+            "actions.propose",
+        ),
         (
             ("First reply prepared within 1 hour", "95%", "weekly"),
             ("Answers accepted without correction", "90%", "monthly"),
@@ -606,7 +645,14 @@ AGENTS = (
         "Compare offers on total cost, quality, delivery and risk, not on price alone. Show the"
         " comparison. Never place an order, accept terms or share one supplier's offer with"
         " another. Flag any possible conflict of interest.",
-        ("documents.search", "web.research", "email.draft", "approvals.request", "tasks.create"),
+        (
+            "documents.search",
+            "web.research",
+            "email.draft",
+            "approvals.request",
+            "actions.propose",
+            "tasks.create",
+        ),
         (
             ("Offers compared before each purchase", "3 or more", "monthly"),
             ("Late deliveries followed up within a day", "95%", "weekly"),
@@ -668,6 +714,7 @@ AGENTS = (
             "documents.search",
             "tasks.create",
             "approvals.request",
+            "actions.propose",
             "reports.draft",
         ),
         (
@@ -707,6 +754,7 @@ AGENTS = (
             "documents.search",
             "reports.draft",
             "approvals.request",
+            "actions.propose",
             "tasks.create",
         ),
         (
@@ -741,7 +789,14 @@ AGENTS = (
         "You are not a lawyer, and what you write is not legal advice. Quote the clause behind each"
         " point. Say which country's law applies, or that it is unclear. Never invent a law, case"
         " or citation. Signing, terminating or accepting terms is always a person's decision.",
-        ("documents.search", "reports.draft", "approvals.request", "tasks.create", "web.research"),
+        (
+            "documents.search",
+            "reports.draft",
+            "approvals.request",
+            "actions.propose",
+            "tasks.create",
+            "web.research",
+        ),
         (
             ("Contract summaries within 2 working days", "95%", "monthly"),
             ("Renewal dates flagged 60 days ahead", "100%", "monthly"),
@@ -829,6 +884,7 @@ AGENTS = (
             "reports.draft",
             "calendar.manage",
             "approvals.request",
+            "actions.propose",
         ),
         (
             ("Applications ready 2 days early", "95%", "quarterly"),
@@ -896,6 +952,7 @@ AGENTS = (
             "tasks.create",
             "calendar.manage",
             "approvals.request",
+            "actions.propose",
             "reports.draft",
         ),
         (

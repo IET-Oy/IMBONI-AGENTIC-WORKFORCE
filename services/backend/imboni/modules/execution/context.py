@@ -81,6 +81,7 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
         tools=[t for t in agent.limits.tools if t in chosen],
         autonomy_lowered=False,
         blocked_tools=[],
+        narrower=list(holder.ceilings),
     )
     guidance = _guidance(DepartmentConfig.model_validate(place["config"] or {}))
     notes = await fetch_all(

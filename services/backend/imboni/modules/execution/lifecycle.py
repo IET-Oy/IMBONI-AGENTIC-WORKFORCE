@@ -84,6 +84,23 @@ async def _task(scope: Scope, execution_id: UUID) -> dict[str, Any]:
     return dict(row)
 
 
+async def record(
+    scope: Scope, execution_id: UUID, action: str, details: dict[str, Any] | None = None
+) -> None:
+    """In the company's audit log. What the AI employee wrote stays in the run."""
+    task = await _task(scope, execution_id)
+    values: dict[str, Any] = {
+        "target_type": "run",
+        "target_id": execution_id,
+        "target_label": f"{task['display_name']}: {task['title']}",
+        "details": details,
+    }
+    if isinstance(scope, WorkspaceContext):
+        await audit.record(scope, action, **values)
+    else:
+        await audit.record_system(scope, action, **values)
+
+
 async def _forget_steps(scope: Scope, execution_id: UUID) -> None:
     for table in ("execution_checkpoint_writes", "execution_checkpoints"):
         await scope.conn.execute(
@@ -147,6 +164,7 @@ async def failed(scope: Scope, execution_id: UUID, code: str, message: str) -> N
         (code, message, execution_id, scope.tenant_id),
     )
     await event(scope, execution_id, "failed", message, details={"code": code})
+    await record(scope, execution_id, "run.failed", {"reason": message[:500]})
     await _close_open_parts(scope, execution_id)
     task = await _task(scope, execution_id)
     if task["parent_id"]:
@@ -254,6 +272,7 @@ async def succeeded(ctx: WorkspaceContext, execution_id: UUID, result: dict[str,
         (Jsonb(result), execution_id, ctx.tenant_id),
     )
     await event(ctx, execution_id, "finished", "Finished and checked the result")
+    await record(ctx, execution_id, "run.finished", {"outcome": result["outcome"]})
     await _close_open_parts(ctx, execution_id)
     await _forget_steps(ctx, execution_id)
     task = await _task(ctx, execution_id)

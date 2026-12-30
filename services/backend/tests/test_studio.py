@@ -55,7 +55,11 @@ def test_preview_shows_the_real_instructions(owner):
     department = owner.add("/departments", name="Careful", max_autonomy="advisory")
     profile = {**READY, "department_id": department["id"], "autonomy": "controlled_autonomous"}
     preview = owner.ws("POST", "/agent-studio/preview", json=profile).json()
-    for part in ("Nia, Analyst in Careful at Acme", "Check every figure.", "You give advice."):
+    for part in (
+        "Nia, Analyst in Careful at Acme",
+        "Check every figure.",
+        "You advise and propose.",
+    ):
         assert part in preview["instructions"]
     assert (preview["missing"], preview["limits"]["autonomy"]) == ([], "advisory")
     assert len(owner.ws("POST", "/agent-studio/preview", json=NEW).json()["missing"]) == 3

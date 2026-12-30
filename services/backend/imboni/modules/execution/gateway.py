@@ -9,7 +9,8 @@ its record are saved in one transaction, so an action happens once or not at all
 import asyncio
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
@@ -33,20 +34,33 @@ from imboni.modules.execution.tools import (
     Delegate,
     Delegated,
 )
+from imboni.modules.governance import autonomy
 from imboni.modules.governance import service as governance
-from imboni.modules.governance.service import Action
+from imboni.modules.governance.service import About, Action
 from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.notifications.service import notify
 from imboni.modules.workforce import agents
 from imboni.modules.workforce.agents import Agent, colleagues
-from imboni.modules.workforce.catalogue import AUTONOMY_ORDER, ApprovalCategory, Autonomy
+from imboni.modules.workforce.autonomy import Ceiling, level
+from imboni.modules.workforce.catalogue import (
+    ACTION_TYPES,
+    AUTONOMY_ORDER,
+    ActionType,
+    ApprovalCategory,
+    Autonomy,
+)
 
 log = logging.getLogger("imboni.engine")
 Rule = Literal["allowed", "needs_approval", "not_allowed"]
 # As much of a tool's answer as a model is shown.
 _LONGEST = 30_000
 MAX_DEPTH = 2
+BY_PERSON = (
+    " A person carries this out now, outside Imboni. Nothing has been done yet, so don't say"
+    " that it has."
+)
+_RECORDED = {"succeeded": "tool.used", "refused": "tool.refused", "failed": "tool.failed"}
 
 
 @dataclass(frozen=True)
@@ -75,6 +89,13 @@ class Rights:
     autonomy: Autonomy
     tools: frozenset[str]
     approval_categories: frozenset[ApprovalCategory]
+    # Less freedom for some tools or kinds of action.
+    ceilings: tuple[Ceiling, ...] = ()
+    # Everyone whose limits count: itself and the work it came from.
+    chain: tuple["Rights", ...] = ()
+
+    def level(self, action_type: ActionType, tool: str | None = None) -> Autonomy:
+        return level(self.autonomy, self.ceilings, tool, action_type)
 
 
 @dataclass(frozen=True)
@@ -114,6 +135,7 @@ async def _own_rights(ctx: WorkspaceContext, agent_id: UUID) -> Rights:
         agent.limits.autonomy,
         frozenset(t for t in agent.limits.tools if t in REGISTRY) | built_in,
         frozenset(agent.approval_categories),
+        tuple(agent.limits.narrower),
     )
 
 
@@ -121,6 +143,7 @@ async def rights(ctx: WorkspaceContext, run: Run) -> Rights:
     """Passed-on work has no more freedom than the work it came from."""
     assert ctx.agent is not None  # noqa: S101 - set by RunSession
     own = await _own_rights(ctx, ctx.agent.id)
+    chain = [own]
     above = await fetch_all(
         ctx.conn,
         "with recursive up as (select parent_id from app.executions where id = %s"
@@ -142,13 +165,15 @@ async def rights(ctx: WorkspaceContext, run: Run) -> Rights:
     higher_ids += [i for row in behind for i in row.values() if i]
     for agent_id in higher_ids:
         higher = await _own_rights(ctx, agent_id)
+        chain.append(higher)
         own = Rights(
             own.agent,
             min(own.autonomy, higher.autonomy, key=AUTONOMY_ORDER.index),
             frozenset(t for t in own.tools if REGISTRY[t].kind != "act" or t in higher.tools),
             own.approval_categories | higher.approval_categories,
+            own.ceilings + higher.ceilings,
         )
-    return own
+    return replace(own, chain=tuple(chain))
 
 
 def rule_for(tool: Tool[Any], holder: Rights, depth: int = 0) -> Rule:
@@ -158,15 +183,61 @@ def rule_for(tool: Tool[Any], holder: Rights, depth: int = 0) -> Rule:
         return "not_allowed"
     if tool.kind in ("read", "ask", "note", "consult"):
         return "allowed"
-    if holder.autonomy == "advisory":
+    allowed = holder.level(tool.action_type, tool.code)
+    if allowed == "advisory":
         return "not_allowed"
     if tool.kind in ("draft", "delegate"):
         return "allowed"
-    if holder.autonomy == "assisted":
-        return "not_allowed"
-    if holder.autonomy == "approved_autonomous" or tool.category in holder.approval_categories:
+    if allowed != "controlled_autonomous" or _always_asks(tool, holder):
         return "needs_approval"
     return "allowed"
+
+
+def _always_asks(tool: Tool[Any], holder: Rights) -> bool:
+    return ACTION_TYPES[tool.action_type].category in holder.approval_categories
+
+
+async def _approved_beforehand(
+    ctx: WorkspaceContext, tool: Tool[Any], holder: Rights
+) -> UUID | None:
+    """A standing approval, for everyone in the chain who may only act under one."""
+    if _always_asks(tool, holder):
+        return None
+    used: UUID | None = None
+    for one in holder.chain:
+        allowed = one.level(tool.action_type, tool.code)
+        if allowed == "controlled_autonomous":
+            continue
+        found = None
+        if allowed == "approved_autonomous":
+            found = await autonomy.covers(ctx, one.agent.id, tool.code)
+        if found is None:
+            return None
+        used = used or found
+    return used
+
+
+WHY = "why"
+
+
+def input_schema(tool: Tool[Any]) -> dict[str, Any]:
+    """What a model fills in. For an action it also says why, for the person who may have to
+    approve it. That is not part of the action."""
+    schema: dict[str, Any] = tool.input.model_json_schema()
+    if tool.kind != "act":
+        return schema
+    why = {"type": "string", "description": "Why this is needed, in one or two sentences"}
+    return {
+        **schema,
+        "properties": {**schema["properties"], WHY: why},
+        "required": [*schema.get("required", []), WHY],
+    }
+
+
+def _split(tool: Tool[Any], sent: Any) -> tuple[Any, str]:
+    if tool.kind != "act" or not isinstance(sent, dict):
+        return sent, ""
+    return {k: v for k, v in sent.items() if k != WHY}, str(sent.get(WHY) or "")[:2000]
 
 
 def fits(tool: Tool[Any], run: Run) -> bool:
@@ -257,7 +328,9 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
         if earlier and not earlier["status"].startswith("waiting"):
             return Outcome(_shown(earlier["output"]), is_error=earlier["status"] != "succeeded")
         try:
-            sent = earlier["arguments"] if earlier else call["arguments"]
+            sent, why = _split(tool, call["arguments"])
+            if earlier:
+                sent = earlier["arguments"]
             holder, body = await _check(ctx, run, tool, sent)
         except ValidationError as exc:
             problems = "; ".join(
@@ -276,7 +349,11 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
             if tool.kind in ("delegate", "consult"):
                 return await _delegate(job, run, tool, call, earlier, body, arguments)
             message = ""
-            if tool.kind == "ask" or rule_for(tool, holder, run.depth) == "needs_approval":
+            standing: UUID | None = None
+            asks = tool.kind == "ask" or rule_for(tool, holder, run.depth) == "needs_approval"
+            if asks and earlier is None and tool.kind == "act":
+                standing = await _approved_beforehand(ctx, tool, holder)
+            if asks and standing is None:
                 action = Action(
                     ctx.tenant_id,
                     run.id,
@@ -287,7 +364,7 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
                     arguments,
                 )
                 if earlier is None:
-                    return await _ask_first(job, run, tool, call, action)
+                    return await _ask_first(job, run, tool, call, action, why)
                 verdict = await governance.use(ctx, earlier["approval_id"], action.fingerprint)
                 if verdict.outcome == "waiting":
                     return Outcome("", waiting=True)
@@ -296,7 +373,7 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
                 message = verdict.message
             output: Output = (
                 Decision(
-                    decision=message,
+                    decision=message + (BY_PERSON if tool.code == "actions.propose" else ""),
                     evidence=[
                         Evidence(
                             type="approval",
@@ -317,7 +394,7 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
             return await _end(
                 ctx, run, tool, call, earlier, "failed", "The tool took too long.", arguments
             )
-        return await _succeed(ctx, run, tool, call, earlier, output, arguments)
+        return await _succeed(ctx, run, tool, call, earlier, output, arguments, standing)
 
 
 async def _run(tool: Tool[Any], job: Job, body: Any) -> Output:
@@ -345,8 +422,19 @@ async def _save(
     arguments: dict[str, Any] | None = None,
     approval_id: UUID | None = None,
     child_id: UUID | None = None,
+    standing: UUID | None = None,
 ) -> None:
     done = not status.startswith("waiting")
+    if done:
+        details = {
+            "tool": tool.code,
+            "approval_id": earlier and earlier["approval_id"],
+            "standing_approval_id": standing,
+            "reason": (output or {}).get("message", "")[:300] if status != "succeeded" else "",
+        }
+        await lifecycle.record(
+            ctx, run.id, _RECORDED[status], {k: str(v) for k, v in details.items() if v}
+        )
     if earlier:
         await ctx.conn.execute(
             "update app.tool_calls set status = %s, output = %s, finished_at = now()"
@@ -357,8 +445,9 @@ async def _save(
     raw = json.dumps(call["arguments"], default=str)
     await ctx.conn.execute(
         "insert into app.tool_calls (tenant_id, execution_id, call_ref, tool, arguments, risk,"
-        " status, output, approval_id, child_execution_id, finished_at)"
-        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, case when %s then now() end)",
+        " status, output, approval_id, child_execution_id, standing_approval_id,"
+        " finished_at) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+        " case when %s then now() end)",
         (
             ctx.tenant_id,
             run.id,
@@ -370,6 +459,7 @@ async def _save(
             Jsonb(output) if output is not None else None,
             approval_id,
             child_id,
+            standing,
             done,
         ),
     )
@@ -399,26 +489,61 @@ async def _succeed(
     earlier: Any,
     output: Output,
     arguments: dict[str, Any],
+    standing: UUID | None = None,
 ) -> Outcome:
     saved = output.model_dump(mode="json") | {"evidence": [e.model_dump() for e in output.evidence]}
-    await _save(ctx, run, tool, call, earlier, "succeeded", saved, arguments)
+    await _save(ctx, run, tool, call, earlier, "succeeded", saved, arguments, standing=standing)
     await lifecycle.event(
         ctx, run.id, "tool_succeeded", f"{tool.name}: done", details={"tool": tool.code}
     )
     return Outcome(_shown(saved))
 
 
-async def _ask_first(job: Job, run: Run, tool: Tool[Any], call: Call, action: Action) -> Outcome:
+async def _seen(ctx: WorkspaceContext, run: Run) -> tuple[dict[str, Any], ...]:
+    """What this work has read and made so far, from the platform's own records."""
+    rows = await fetch_all(
+        ctx.conn,
+        "select e.type, e.id, e.label, e.did from app.tool_calls c,"
+        " jsonb_to_recordset(c.output -> 'evidence') as e(type text, id text, label text, did text)"
+        " where c.tenant_id = %s and c.execution_id = %s and c.status = 'succeeded'"
+        " group by 1, 2, 3, 4 order by min(c.created_at) limit 40",
+        (ctx.tenant_id, run.id),
+    )
+    return tuple(dict(row) for row in rows)
+
+
+def _about(tool: Tool[Any], arguments: dict[str, Any], why: str) -> About:
+    if tool.code != "actions.propose":
+        return About(tool.action_type, tool.risk, why, impact=tool.effect)
+    return About(
+        arguments["action_type"],
+        arguments["risk"],
+        arguments["reason"],
+        impact=arguments["impact"],
+        amount=Decimal(str(arguments["amount"])) if arguments["amount"] is not None else None,
+        currency=arguments["currency"],
+        needs_person=True,
+    )
+
+
+async def _ask_first(
+    job: Job, run: Run, tool: Tool[Any], call: Call, action: Action, why: str
+) -> Outcome:
     ctx, agent = job.ctx, job.agent
     if tool.kind == "ask":
-        title, details = action.arguments["title"], action.arguments["details"]
+        title, details = action.arguments["title"], action.arguments.get("details", "")
     else:
         about = action.arguments.get("title") or action.arguments.get("channel") or ""
         title = f"{agent.display_name} wants to: {tool.name.lower()}"
         title += f" ({about})" if about else ""
         details = "This is carried out exactly as shown if you approve it."
     approval_id = await governance.ask_for_action(
-        ctx, action, title=title, details=details, department_id=agent.department_id
+        ctx,
+        action,
+        replace(_about(tool, action.arguments, why), evidence=await _seen(ctx, run)),
+        title=title,
+        details=details,
+        department_id=agent.department_id,
     )
     await _save(ctx, run, tool, call, None, "waiting_approval", None, action.arguments, approval_id)
     await lifecycle.event(
@@ -428,7 +553,9 @@ async def _ask_first(job: Job, run: Run, tool: Tool[Any], call: Call, action: Ac
         f"Waiting for a person: {title}",
         details={"approval_id": str(approval_id)},
     )
-    await notify(ctx, run.requested_by, "run_waiting", f"Decision needed: {title}", run.id)
+    asked = await governance.people_to_ask(ctx, approval_id, {run.requested_by})
+    for user_id in asked | {run.requested_by}:
+        await notify(ctx, user_id, "run_waiting", f"Decision needed: {title}", run.id)
     return Outcome("", waiting=True)
 
 

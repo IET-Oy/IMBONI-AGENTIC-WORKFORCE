@@ -12,6 +12,7 @@ from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
+from imboni.modules.audit import service as audit
 
 # instruction and reply: a person and the Chief. assignment: do this. handover: a finished result
 # someone builds on. question: a teammate asks. guidance: a person answers or corrects.
@@ -122,6 +123,19 @@ async def send(
     )
     assert row is not None  # noqa: S101 - insert returning always returns a row
     message_id: UUID = row["id"]
+    task = await fetch_one(
+        ctx.conn,
+        "select title from app.tasks where id = %s and tenant_id = %s",
+        (task_id, ctx.tenant_id),
+    )
+    await audit.record(
+        ctx,
+        "collaboration.sent",
+        target_type="task",
+        target_id=task_id,
+        target_label=task["title"] if task else "",
+        details={"kind": kind},
+    )
     return message_id
 
 

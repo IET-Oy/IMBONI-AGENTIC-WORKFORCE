@@ -199,6 +199,9 @@ async def comment(ctx: WorkspaceContext, task_id: UUID, body: AddComment) -> Non
             "user": ctx.user_id,
         },
     )
+    await audit.record(
+        ctx, "task.commented", target_type="task", target_id=task_id, target_label=task.title
+    )
     if ctx.agent:
         return  # the person hears that the work has ended
     people = await fetch_all(

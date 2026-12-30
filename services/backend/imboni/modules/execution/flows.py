@@ -20,6 +20,7 @@ from imboni.core.context import WorkspaceContext, load_context
 from imboni.core.db import Pool, fetch_all, fetch_one, set_tenant, user_transaction
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
+from imboni.modules.audit import service as audit
 from imboni.modules.coordination import messages
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.execution import lifecycle
@@ -146,6 +147,15 @@ async def _end(
     await runs.log(scope, run["id"], f"{words}. {message}".strip(), level=level)
     if status == "cancelled":
         await _tidy(scope, run["id"])
+        return  # whoever stopped it is on record
+    await audit.record_system(
+        scope,
+        "workflow.finished" if status == "succeeded" else "workflow.failed",
+        target_type="workflow",
+        target_id=run["workflow_id"],
+        target_label=run["workflow_name"],
+        details={"reason": message[:500]} if status == "failed" else None,
+    )
 
 
 async def _tidy(scope: SystemScope | WorkspaceContext, run_id: UUID) -> None:
@@ -306,15 +316,10 @@ class _Mover:
     async def _tell(self, user_id: UUID, kind: Any, title: str) -> None:
         await notify(self.ctx, user_id, kind, title, workflow_run_id=self.run["id"])
 
-    async def _ask_people(self, department_id: UUID | None, title: str, requester: bool) -> None:
-        """The department's manager or the owners, and the person it works for if they may."""
-        people = await tasks.leaders(self.ctx, department_id)
-        me = self.run["requested_by"]
-        if requester and self.ctx.can_in(Permission.APPROVALS_DECIDE, department_id):
-            people.add(me)
-        elif not requester:
-            people.discard(me)
-        for user_id in people:
+    async def _ask_people(self, approval_id: UUID, department_id: UUID | None, title: str) -> None:
+        """The department's manager or the owners, and the person it works for, if they may."""
+        first = await tasks.leaders(self.ctx, department_id) | {self.run["requested_by"]}
+        for user_id in await governance.people_to_ask(self.ctx, approval_id, first):
             await self._tell(user_id, "workflow_waiting", f"Decision needed: {title}")
 
     # The end ------------------------------------------------------------------------------------
@@ -604,6 +609,7 @@ class _Mover:
             department_id=node.department_id,
             requester_may_decide=may,
             hours=node.wait_hours,
+            action_type=node.action_type,
         )
         await self._change(
             step,
@@ -612,7 +618,7 @@ class _Mover:
             input={"question": title, "details": details},
         )
         await self._log(step, "waits for a person's decision")
-        await self._ask_people(node.department_id, title, may)
+        await self._ask_people(approval_id, node.department_id, title)
 
     async def _notify(self, step: dict[str, Any], node: NotifyNode) -> None:
         message = self._fill(node.message, 280)
@@ -657,12 +663,13 @@ class _Mover:
             department_id=None,
             requester_may_decide=True,
             hours=APPROVAL_HOURS,
+            action_type="external_message",
             arguments=content,
             fingerprint=connections.fingerprint(connection, step["id"], data),
         )
         await self._change(step, status="waiting", approval_id=approval_id)
         await self._log(step, "waits for a person to approve what is sent")
-        await self._ask_people(None, title, requester=True)
+        await self._ask_people(approval_id, None, title)
 
     async def _ship(self, step: dict[str, Any], connection: dict[str, Any]) -> None:
         payload = {

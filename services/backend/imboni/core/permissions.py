@@ -32,5 +32,6 @@ class Permission(StrEnum):
     APPROVALS_READ = "approvals.read"
     APPROVALS_REQUEST = "approvals.request"
     APPROVALS_DECIDE = "approvals.decide"
+    GOVERNANCE_MANAGE = "governance.manage"
     REPORTS_READ = "reports.read"
     REPORTS_CREATE = "reports.create"

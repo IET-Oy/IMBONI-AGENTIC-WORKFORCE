@@ -19,7 +19,7 @@ READY = {
     "model_provider": "anthropic",
     "model": "claude-opus-5-6",
 }
-ALWAYS = ["financial", "legal", "personnel", "cybersecurity", "production"]
+ALWAYS = ["financial", "legal", "personnel", "cybersecurity", "production", "accounts"]
 
 
 def edit(account, agent, **changes):
@@ -96,6 +96,7 @@ def test_department_limits_apply_to_its_ai_employees(owner):
         "tools": ["tasks.read"],
         "autonomy_lowered": True,
         "blocked_tools": ["email.send"],
+        "narrower": [],
     }
 
 

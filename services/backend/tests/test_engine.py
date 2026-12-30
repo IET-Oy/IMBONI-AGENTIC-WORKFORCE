@@ -348,7 +348,7 @@ def test_it_can_ask_a_person_and_use_the_answer(owner, stand_in, engine):
     ("autonomy", "tools", "call", "status", "message"),
     [
         ("advisory", TOOLS, ("reports_draft", {"title": "Report", "body": "x"}), "refused", "not allowed"),
-        ("assisted", TOOLS, ("tasks_create", {}), "refused", "not allowed"),
+        ("advisory", TOOLS, ("tasks_create", {}), "refused", "not allowed"),
         ("controlled_autonomous", ["tasks.read"], ("messages_post", {}), "refused", "not allowed"),
         ("controlled_autonomous", TOOLS, ("messages_post", {"body": "x"}), "refused", "input is wrong"),
         ("controlled_autonomous", TOOLS, ("messages_post", {"channel": "nope", "body": "x"}), "failed", "No such channel"),
@@ -773,11 +773,11 @@ def test_the_registry_describes_every_tool(owner, stand_in):
     post = tools["messages.post"]
     assert post["rules"] == {
         "advisory": "not_allowed",
-        "assisted": "not_allowed",
+        "assisted": "needs_approval",
         "approved_autonomous": "needs_approval",
         "controlled_autonomous": "allowed",
     }
-    assert [(a["name"], a["rule"]) for a in post["agents"]] == [("Bo", "not_allowed")]
+    assert [(a["name"], a["rule"]) for a in post["agents"]] == [("Bo", "needs_approval")]
     assert (post["risk"], post["permission"]) == ("medium", "messages.send")
     assert tools["email.send"]["status"] == "unavailable"
 

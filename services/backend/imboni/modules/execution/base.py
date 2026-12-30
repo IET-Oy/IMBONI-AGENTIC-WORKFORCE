@@ -13,7 +13,7 @@ from imboni.modules.execution.session import RunSession
 from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.workforce.agents import Agent
-from imboni.modules.workforce.catalogue import ApprovalCategory
+from imboni.modules.workforce.catalogue import ActionType
 
 # read: looks at company data. draft: writes something only for a person to check.
 # act: changes something others see. ask: puts a question to a person.
@@ -90,7 +90,9 @@ class Tool[I: BaseModel]:
     input: type[I]
     output: type[Output]
     run: Callable[[Job, I], Awaitable[Output]] | None
-    category: ApprovalCategory | None = None
+    action_type: ActionType = "internal_work"
+    # For the person who decides: what happens if it is carried out.
+    effect: str = ""
     timeout_seconds: float = 20
     # Only for tools that are safe to repeat.
     attempts: int = 1

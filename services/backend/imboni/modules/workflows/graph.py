@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from imboni.core.fields import text
 from imboni.modules.workflows import values
+from imboni.modules.workforce.catalogue import ActionType
 
 NodeId = Annotated[str, Field(pattern=r"^[a-z0-9_]{1,40}$")]
 Key = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
@@ -124,6 +125,8 @@ class ApprovalNode(_Node):
     title: Annotated[str, text(200)] = ""
     details: Annotated[str, text(5000)] = ""
     department_id: UUID | None = None
+    # What it is about. The company's rules for it say who may answer.
+    action_type: ActionType = "other"
     # The person the run works for may not decide.
     someone_else: bool = False
     # No answer in time counts as no.
