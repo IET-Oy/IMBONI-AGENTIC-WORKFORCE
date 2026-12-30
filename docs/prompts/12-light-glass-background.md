@@ -20,3 +20,5 @@ transparent glass". So the colour is in the sheet and the glass behind it is cle
 arrangement, with real records in place of its sample numbers, and the Imboni logo stays as it is.
 
 And then: "The background should be clear as liquid glass".
+
+And: "Yes the background behind the cards should be colorless, a colorless glass." So only the cards and the menu have a tint.

@@ -281,3 +281,16 @@ def test_staff_can_stop_all_ai_work_and_set_ai_limits(owner, staff, admin_db):
         staff.call("PUT", "/v1/settings", json=settings).raise_for_status()
     actions = [e["action"] for e in staff.call("GET", "/v1/audit").json()["items"]]
     assert actions[:2] == ["ai.resumed", "ai.paused"]
+
+
+def test_the_database_asks_once_who_is_staff(admin_db):
+    """Asked for every row instead, the platform's pages get slower with each customer."""
+    rows = admin_db.execute(
+        "select tablename, policyname, concat(qual, ' ', with_check) as rule"
+        " from pg_policies"
+        " where concat(qual, with_check) like '%is_platform_staff()%'"
+    ).fetchall()
+    assert rows
+    for row in rows:
+        asked = row["rule"].count("is_platform_staff()")
+        assert row["rule"].upper().count("SELECT APP.IS_PLATFORM_STAFF()") == asked, row

@@ -3,8 +3,8 @@
  * floating in soft light is here: change a value and every page follows.
  *
  * environment    the liquid glass behind everything: clear, with a few large drops that bend the light at their edges. No picture.
- * glass-canvas   the one large sheet. Only one on a page. The coloured light is in this sheet.
- * glass-card     the cards that float on the sheet. Tinted and see-through, but they never blur.
+ * glass-canvas   the one large sheet. Only one on a page. It has no colour of its own.
+ * glass-card     the cards and the menu that float on the sheet. Only they have a tint. See-through, but they never blur.
  * glass-float    things above the sheet: dialogs, tooltips, toasts, the phone's navigation.
  * glass-dock     the small sheet with shortcuts beside the large one.
  * glass-control  buttons, fields and other things to touch.
@@ -12,17 +12,16 @@
  * bg-accent      violet to blue, for the page you are on, the chosen period and the main button. White text reads on all of it.
  * switch         a checkbox that looks like the switch of a phone.
  *
- * Every page looks the same: a sheet with pink, lavender, blue and cyan light, over clear glass. The evening look is the same light at night.
+ * Every page looks the same: clear, colourless glass, with a little pink, lavender, blue and cyan light in the cards. The evening look is the same light at night.
  * People choose: see look.tsx.
  */
 :root {
   /* Transparency: how much of its own colour each layer has. */
-  --air: light-dark(#e4ebf7, #0d0f24);
-  --pane: light-dark(rgb(206 200 246 / 0.24), rgb(70 70 150 / 0.3));
-  --side: light-dark(rgb(246 236 255 / 0.3), rgb(16 17 48 / 0.24));
+  --air: light-dark(#f0f2f4, #121316);
+  --pane: light-dark(rgb(250 251 252 / 0.16), rgb(120 124 134 / 0.1));
   --well: light-dark(rgb(60 56 150 / 0.09), rgb(10 10 36 / 0.36));
   --selected: light-dark(rgb(255 255 255 / 0.56), rgb(226 226 255 / 0.2));
-  --float: light-dark(rgb(238 235 251 / 0.95), rgb(27 27 62 / 0.95));
+  --float: light-dark(rgb(243 243 248 / 0.95), rgb(30 30 42 / 0.95));
   --glass-control: light-dark(rgb(255 255 255 / 0.32), rgb(16 17 48 / 0.26));
   --glass-control-hover: light-dark(rgb(255 255 255 / 0.6), rgb(226 226 255 / 0.16));
   --scrim: light-dark(rgb(44 42 96 / 0.32), rgb(8 8 26 / 0.58));
@@ -36,8 +35,8 @@
   --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 250 245 / 0.1));
   /* Shadows and elevation. */
   --hair: light-dark(rgb(74 66 98 / 0.07), transparent);
-  --shade: light-dark(rgb(58 52 130 / 0.3), rgb(0 0 0 / 0.55));
-  --shade-soft: light-dark(rgb(58 52 130 / 0.13), rgb(0 0 0 / 0.28));
+  --shade: light-dark(rgb(44 48 62 / 0.34), rgb(0 0 0 / 0.55));
+  --shade-soft: light-dark(rgb(44 48 62 / 0.14), rgb(0 0 0 / 0.28));
   --pane-shadow: 0 0 0 1px var(--hair), 0 2.5rem 5rem -1.5rem var(--shade), 0 0.75rem 1.75rem -0.5rem var(--shade-soft);
   --card-shadow: 0 0 0 1px var(--hair), inset 0 1px 0 var(--rim), 0 1.2rem 2.2rem -1.2rem var(--shade), 0 0.2rem 0.7rem -0.2rem var(--shade-soft);
   --float-shadow: 0 1.25rem 3rem -0.75rem var(--shade), 0 0.25rem 0.75rem -0.25rem var(--shade-soft);
@@ -49,17 +48,17 @@
   --pane-gap: clamp(0.5rem, 5vmin - 0.9rem, 4rem);
   /* Animation. */
   --glass-ease: 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  /* The drops of liquid glass at the back: inside, lit edge, dark edge, and the colours that light breaks into. */
-  --lens-soft: light-dark(rgb(255 255 255 / 0.42), rgb(150 165 255 / 0.07));
-  --lens-lit: light-dark(rgb(255 255 255 / 0.95), rgb(210 220 255 / 0.2));
-  --lens-dim: light-dark(rgb(86 112 190 / 0.2), rgb(0 0 0 / 0.4));
-  --lens-pink: light-dark(rgb(238 150 226 / 0.2), rgb(190 90 200 / 0.16));
-  --lens-cyan: light-dark(rgb(96 208 240 / 0.26), rgb(60 170 210 / 0.16));
-  /* The light in the sheet. */
-  --glow-pink: light-dark(rgb(240 170 230 / 0.62), rgb(150 66 158 / 0.45));
-  --glow-violet: light-dark(rgb(190 172 246 / 0.56), rgb(92 74 190 / 0.5));
-  --glow-blue: light-dark(rgb(152 186 250 / 0.62), rgb(44 84 190 / 0.45));
-  --glow-cyan: light-dark(rgb(140 224 244 / 0.68), rgb(26 124 158 / 0.4));
+  /* The drops of liquid glass at the back: inside, lit edge, dark edge and its shadow. All without colour. */
+  --lens-soft: light-dark(rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.05));
+  --lens-lit: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.2));
+  --lens-dim: light-dark(rgb(52 60 74 / 0.15), rgb(0 0 0 / 0.4));
+  --lens-fade: light-dark(rgb(52 60 74 / 0.055), rgb(255 255 255 / 0.05));
+  /* The only colour: a soft light in the menu and the cards. */
+  --tint: linear-gradient(125deg,
+    light-dark(rgb(244 176 234 / 0.5), rgb(150 66 158 / 0.38)),
+    light-dark(rgb(200 184 250 / 0.5), rgb(92 74 190 / 0.4)) 42%,
+    light-dark(rgb(166 198 252 / 0.54), rgb(44 84 190 / 0.4)) 78%,
+    light-dark(rgb(160 230 246 / 0.54), rgb(26 124 158 / 0.36)));
 }
 
 body::before {
@@ -69,13 +68,13 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(34vmax 25vmax at 3% 6%, var(--lens-soft) 0 32%, transparent 84%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-cyan) 100%, transparent 107%),
-    radial-gradient(30vmax 34vmax at 101% 96%, var(--lens-soft) 0 32%, transparent 82%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-pink) 100%, transparent 107%),
-    radial-gradient(44vmax 15vmax at 66% -3%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-pink) 100%, transparent 107%),
-    radial-gradient(40vmax 14vmax at 30% 102%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-cyan) 100%, transparent 107%),
-    radial-gradient(9vmax 16vmax at 0% 62%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-pink) 100%, transparent 107%),
-    radial-gradient(9vmax 13vmax at 100% 34%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-cyan) 100%, transparent 107%),
-    linear-gradient(135deg, var(--lens-cyan), transparent 30% 66%, var(--lens-pink)),
+    radial-gradient(34vmax 25vmax at 3% 6%, var(--lens-soft) 0 32%, transparent 84%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
+    radial-gradient(30vmax 34vmax at 101% 96%, var(--lens-soft) 0 32%, transparent 82%, var(--lens-lit) 95%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
+    radial-gradient(44vmax 15vmax at 66% -3%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
+    radial-gradient(40vmax 14vmax at 30% 102%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 93%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
+    radial-gradient(9vmax 16vmax at 0% 62%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
+    radial-gradient(9vmax 13vmax at 100% 34%, var(--lens-soft) 0 32%, transparent 80%, var(--lens-lit) 92%, var(--lens-dim) 97.5%, var(--lens-fade) 100%, transparent 107%),
+    linear-gradient(135deg, var(--lens-fade), transparent 30% 66%, var(--lens-fade)),
     var(--air);
 }
 
@@ -93,11 +92,6 @@ body::before {
     border-radius: inherit;
     background:
       linear-gradient(118deg, var(--sheen), transparent 24% 58%, var(--sheen) 66%, transparent 74%),
-      radial-gradient(60% 50% at 100% 0%, var(--glow-cyan), transparent),
-      radial-gradient(56% 48% at 34% 0%, var(--glow-pink), transparent),
-      radial-gradient(44% 62% at 0% 92%, var(--glow-pink), transparent),
-      radial-gradient(70% 84% at 96% 74%, var(--glow-blue), transparent),
-      radial-gradient(80% 90% at 30% 60%, var(--glow-violet), transparent),
       var(--pane);
     -webkit-backdrop-filter: var(--pane-blur);
     backdrop-filter: var(--pane-blur);
@@ -134,7 +128,7 @@ body::before {
 }
 
 @utility glass-card {
-  background: var(--surface);
+  background: var(--tint), var(--surface);
   border-color: var(--edge-dim);
   box-shadow: var(--card-shadow);
 }
@@ -203,16 +197,13 @@ body::before {
 /* People who ask their device for less transparency or more contrast get solid glass. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --pane: light-dark(#e6e2f6, #2a2a58);
-    --float: light-dark(#f3f1fb, #1b1b3c);
-    --surface: light-dark(#f3f1fb, #20204a);
+    --pane: light-dark(#eaebee, #26272e);
+    --float: light-dark(#f6f6f9, #1e1e2a);
+    --surface: light-dark(#f6f6f9, #1f2029);
+    --tint: none;
     --lens-soft: transparent;
     --lens-lit: transparent;
     --lens-dim: transparent;
-    --glow-pink: transparent;
-    --glow-violet: transparent;
-    --glow-blue: transparent;
-    --glow-cyan: transparent;
     --pane-blur: none;
     --float-blur: none;
   }

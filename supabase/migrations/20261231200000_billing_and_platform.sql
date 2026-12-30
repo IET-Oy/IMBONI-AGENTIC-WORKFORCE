@@ -952,3 +952,17 @@ grant execute on function app.is_billing_currency(text), app.billing_ready(), ap
   app.platform_set_subscription(uuid, text, text, timestamptz), app.platform_suspend(uuid, boolean), app.platform_request_support(uuid, text),
   app.platform_end_support(uuid), app.platform_support_failures(uuid), app.platform_queues(), app.platform_integration_failures(integer) to imboni_platform;
 grant execute on function app.worker_companies_to_bill(), app.worker_bill(uuid), app.worker_count_revenue() to imboni_worker;
+
+-- Ask once for each query whether someone is staff, not again for every row. Written as a plain call, the platform's
+-- pages get slower with each customer.
+do $$
+declare p record;
+begin
+  for p in select tablename, policyname, qual, with_check from pg_policies
+    where schemaname = 'app' and concat(qual, with_check) like '%app.is_platform_staff()%'
+      and concat(qual, with_check) not ilike '%select app.is_platform_staff()%' loop
+    execute format('alter policy %I on app.%I', p.policyname, p.tablename)
+      || coalesce(' using (' || replace(p.qual, 'app.is_platform_staff()', '(select app.is_platform_staff())') || ')', '')
+      || coalesce(' with check (' || replace(p.with_check, 'app.is_platform_staff()', '(select app.is_platform_staff())') || ')', '');
+  end loop;
+end $$;

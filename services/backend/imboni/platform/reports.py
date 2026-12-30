@@ -128,12 +128,14 @@ async def report(staff: StaffContext, days: int) -> Report:
     rows = await fetch_all(
         staff.conn,
         f"""
-        select d::date as day, coalesce((select jsonb_object_agg(metric, total) from (
-            select metric, sum(quantity)::bigint as total from app.usage_records
-            where day = d::date group by metric) m), '{{}}') as values
+        select d::date as day, coalesce(u.totals, '{{}}') as values
         from generate_series((now() at time zone 'UTC')::date - %(days)s::integer + 1,
-          (now() at time zone 'UTC')::date, interval '1 day') d order by d
-        """,  # noqa: S608, F541
+          (now() at time zone 'UTC')::date, interval '1 day') d
+          left join (select day, jsonb_object_agg(metric, total) as totals from (
+              select day, metric, sum(quantity)::bigint as total from app.usage_records
+              where {period} group by day, metric) m group by day) u on u.day = d::date
+        order by d
+        """,  # noqa: S608
         since,
     )
     providers = await fetch_all(

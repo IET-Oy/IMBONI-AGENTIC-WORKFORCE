@@ -10,7 +10,7 @@
   /* Behind the light. */
   --canvas: var(--air);
   /* Tints on the glass. They have to stay readable over every part of the light: see e2e/tests/glass.spec.ts. */
-  --surface: light-dark(rgb(250 247 255 / 0.34), rgb(16 17 48 / 0.36));
+  --surface: light-dark(rgb(250 248 255 / 0.4), rgb(16 17 40 / 0.4));
   --sunken: light-dark(rgb(60 56 150 / 0.08), rgb(226 226 255 / 0.09));
   --line: light-dark(rgb(60 56 130 / 0.16), rgb(226 226 255 / 0.14));
   --control: light-dark(#5e6090, #a3a4cc);
@@ -79,7 +79,7 @@
   }
   /* The browser draws these lists itself, outside the glass. */
   option {
-    background: light-dark(#f3f1fb, #1b1b3c);
+    background: light-dark(#f6f6f9, #1e1e2a);
     color: var(--ink);
   }
   * {

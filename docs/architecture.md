@@ -121,7 +121,7 @@ The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performa
 
 ## The glass interface
 
-Both apps are one sheet of glass with soft pink, lavender, blue and cyan light in it. It floats over clear liquid glass: a few large drops that bend the light at their edges, drawn with gradients. All of it comes from `packages/ui`:
+Both apps are one sheet of clear, colourless glass that floats over liquid glass: a few large drops that bend the light at their edges, drawn with gradients. Only the cards and the menu on it have a soft pink, lavender, blue and cyan tint. All of it comes from `packages/ui`:
 
 - `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
   for the one sheet, `glass-card` for the cards that float on it, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
@@ -132,7 +132,7 @@ Both apps are one sheet of glass with soft pink, lavender, blue and cyan light i
 - `day-chart.tsx` draws bars, or smooth lines when each series has a `line` colour. The lines never go beyond the real values.
 - `glass.tsx` and `app-shell.tsx` place every page inside the sheet. The sheet stands still and `#content` scrolls.
 - `look.tsx` holds the choice between Day (the default), Evening and the device's own setting. It is kept in the browser.
-- The light in the sheet and the liquid glass behind it are made in `glass.css`. Evening is the same light in deep indigo. There is no picture, and every
+- The tint of the cards (`--tint`) and the liquid glass behind it are made in `glass.css`. Evening is the same glass, dark. There is no picture, and every
   page looks the same.
 
 From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock
