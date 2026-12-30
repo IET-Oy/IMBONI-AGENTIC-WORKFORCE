@@ -8,7 +8,7 @@
   /* Behind the light. */
   --canvas: var(--air);
   /* Tints on the glass. They have to stay readable over every part of the light: see e2e/tests/glass.spec.ts. */
-  --surface: light-dark(color-mix(in oklab, var(--tint) 15%, transparent), rgb(255 255 255 / 0.075));
+  --surface: light-dark(color-mix(in oklab, var(--tint) 5%, transparent), rgb(255 255 255 / 0.075));
   --sunken: light-dark(rgb(50 50 80 / 0.07), rgb(255 255 255 / 0.08));
   --line: light-dark(rgb(50 50 80 / 0.13), rgb(255 255 255 / 0.13));
   --control: light-dark(#6c6c7e, #98a2b0);
@@ -63,7 +63,7 @@
   }
   /* The browser draws these lists itself, outside the glass. */
   option {
-    background: light-dark(color-mix(in oklab, var(--tint) 24%, #fff), #161a23);
+    background: light-dark(color-mix(in oklab, var(--tint) 10%, #fff), #161a23);
     color: var(--ink);
   }
   * {
