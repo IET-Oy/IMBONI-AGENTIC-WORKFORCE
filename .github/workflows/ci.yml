@@ -70,6 +70,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Start Supabase
         run: |
+          # Otherwise another connection may be given one of these ports by chance.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
           ./scripts/local-env.sh
       - name: Reader for scans
@@ -107,6 +109,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Start Supabase
         run: |
+          # Otherwise another connection may be given one of these ports by chance.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
           ./scripts/local-env.sh
       - name: Reader for scans
