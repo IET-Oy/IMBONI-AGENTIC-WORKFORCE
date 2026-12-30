@@ -7,7 +7,7 @@ from imboni.core.context import Workspace, WorkspaceContext, require
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
 from imboni.modules.execution import memory, registry, service
-from imboni.modules.execution.memory import Memory, SaveMemory
+from imboni.modules.execution.memory import KeepMemory, Memory, SaveMemory
 from imboni.modules.execution.registry import RegisteredTool
 from imboni.modules.execution.service import Run, RunDetail, RunView, StartRun
 from imboni.modules.intelligence.router import UsesAI
@@ -68,6 +68,13 @@ async def add_memory(agent_id: UUID, body: SaveMemory, ctx: ManagesAgents) -> li
 @router.post("/agents/{agent_id}/memories/{memory_id}/accept", operation_id="acceptMemory")
 async def accept_memory(agent_id: UUID, memory_id: UUID, ctx: ManagesAgents) -> list[Memory]:
     return await memory.accept(ctx, agent_id, memory_id)
+
+
+@router.put("/agents/{agent_id}/memories/{memory_id}/expiry", operation_id="keepMemory")
+async def keep_memory(
+    agent_id: UUID, memory_id: UUID, body: KeepMemory, ctx: ManagesAgents
+) -> list[Memory]:
+    return await memory.keep(ctx, agent_id, memory_id, body)
 
 
 @router.delete("/agents/{agent_id}/memories/{memory_id}", operation_id="deleteMemory")

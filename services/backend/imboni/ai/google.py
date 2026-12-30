@@ -28,7 +28,7 @@ _DECLINED = {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}
 class GoogleAdapter:
     default_url = "https://generativelanguage.googleapis.com"
 
-    def _client(self, key: str, url: str, timeout: float) -> genai.Client:
+    def client(self, key: str, url: str, timeout: float) -> genai.Client:
         return genai.Client(
             api_key=key,
             vertexai=False,
@@ -41,11 +41,11 @@ class GoogleAdapter:
         )
 
     async def check(self, key: str, url: str) -> None:
-        async with self._client(key, url, 20).aio as client:
+        async with self.client(key, url, 20).aio as client:
             try:
                 await client.models.list(config={"page_size": 1})
             except (errors.APIError, httpx.HTTPError) as exc:
-                raise ProviderError(_problem(exc)) from exc
+                raise ProviderError(problem_of(exc)) from exc
 
     async def respond(self, key: str, url: str, request: Request) -> Reply:
         config = types.GenerateContentConfig(
@@ -70,7 +70,7 @@ class GoogleAdapter:
         if request.answer_schema:
             config.response_mime_type = "application/json"
             config.response_json_schema = strict_schema(request.answer_schema)
-        async with self._client(key, url, request.timeout).aio as client:
+        async with self.client(key, url, request.timeout).aio as client:
             try:
                 response = await client.models.generate_content(
                     model=request.model,
@@ -78,7 +78,7 @@ class GoogleAdapter:
                     config=config,
                 )
             except (errors.APIError, httpx.HTTPError) as exc:
-                raise ProviderError(_problem(exc)) from exc
+                raise ProviderError(problem_of(exc)) from exc
         used = response.usage_metadata or types.GenerateContentResponseUsageMetadata()
         cached = used.cached_content_token_count or 0
         usage = Usage(
@@ -161,7 +161,7 @@ def _pair_results(contents: list[types.Content]) -> list[types.Content]:
     return contents
 
 
-def _problem(exc: Exception) -> Problem:
+def problem_of(exc: Exception) -> Problem:
     if isinstance(exc, httpx.TimeoutException):
         return "timeout"
     if isinstance(exc, errors.APIError):

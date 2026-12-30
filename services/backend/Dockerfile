@@ -1,4 +1,9 @@
 FROM python:3.13-slim
+# Reads scans and pictures. One pack for each language that companies can choose.
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
+    tesseract-ocr-fin tesseract-ocr-swe tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-spa \
+    tesseract-ocr-por tesseract-ocr-ita tesseract-ocr-nld tesseract-ocr-swa tesseract-ocr-ara \
+    && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir 'uv>=0.11,<0.12'
 WORKDIR /app
 COPY pyproject.toml uv.lock ./

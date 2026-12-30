@@ -34,6 +34,11 @@ class Storage:
             )
             if response.is_success:
                 return response
+            if method == "DELETE" and (
+                response.status_code == 404
+                or '"statusCode":"404"' in response.text.replace(" ", "")
+            ):
+                return response  # gone already
             log.error("file storage answered %s to %s", response.status_code, method)
         except httpx.HTTPError as exc:
             log.error("cannot reach file storage", exc_info=exc)

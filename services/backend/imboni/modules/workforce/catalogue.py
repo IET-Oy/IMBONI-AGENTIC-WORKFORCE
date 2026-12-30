@@ -15,6 +15,7 @@ AUTONOMY_ORDER: tuple[Autonomy, ...] = get_args(Autonomy)
 
 ToolCode = Literal[
     "documents.search",
+    "integrations.read",
     "tasks.read",
     "tasks.create",
     "messages.post",
@@ -97,6 +98,7 @@ class Catalogue(BaseModel):
 IMPLEMENTED: frozenset[ToolCode] = frozenset(
     {
         "documents.search",
+        "integrations.read",
         "tasks.read",
         "tasks.create",
         "messages.post",
@@ -109,6 +111,12 @@ IMPLEMENTED: frozenset[ToolCode] = frozenset(
 )
 _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
     ("documents.search", "Search documents", "Find facts in its knowledge sources", False),
+    (
+        "integrations.read",
+        "Read outside services",
+        "Look things up in the services it was given under Integrations",
+        False,
+    ),
     ("tasks.read", "Read tasks", "See its own tasks and its department's", False),
     ("tasks.create", "Create tasks", "Add a task for people or other AI employees", False),
     ("messages.post", "Post messages", "Write in the company's channels", False),

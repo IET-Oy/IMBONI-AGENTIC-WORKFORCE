@@ -90,6 +90,20 @@ async def _find(host: str) -> str:
     return addresses[0]
 
 
+async def locate(url: str, test_server: str | None) -> tuple[str, str, dict[str, str]]:
+    """The host, the address to really send to, and what httpx needs to check the certificate."""
+    host = host_of(url)
+    parts = urlsplit(url)
+    path = parts.path or "/"
+    path += f"?{parts.query}" if parts.query else ""
+    if test_server:
+        return host, test_server.rstrip("/") + path, {}
+    address = await _find(host)
+    shown = f"[{address}]" if ":" in address else address
+    # The certificate is still checked against the name.
+    return host, f"https://{shown}{path}", {"sni_hostname": host}
+
+
 class Webhooks:
     def __init__(self, test_server: str | None = None) -> None:
         # For tests on this machine only: everything goes there instead.
@@ -113,17 +127,7 @@ class Webhooks:
             "X-Imboni-Signature": f"t={stamp},v1={signature}",
         }
         try:
-            host = host_of(target.url)
-            parts = urlsplit(target.url)
-            path = parts.path or "/"
-            path += f"?{parts.query}" if parts.query else ""
-            if self.test_server:
-                url, extensions = self.test_server.rstrip("/") + path, {}
-            else:
-                address = await _find(host)
-                shown = f"[{address}]" if ":" in address else address
-                # The certificate is still checked against the name.
-                url, extensions = f"https://{shown}{path}", {"sni_hostname": host}
+            host, url, extensions = await locate(target.url, self.test_server)
         except BadAddress as exc:
             return Delivery("refused", str(exc))
         try:

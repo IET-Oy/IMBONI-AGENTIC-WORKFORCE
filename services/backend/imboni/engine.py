@@ -7,55 +7,49 @@ imboni_api, under the same row level security as the API. Run as many engines as
 
 import asyncio
 import contextlib
-import json
 import logging
-import os
 import signal
-import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
-from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
 from psycopg_pool import PoolTimeout
 
 from imboni.adapters.storage import Storage
 from imboni.adapters.webhooks import Webhooks
+from imboni.ai.embedding import EMBEDDERS
 from imboni.ai.providers import Providers
 from imboni.core.config import EngineSettings
 from imboni.core.db import (
     assert_restricted_role,
     create_pool,
     fetch_one,
-    set_tenant,
-    user_transaction,
 )
 from imboni.core.errors import AppError
 from imboni.modules.execution.coordinator import InitiativeClaim, coordinate
 from imboni.modules.execution.flows import RunClaim, move
 from imboni.modules.execution.runner import give_back, run_claim
-from imboni.modules.execution.session import Claim, SystemScope
+from imboni.modules.execution.session import Claim, SystemSession
 from imboni.modules.execution.starts import StartClaim, begin
+from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.vault import Vault
-from imboni.modules.knowledge import extract
-from imboni.modules.knowledge.service import TextStatus, save_text, storage_key
+from imboni.modules.knowledge.processing import IndexClaim, ReadClaim, index, read, save_text
 
 log = logging.getLogger("imboni.engine")
 LEASE_SECONDS = 60
 RENEW_SECONDS = 5
 IDLE_SECONDS = 1
 HOUSEKEEPING_SECONDS = 30
-EXTRACT_SECONDS = 90
-_NOBODY = UUID(int=0)
 
 
 class Engine:
     def __init__(self, settings: EngineSettings) -> None:
         self._settings = settings
         key = settings.imboni_encryption_key
-        self._ai = AI(
-            Providers.from_settings(settings), Vault(key.get_secret_value() if key else None)
-        )
+        vault = Vault(key.get_secret_value() if key else None)
+        self._ai = AI(Providers.from_settings(settings), vault)
+        self._services = Services.from_settings(settings, vault)
         self._queue = create_pool(settings.worker_database_url, settings.engine_workers + 2)
         self._data = create_pool(settings.database_url, settings.engine_workers * 2 + 2)
         self._storage = Storage(
@@ -85,6 +79,8 @@ class Engine:
             for _ in range(2):
                 group.create_task(self._forever(self.move_workflow_once, IDLE_SECONDS))
             group.create_task(self._forever(self.read_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.index_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.remove_file_once, IDLE_SECONDS))
             group.create_task(self._forever(self.housekeeping, HOUSEKEEPING_SECONDS))
 
     async def _forever(self, job: Callable[[], Awaitable[bool]], pause: float) -> None:
@@ -114,7 +110,13 @@ class Engine:
             return False
         claim = Claim(**row)
         work = asyncio.create_task(
-            run_claim(self._data, claim, self._ai, self._settings.engine_retry_seconds)
+            run_claim(
+                self._data,
+                claim,
+                self._ai,
+                self._services,
+                self._settings.engine_retry_seconds,
+            )
         )
         reason = await self._watch(claim, work)
         if reason:
@@ -188,52 +190,48 @@ class Engine:
     # Documents -------------------------------------------------------------------------
 
     async def read_once(self) -> bool:
+        """Read the text of one new file."""
         async with self._queue.connection() as conn:
             row = await fetch_one(conn, "select * from app.engine_claim_document()")
         if row is None:
             return False
+        claim = ReadClaim(**row)
         try:
-            status, passages = await self._read(row["tenant_id"], row["document_id"], row["name"])
+            status, found = await read(self._storage, claim)
         except AppError:
-            log.warning("could not fetch document %s; trying again later", row["document_id"])
+            log.warning("could not fetch document %s; trying again later", claim.document_id)
             return False
-        async with user_transaction(self._data, _NOBODY) as conn:
-            # The company comes from the database's own claim function.
-            await set_tenant(conn, row["tenant_id"])
-            await save_text(
-                SystemScope(conn, row["tenant_id"]), row["document_id"], status, passages
-            )
+        async with SystemSession(self._data, claim.tenant_id).open() as scope:
+            await save_text(scope, claim, status, found)
         return True
 
-    async def _read(
-        self, tenant_id: UUID, document_id: UUID, name: str
-    ) -> tuple[TextStatus, list[str]]:
-        kind = extract.kind_of(name)
-        if kind is None:
-            return "unsupported", []
-        content = await self._storage.get(storage_key(tenant_id, document_id))
-        process = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-m",
-            "imboni.modules.knowledge.extract",
-            kind,
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL,
-            # None of our keys or addresses.
-            env={"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8"},
-        )
+    async def index_once(self) -> bool:
+        """Index one file for search by meaning, for a company that chose that."""
+        models = {provider: found.model for provider, found in EMBEDDERS.items()}
+        async with self._queue.connection() as conn:
+            row = await fetch_one(
+                conn, "select * from app.engine_claim_indexing(%s)", (Jsonb(models),)
+            )
+        if row is None:
+            return False
+        claim = IndexClaim(**row)
+        await index(SystemSession(self._data, claim.tenant_id), self._ai, claim)
+        return True
+
+    async def remove_file_once(self) -> bool:
+        """Delete one file whose record is gone."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_file_removal()")
+        if row is None:
+            return False
         try:
-            output, _ = await asyncio.wait_for(process.communicate(content), EXTRACT_SECONDS)
-        except TimeoutError:
-            process.kill()
-            await process.wait()
-            return "failed", []
-        if process.returncode:
-            return "failed", []
-        passages = json.loads(output)
-        # A scanned page has no text to search.
-        return ("ready", passages) if passages else ("unsupported", [])
+            await self._storage.delete(row["storage_key"])
+        except AppError:
+            log.warning("could not delete a file; trying again later")
+            return True
+        async with self._queue.connection() as conn:
+            await conn.execute("select app.engine_file_removed(%s)", (row["id"],))
+        return True
 
     # Housekeeping ------------------------------------------------------------------------
 
@@ -241,6 +239,7 @@ class Engine:
         async with self._queue.connection() as conn:
             await conn.execute("select app.engine_expire_approvals()")
             await conn.execute("select app.engine_overdue_tasks()")
+            await conn.execute("select app.engine_apply_retention()")
             await conn.execute("select app.worker_report('engine', null)")
         return False
 

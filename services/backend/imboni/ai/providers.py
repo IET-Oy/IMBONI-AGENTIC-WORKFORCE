@@ -6,6 +6,7 @@ from typing import Self
 from urllib.parse import urlsplit
 
 from imboni.ai.anthropic import AnthropicAdapter
+from imboni.ai.embedding import MeaningProvider, Role, Vectors, embed
 from imboni.ai.google import GoogleAdapter
 from imboni.ai.models import ProviderCode
 from imboni.ai.openai import OpenAIAdapter
@@ -65,6 +66,15 @@ class Providers:
         except ProviderError as exc:
             # The cause can describe our account, so it goes to the log only.
             log.error("%s request failed (%s): %s", provider, exc.problem, exc.__cause__)
+            raise
+
+    async def embed(
+        self, provider: MeaningProvider, key: str, texts: list[str], role: Role
+    ) -> Vectors:
+        try:
+            return await embed(provider, key, self._url(provider), texts, role)
+        except ProviderError as exc:
+            log.error("%s indexing failed (%s): %s", provider, exc.problem, exc.__cause__)
             raise
 
     async def check(self, provider: ProviderCode, key: str) -> None:

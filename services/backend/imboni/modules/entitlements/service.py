@@ -42,9 +42,7 @@ async def get_subscription(ctx: WorkspaceContext) -> Subscription:
           ) as seats_reserved,
           (select count(*) from app.agents a
             where a.tenant_id = s.tenant_id and a.status <> 'archived') as agents_used,
-          (select coalesce(sum(d.size_bytes), 0)::bigint from app.documents d
-            where d.tenant_id = s.tenant_id) + (select coalesce(sum(g.size_bytes), 0)::bigint
-            from app.agent_portraits g where g.tenant_id = s.tenant_id) as storage_used_bytes
+          app.storage_used() as storage_used_bytes
         from app.subscriptions s join app.plans p on p.code = s.plan_code
         where s.tenant_id = %s
         """,

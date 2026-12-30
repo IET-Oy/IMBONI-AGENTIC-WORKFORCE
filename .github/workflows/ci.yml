@@ -52,6 +52,8 @@ jobs:
         run: |
           pnpm supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
           ./scripts/local-env.sh
+      - name: Reader for scans
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fin tesseract-ocr-fra
       - name: Backend tests
         working-directory: services/backend
         run: |

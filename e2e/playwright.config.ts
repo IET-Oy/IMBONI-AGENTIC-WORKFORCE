@@ -6,6 +6,10 @@ const AI = {
   // Workflows send here as well, instead of to outside addresses.
   IMBONI_WEBHOOK_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
   IMBONI_ANTHROPIC_API_KEY: "simulated", IMBONI_OPENAI_API_KEY: "simulated", IMBONI_GOOGLE_API_KEY: "",
+  // The same stand-in plays the outside services. Only these two are registered.
+  IMBONI_INTEGRATION_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/outside`,
+  IMBONI_OAUTH_GOOGLE_CLIENT_ID: "google-client", IMBONI_OAUTH_GOOGLE_CLIENT_SECRET: "google-secret",
+  IMBONI_OAUTH_SLACK_CLIENT_ID: "slack-client", IMBONI_OAUTH_SLACK_CLIENT_SECRET: "slack-secret",
 };
 
 const api = (factory: string, port: number) => ({

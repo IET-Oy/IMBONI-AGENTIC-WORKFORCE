@@ -17,7 +17,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
 from typing import Any
 
+from tests.outside import Outsiders
+
 _ids = count(1)
+# Words that mean the same, for a search by meaning that no AI is needed for.
+_MEANINGS = (
+    ("holiday", "holidays", "vacation", "leave", "lomaa"),
+    ("salary", "wage", "wages", "pay", "payroll"),
+    ("car", "vehicle", "vehicles", "truck"),
+)
+
+
+def vector(text: str, size: int) -> list[float]:
+    """Texts about the same thing get nearly the same direction."""
+    found = [0.001] * size
+    for word in re.findall(r"\w+", text.lower()):
+        for place, same in enumerate(_MEANINGS):
+            if word in same:
+                found[place] += 1
+    return found
 
 
 @dataclass
@@ -131,7 +149,12 @@ def helpful(asked: Asked) -> Say:
         draft = {"biography": "A simulated biography.", "job_description": "A simulated job."}
         lists = {"responsibilities": ["Simulated work"], "skills": ["Simulation"]}
         return Say(json.dumps(draft | lists | {"system_instructions": "Check every figure."}))
-    usable = ["documents_search", "reports_draft", "messages_post"]
+    usable = ["integrations_read", "documents_search", "reports_draft", "messages_post"]
+    service = re.search(
+        r"Outside services.*?\(id ([0-9a-f-]+)\)\. Actions: (\w+)", asked.system, re.S
+    )
+    if service is None:
+        usable.remove("integrations_read")
     if asked.planning:
         named = asked.prompt.rsplit("Tools you can plan with:", 1)[1]
         return plan(*[t for t in usable if t in named])
@@ -149,6 +172,9 @@ def helpful(asked: Asked) -> Say:
         },
         "messages_post": {"channel": "general", "body": f"Simulated update: {title}"},
     }
+    if service:
+        read = {"connection_id": service[1], "action": service[2], "words": ""}
+        arguments["integrations_read"] = read
     for tool in usable:
         if tool in asked.tools and tool not in done:
             return Say(calls=[(tool, arguments[tool])])
@@ -160,15 +186,42 @@ class StandIn:
         self.script: Callable[[Asked], Say] = helpful
         self.requests: list[Asked] = []
         self.failed: set[str] = set()
+        self.embedded: list[tuple[str, list[str]]] = []
+        self.no_embedding = 0  # a status to refuse with
+        self.outside = Outsiders()
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
+            def _outside(self) -> bool:
+                """A service that a company connected, or the page to sign in there."""
+                if not self.path.startswith("/outside/"):
+                    return False
+                raw = self.rfile.read(int(self.headers.get("content-length") or 0))
+                headers = {k.lower(): v for k, v in self.headers.items()}
+                target = self.path.removeprefix("/outside")
+                status, answer = outer.outside.answer(self.command, target, headers, raw)
+                if isinstance(answer, str):
+                    self.send_response(status)
+                    self.send_header("location", answer)
+                    self.send_header("content-length", "0")
+                    self.end_headers()
+                else:
+                    self._send(status, answer)
+                return True
+
             def do_GET(self) -> None:
+                if self._outside():
+                    return
                 self._send(200, {"data": [], "models": [], "has_more": False, "object": "list"})
 
             def do_POST(self) -> None:
+                if self._outside():
+                    return
                 body = json.loads(self.rfile.read(int(self.headers["content-length"])))
                 provider = self.path.split("/")[1]
+                if "embed" in self.path.lower():
+                    self._embed(provider, body)
+                    return
                 if provider == "fails-once" and self.path not in outer.failed:
                     outer.failed.add(self.path)
                     self._send(400, {"received": False, "simulated": True})
@@ -184,6 +237,30 @@ class StandIn:
                     self._send(said.status, {"type": "error", "error": error})
                 else:
                     self._send(200, _WRITE[provider](asked, said))
+
+            def _embed(self, provider: str, body: dict[str, Any]) -> None:
+                if provider == "openai":
+                    texts, size = body["input"], body["dimensions"]
+                else:
+                    texts = [r["content"]["parts"][0]["text"] for r in body["requests"]]
+                    size = body["requests"][0]["outputDimensionality"]
+                outer.embedded.append((provider, texts))
+                if outer.no_embedding:
+                    error = {"message": "account secret", "code": outer.no_embedding}
+                    self._send(outer.no_embedding, {"error": error})
+                    return
+                values = [vector(text, size) for text in texts]
+                if provider == "google":
+                    self._send(200, {"embeddings": [{"values": v} for v in values]})
+                    return
+                data = [
+                    {"object": "embedding", "index": i, "embedding": v}
+                    for i, v in enumerate(values)
+                ]
+                usage = {"prompt_tokens": 1000, "total_tokens": 1000}
+                self._send(
+                    200, {"object": "list", "data": data, "model": body["model"], "usage": usage}
+                )
 
             def _send(self, status: int, value: Any) -> None:
                 content = json.dumps(value).encode()

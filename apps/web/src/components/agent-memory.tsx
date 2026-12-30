@@ -1,10 +1,12 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Badge, Card, EmptyState, Notice } from "@ui/feedback";
-import { TextArea } from "@ui/field";
+import { TextArea, TextField } from "@ui/field";
+import { FormDialog } from "@ui/form-dialog";
+import { formatDay } from "@ui/format";
 import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
 import { useSave } from "@ui/use-save";
@@ -50,6 +52,11 @@ function Note({ agent, memory, manage }: { agent: Agent; memory: AgentMemory; ma
   const refresh = memoriesQuery(workspace.id, agent.id).queryKey;
   const accept = useSave({ save: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/agents/{agent_id}/memories/{memory_id}/accept", path)), message: "Note accepted", refresh });
   const remove = useSave({ save: () => unwrap(api.DELETE("/v1/workspaces/{workspace_id}/agents/{agent_id}/memories/{memory_id}", path)), message: "Note deleted", refresh });
+  const keep = useSave({
+    save: (expires_on: string | null) => unwrap(api.PUT("/v1/workspaces/{workspace_id}/agents/{agent_id}/memories/{memory_id}/expiry", { ...path, body: { expires_on } })),
+    message: "Saved how long to keep it", refresh, onDone: () => setChoosing(false),
+  });
+  const [choosing, setChoosing] = useState(false);
   const error = accept.error ?? remove.error;
   return (
     <li className="space-y-2 px-4 py-3 text-sm sm:px-5">
@@ -58,12 +65,22 @@ function Note({ agent, memory, manage }: { agent: Agent; memory: AgentMemory; ma
         <Badge tone={memory.status === "suggested" ? "warn" : "neutral"}>{memory.status === "suggested" ? "Suggested" : memory.task_id ? "One task" : "All its work"}</Badge>
         <span className="wrap-break-word">{memory.task_title && `${memory.task_title} · `}{memory.written_by}, {formatDateTime(memory.created_at, workspace.timezone)}</span>
       </p>
+      <p className="text-muted wrap-break-word">
+        {memory.expires_on ? `Forgotten on ${formatDay(memory.expires_on)}` : memory.status === "suggested" ? "Not used yet" : "Kept until someone deletes it"}
+        {memory.sources.length > 0 && ` · Noted from ${memory.sources.join(", ")}`}
+      </p>
       {error && <Notice tone="error">{error.message}</Notice>}
       {manage && (
         <div className="flex gap-2">
           {memory.status === "suggested" && <Button variant="secondary" busy={accept.isPending} onClick={() => accept.mutate()}>Accept</Button>}
+          {memory.status !== "suggested" && <Button variant="quiet" onClick={() => setChoosing(true)}>Change how long<span className="sr-only"> this note is kept</span></Button>}
           <Button variant="quiet" busy={remove.isPending} onClick={() => remove.mutate()}>Delete<span className="sr-only"> this note</span></Button>
         </div>
+      )}
+      {choosing && (
+        <FormDialog title="How long should it be kept?" submit="Save" saving={keep} onSubmit={(values) => keep.mutate(values.id("expires_on"))} onClose={() => setChoosing(false)}>
+          <TextField label="Forget it on" name="expires_on" type="date" defaultValue={memory.expires_on ?? ""} hint="Leave empty to keep it until someone deletes it." />
+        </FormDialog>
       )}
     </li>
   );

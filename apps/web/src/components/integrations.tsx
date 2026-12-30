@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Services } from "@/components/services";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
@@ -12,37 +13,16 @@ import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { api, unwrap, type Connection } from "@/lib/api/client";
-import { connectionsQuery, integrationsQuery, workspaceKey } from "@/lib/api/queries";
-
-const STATUS = {
-  unavailable: { label: "Not available yet", tone: "neutral" },
-  disconnected: { label: "Not connected", tone: "neutral" },
-  connected: { label: "Connected", tone: "good" },
-  error: { label: "Connection problem", tone: "bad" },
-} as const;
+import { connectionsQuery, workspaceKey } from "@/lib/api/queries";
 
 export function Integrations() {
   const { workspace, can } = useWorkspace();
-  const integrations = useQuery(integrationsQuery(workspace.id));
   return (
     <>
-      <PageHeader title="Integrations" description="Outside services Imboni works with, or is planned to." />
-      <div className="mb-6"><Notice>Two kinds work so far: AI services{can("ai.manage") && <>, under <Link href={`/w/${workspace.id}/ai?view=providers`} className="font-semibold underline underline-offset-4">AI settings</Link></>}, and outgoing connections, below. The others haven&apos;t been built yet.</Notice></div>
+      <PageHeader title="Integrations" description="Outside services your AI employees can look things up in, and addresses your workflows send to." />
+      {can("ai.manage") && <div className="mb-6"><Notice>AI services such as Anthropic are connected under <Link href={`/w/${workspace.id}/ai?view=providers`} className="font-semibold underline underline-offset-4">AI settings</Link>.</Notice></div>}
+      <Services />
       {can("integrations.manage") && <Connections />}
-      <Card>
-        <QueryState query={integrations}>
-          {(data) => (
-            <ul className="divide-line divide-y">
-              {data.map((item) => (
-                <li key={item.provider} className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm">
-                  <div><h2 className="text-base font-semibold">{item.name}</h2><p className="text-muted">{item.description}</p></div>
-                  <Badge tone={STATUS[item.status].tone}>{STATUS[item.status].label}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </QueryState>
-      </Card>
     </>
   );
 }
@@ -58,7 +38,7 @@ function Connections() {
     message: "Connection deleted", refresh: workspaceKey(workspace.id), onDone: () => setRemoving(undefined),
   });
   return (
-    <Card className="mb-6">
+    <Card className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
         <div className="min-w-0 flex-1 basis-60"><h2 className="font-semibold">Outgoing connections</h2><p className="text-muted text-sm">Addresses your workflows can send values to, such as a webhook of n8n.</p></div>
         {open && <Button variant="secondary" onClick={() => setEditing("new")}><Plus aria-hidden className="size-4" /> Add connection</Button>}

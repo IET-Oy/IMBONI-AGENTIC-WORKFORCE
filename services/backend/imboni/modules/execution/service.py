@@ -94,11 +94,23 @@ class Source(BaseModel):
     ref: str
     document_id: UUID
     document: str
+    # The version that was read. None: from before versions were kept.
+    version: int | None = None
+    place: str = ""
 
 
 class RecordedAction(BaseModel):
     type: Literal[
-        "document", "task", "message", "draft", "note", "approval", "run", "issue", "workflow"
+        "document",
+        "task",
+        "message",
+        "draft",
+        "note",
+        "approval",
+        "run",
+        "issue",
+        "workflow",
+        "integration",
     ]
     id: str
     label: str
@@ -180,7 +192,7 @@ class RunDetail(Run):
 _SELECT = """
     select e.id, e.task_id, t.title as task_title, e.agent_id, a.display_name as agent_name,
       e.parent_id, t.initiative_id, coalesce(nullif(u.full_name, ''), u.email, 'Former member')
-        as requested_by_name,
+        as requested_by_name, e.requested_by,
       e.instruction, e.category, e.complexity, e.status, e.plan, e.result,
       e.result ->> 'summary' as summary, e.result ->> 'outcome' as outcome,
       e.error_code, e.error_message, e.attempt + 1 as attempt,
@@ -259,6 +271,24 @@ async def _row(ctx: WorkspaceContext, execution_id: UUID) -> dict[str, Any]:
     return dict(row)
 
 
+async def _is_hidden(ctx: WorkspaceContext, run: dict[str, Any], call: dict[str, Any]) -> bool:
+    """What was found is only for people who could have found it themselves."""
+    if call["tool"] == "integrations.read":
+        return bool(run["requested_by"] != ctx.user_id)
+    if call["tool"] != "documents.search" or not call["output"]:
+        return False
+    if not ctx.can(Permission.DOCUMENTS_READ):
+        return True
+    used = {p["document_id"] for p in call["output"].get("passages", [])}
+    # Row level security leaves out files that this person may not see.
+    seen = await fetch_one(
+        ctx.conn,
+        "select count(*) as n from app.documents where tenant_id = %s and id = any(%s::uuid[])",
+        (ctx.tenant_id, list(used)),
+    )
+    return seen is None or seen["n"] != len(used)
+
+
 async def get(ctx: WorkspaceContext, execution_id: UUID) -> RunDetail:
     row = await _row(ctx, execution_id)
 
@@ -276,9 +306,7 @@ async def get(ctx: WorkspaceContext, execution_id: UUID) -> RunDetail:
         call["output"] = call["output"] and {
             k: v for k, v in call["output"].items() if k != "evidence"
         }
-        call["output_hidden"] = call["tool"] == "documents.search" and not ctx.can(
-            Permission.DOCUMENTS_READ
-        )
+        call["output_hidden"] = await _is_hidden(ctx, row, call)
         if call["output_hidden"]:
             call["output"] = None
     children = await fetch_all(

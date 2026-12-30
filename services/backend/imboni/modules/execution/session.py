@@ -31,6 +31,22 @@ class SystemScope:
     tenant_id: UUID
 
 
+class SystemSession:
+    """For the engine's own work on one company's files, for no person in particular."""
+
+    def __init__(self, pool: Pool, tenant_id: UUID) -> None:
+        self._pool, self._tenant_id = pool, tenant_id
+
+    @asynccontextmanager
+    async def open(self) -> AsyncIterator[SystemScope]:
+        async with user_transaction(self._pool, UUID(int=0)) as conn:
+            # The company comes from the database's own claim function, never from outside.
+            await set_tenant(conn, self._tenant_id)
+            yield SystemScope(conn, self._tenant_id)
+
+    settle = open
+
+
 class LeaseLost(Exception):
     """Another engine has this run now. Stop without writing anything."""
 

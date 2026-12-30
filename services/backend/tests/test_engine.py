@@ -585,7 +585,7 @@ def test_who_may_read_which_document(owner, stand_in, engine):
         for name in ("linked", "department", "shared", "private")
     }
     department = owner.add("/departments", name="Ops", document_ids=[files["department"]["id"]])
-    shared = f"/documents/{files['shared']['id']}/sharing"
+    shared = f"/documents/{files['shared']['id']}/access"
     assert owner.ws("PUT", shared, json={"ai_shared": True}).json()["ai_shared"]
     inside = hire(owner, department_id=department["id"], document_ids=[files["linked"]["id"]])
     outside = hire(owner, "Bo")
@@ -652,7 +652,7 @@ def test_text_is_read_from_real_file_formats(owner, engine, admin_db):
     assert status == {
         "a.docx": "ready",
         "b.pdf": "ready",
-        "c.png": "unsupported",
+        "c.png": "failed",
         "d.pdf": "failed",
         "e.docx": "failed",
     }

@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-30, after Prompt 5 (tasks and workflow automation).
+Updated 2026-12-30, after Prompt 6 (knowledge, memory and integrations).
 
 ## Company app
 
@@ -21,11 +21,11 @@ Updated 2026-12-30, after Prompt 5 (tasks and workflow automation).
 | KPI targets | Recorded. Progress **isn't measured** |
 | Tasks and workflows | Implemented, see below |
 | Messages in channels | Implemented, between people. AI employees can post as part of their work, but don't answer in chat. The page checks for new ones every five seconds |
-| Documents | Implemented: upload, download, delete, up to 20 MB each. People search by file name. AI employees search the text of files they are given |
+| Documents | Implemented, see below |
 | Approvals | Implemented. An approved action of an AI employee is carried out once, exactly as shown. A request made by a person is only a recorded decision |
 | Reports | Implemented: one kind, company activity, created on request |
 | Dashboard and audit log | Implemented, from live records |
-| Integrations | The three AI providers, and outgoing connections that send values to an https address, such as an n8n webhook. All others, including a built-in n8n, are **unavailable** and listed as planned |
+| Integrations | See below. Outgoing connections send values to an https address, such as an n8n webhook. A built-in n8n is **unavailable** |
 | Plan limits for people, AI employees and storage | Implemented and enforced by the server. The numbers are provisional |
 
 ## AI engine
@@ -41,12 +41,41 @@ Updated 2026-12-30, after Prompt 5 (tasks and workflow automation).
 | Recovery after a crash, retries, time limits, stopping, asking a person | Implemented |
 | Delegating to another AI employee, asking a teammate | Implemented, two levels deep |
 | Tools inside Imboni: search documents, read and create tasks, post messages, draft reports and emails, ask a person, delegate, take notes, start a workflow | Implemented |
-| Tools that reach outside: email sending, calendars, web, CRM, accounts | **Unavailable** |
-| Memory: task, AI employee, department and company, plus the run's own conversation | Implemented. A note for future work waits for a person |
-| Reading documents | Text, CSV, PDF and Word where the file holds text. Search is by words, **not by meaning** |
+| Reading from connected outside services | Built, **not tried with a real service** |
+| Tools that change something outside: sending email, invitations, CRM and accounts | **Unavailable** |
+| Memory: task, AI employee, department and company, plus the run's own conversation | Implemented. A note for future work waits for a person. Notes can end on a date and name the files they came from |
 | Budgets for a run, AI employee, department, company and plan | Implemented and checked before each request |
 | Costs | **Estimates** from published list prices, not invoices |
 | Traces, request log, provider health, notifications | Implemented |
+
+## Knowledge
+
+| Feature | Status |
+|---|---|
+| Reading PDF, Word, Excel (`.xlsx`), CSV, text, Markdown and pictures, with OCR for scans in 11 languages | Implemented. OCR makes mistakes on poor scans, and the app says when text came from a picture |
+| Processing status, reasons for failure, reading again | Implemented |
+| Versions, with going back to an older one | Implemented |
+| Kind of document | Implemented as a suggestion from words in the file, until a person confirms it |
+| Who may see a file: company, department or restricted. Confidential files | Implemented, in the API and the database |
+| Giving files to chosen AI employees or departments | Implemented |
+| Files of tasks and conversations kept apart from company knowledge | Implemented |
+| Search in the text, also as an AI employee would | Implemented |
+| Search by meaning with pgvector | Built, **awaiting credentials**: it needs an OpenAI or Google key and is off by default |
+| Deleting on a date, usual periods for files and notes | Implemented |
+
+## Integrations
+
+**No real service has been connected yet.** All 15 connectors were tested against a strict stand-in. What they send follows the services' published formats, but only a real sign-in proves that they work. They **only read**.
+
+| Service | What is needed |
+|---|---|
+| HubSpot, Shopify, Stripe, any REST API | **Awaiting credentials**: the company enters its own key |
+| Gmail, Google Calendar, Google Drive | **Waiting for setup**: IET registers Imboni at Google. Reading Gmail and Drive also needs Google's app verification before customers can use it |
+| Outlook, Microsoft Calendar, Teams, OneDrive | **Waiting for setup**: IET registers Imboni at Microsoft |
+| Slack, Salesforce, QuickBooks Online, Xero | **Waiting for setup**: IET registers Imboni at each |
+| Sending email and invitations, changing CRM and shop records, built-in n8n | **Unavailable**, listed as planned |
+
+Sign-in, keys, tests, log, choosing AI employees and disconnecting are implemented for all of them.
 
 ## Tasks and workflows
 
@@ -93,13 +122,14 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Administrators and platform audit log | Implemented |
 | Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 
-Nothing is deployed. Everything runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds, all four services start from it, and the backend tests pass through a transaction pooler.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 5 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image of prompt 5 was built and all four services started from it. The image with the reader for scans **hasn't been built yet**.
 
 ## Known limits
 
 - **Administrators sign in with a password only.** Add two-step sign-in before real customers use the platform.
 - Neither API has rate limiting of its own. Supabase limits sign-in attempts.
 - Signing out ends the session in that browser. A token already issued stays valid for up to an hour, but suspending or removing someone blocks them immediately.
-- Everyone whose role can see tasks, messages or documents sees the whole company's. Department limits apply to changing them, not to reading.
+- Everyone whose role can see tasks, messages or documents sees the whole company's. Department limits apply to changing them, not to reading. Documents are the exception: each can be limited.
+- Files uploaded before a language was added in the document settings stay as they were read. Choose *Read again* on their page.
 - If the database fails at the exact moment a document is saved, its file can remain in storage without being listed.
 - The CI workflow has not run on GitHub yet.

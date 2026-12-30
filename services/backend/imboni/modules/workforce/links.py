@@ -6,6 +6,8 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from imboni.core.context import WorkspaceContext, not_allowed
+from imboni.core.db import fetch_one
+from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
 
 _LINKS = {
@@ -37,6 +39,15 @@ async def replace_documents(
     added, removed = set(after) - set(before), set(before) - set(after)
     if added and not ctx.can(Permission.DOCUMENTS_READ):
         raise not_allowed("Your role can't see documents, so it can't link them.")
+    if added:
+        found = await fetch_one(
+            ctx.conn,
+            "select count(*) as n from app.documents where tenant_id = %s and id = any(%s)"
+            " and origin = 'library'",
+            (ctx.tenant_id, list(added)),
+        )
+        if found is None or found["n"] != len(added):
+            raise AppError(422, "invalid_reference", "Choose files from this company's library.")
     table, column = _LINKS[owner]
     for document_id in added:
         await ctx.conn.execute(

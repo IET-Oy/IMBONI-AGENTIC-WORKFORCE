@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap, type AgentProfile, type Graph, type Initiative, type Run, type RunDetail, type WorkflowRunDetail } from "./client";
+import { api, unwrap, type AgentProfile, type Document, type DocumentDetail, type Graph, type Initiative, type Run, type RunDetail, type WorkflowRunDetail } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -41,9 +41,16 @@ export const tasksQuery = (id: string, query: QueryOf<"listTasks">) =>
   list(id, "tasks", query, () =>
     unwrap(api.GET("/v1/workspaces/{workspace_id}/tasks", { params: { path: at(id), query } })));
 
-export const documentsQuery = (id: string, query: QueryOf<"listDocuments">) =>
-  list(id, "documents", query, () =>
-    unwrap(api.GET("/v1/workspaces/{workspace_id}/documents", { params: { path: at(id), query } })));
+/** Files are read in the background, so a list is read again while one of them waits. */
+export const documentsQuery = (id: string, query: QueryOf<"listDocuments">) => ({
+  ...list(id, "documents", query, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/documents", { params: { path: at(id), query } }))),
+  refetchInterval: (query: { state: { data?: { items: Document[] } } }) => (query.state.data?.items.some(isBeingRead) ? 4_000 : false),
+});
+const isBeingRead = (d: Document) => d.text_status === "pending" || d.meaning_status === "pending";
+
+export const knowledgeSettingsQuery = (id: string) =>
+  list(id, "knowledge-settings", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/knowledge-settings", { params: { path: at(id) } })));
 
 export const approvalsQuery = (id: string, query: QueryOf<"listApprovals">) =>
   list(id, "approvals", query, () =>
@@ -87,6 +94,16 @@ export const reportQuery = (id: string, reportId: string) =>
 
 const one = <T>(id: string, name: string, key: string, queryFn: () => Promise<T>) =>
   queryOptions({ queryKey: [...workspaceKey(id), name, key], queryFn });
+
+export const documentQuery = (id: string, documentId: string) => ({
+  ...one(id, "document", documentId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/documents/{document_id}", { params: { path: { ...at(id), document_id: documentId } } }))),
+  refetchInterval: (query: { state: { data?: DocumentDetail } }) => (query.state.data && isBeingRead(query.state.data) ? 2_000 : false),
+});
+
+export const integrationEventsQuery = (id: string, integrationId: string) =>
+  one(id, "integration-events", integrationId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/integrations/{integration_id}/events", { params: { path: { ...at(id), integration_id: integrationId } } })));
 
 export const departmentQuery = (id: string, departmentId: string) =>
   one(id, "department", departmentId, () =>

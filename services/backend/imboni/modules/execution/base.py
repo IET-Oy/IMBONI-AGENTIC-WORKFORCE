@@ -2,13 +2,16 @@
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 from imboni.core.context import WorkspaceContext
 from imboni.core.permissions import Permission
+from imboni.modules.execution.session import RunSession
+from imboni.modules.integrations.service import Services
+from imboni.modules.intelligence.connections import AI
 from imboni.modules.workforce.agents import Agent
 from imboni.modules.workforce.catalogue import ApprovalCategory
 
@@ -27,7 +30,16 @@ class Evidence(BaseModel):
     """A record the platform itself saw this tool read or make. Not the model's claim."""
 
     type: Literal[
-        "document", "task", "message", "draft", "note", "approval", "run", "issue", "workflow"
+        "document",
+        "task",
+        "message",
+        "draft",
+        "note",
+        "approval",
+        "run",
+        "issue",
+        "workflow",
+        "integration",
     ]
     id: str
     label: str
@@ -48,6 +60,20 @@ class Job:
     agent: Agent
     # Its place in an initiative, if the task belongs to one.
     part: Part | None = None
+    # What the tool's prepare() brought.
+    prepared: Any = None
+
+
+@dataclass(frozen=True)
+class Before:
+    """What a tool can use before its transaction starts."""
+
+    session: RunSession
+    ai: AI
+    services: Services
+    execution_id: UUID
+    task_id: UUID
+    agent: Agent
 
 
 @dataclass(frozen=True)
@@ -72,6 +98,10 @@ class Tool[I: BaseModel]:
     built_in: bool = False
     # chief: only the Chief of Staff, for an initiative it leads. item: only work of an initiative.
     place: Literal["any", "chief", "item"] = "any"
+    # For asking another service, which must not happen inside a transaction. It runs after a
+    # first check of everyone's rights. They are checked again before run() uses the answer.
+    # Only for tools that read, because it can happen more than once.
+    prepare: Callable[[Before, I], Awaitable[Any]] | None = None
 
 
 class Created(Output):

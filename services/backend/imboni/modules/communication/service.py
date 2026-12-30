@@ -4,13 +4,14 @@ from typing import Annotated
 from uuid import UUID
 
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import text
 from imboni.core.pagination import Page, PageParams, paginate
+from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.workforce import agents
 
@@ -42,6 +43,15 @@ class Channel(BaseModel):
 
 class SendMessage(BaseModel):
     body: Annotated[str, text(8000, 1)]
+    # Files of this conversation, or from the library.
+    document_ids: Annotated[list[UUID], Field(max_length=10)] = []
+
+
+class Attachment(BaseModel):
+    id: UUID
+    name: str
+    size_bytes: int
+    in_library: bool
 
 
 class Mention(BaseModel):
@@ -61,6 +71,8 @@ class Message(BaseModel):
     body: str
     created_at: datetime
     mentions: list[Mention] = []
+    # Only those that the reader may see.
+    attachments: list[Attachment] = []
 
 
 class AgentMessage(Message):
@@ -89,11 +101,20 @@ _MESSAGE = """
       coalesce((select jsonb_agg(jsonb_build_object('hashtag', x.hashtag, 'agent_id', a.id,
           'display_name', a.display_name))
         from app.message_mentions x join app.agents a on a.id = x.agent_id
-        where x.tenant_id = m.tenant_id and x.message_id = m.id), '[]') as mentions
+        where x.tenant_id = m.tenant_id and x.message_id = m.id), '[]') as mentions,
+      coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'size_bytes',
+          f.size_bytes, 'in_library', f.origin = 'library') order by f.created_at)
+        from app.message_documents l join app.documents f on f.id = l.document_id
+        where %(files)s and l.tenant_id = m.tenant_id and l.message_id = m.id), '[]')
+        as attachments
     from app.messages m where m.tenant_id = %(tenant)s
 """
 # Not inside a word, a link or another tag.
 _HASHTAG = re.compile(r"(?<![\w#/&])#([a-z][a-z0-9_]{1,29})\b", re.IGNORECASE)
+
+
+def _reader(ctx: WorkspaceContext) -> dict[str, object]:
+    return {"tenant": ctx.tenant_id, "files": ctx.can(Permission.DOCUMENTS_READ)}
 
 
 async def list_channels(ctx: WorkspaceContext) -> list[Channel]:
@@ -161,7 +182,7 @@ async def list_messages(ctx: WorkspaceContext, channel_id: UUID, before: int | N
         _MESSAGE + " and m.channel_id = %(channel)s"
         " and (%(before)s::bigint is null or m.id < %(before)s) order by m.id desc limit %(limit)s",
         {
-            "tenant": ctx.tenant_id,
+            **_reader(ctx),
             "channel": channel_id,
             "before": before,
             "limit": MESSAGE_PAGE + 1,
@@ -201,10 +222,26 @@ async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessag
         " where tenant_id = %s and hashtag = any(%s)",
         (row["id"], ctx.tenant_id, [h.lower() for h in _HASHTAG.findall(body.body)]),
     )
+    await _attach(ctx, row["id"], list(dict.fromkeys(body.document_ids)))
     saved = await fetch_one(
-        ctx.conn, _MESSAGE + " and m.id = %(id)s", {"tenant": ctx.tenant_id, "id": row["id"]}
+        ctx.conn, _MESSAGE + " and m.id = %(id)s", {**_reader(ctx), "id": row["id"]}
     )
     return Message.model_validate(saved)
+
+
+async def _attach(ctx: WorkspaceContext, message_id: int, documents: list[UUID]) -> None:
+    """Attaching shows a file to nobody new: each reader sees only the files they may see."""
+    if not documents:
+        return
+    ctx.require(Permission.DOCUMENTS_READ)
+    added = await ctx.conn.execute(
+        "insert into app.message_documents (tenant_id, message_id, document_id)"
+        " select tenant_id, %s, id from app.documents where tenant_id = %s and id = any(%s)"
+        " and origin <> 'task'",
+        (message_id, ctx.tenant_id, documents),
+    )
+    if added.rowcount != len(documents):
+        raise AppError(422, "invalid_reference", "One of the files can't be attached.")
 
 
 async def agent_messages(
@@ -219,7 +256,7 @@ async def agent_messages(
         " join app.channels c on c.id = x.channel_id"
         " where exists (select from app.message_mentions n where n.tenant_id = %(tenant)s"
         " and n.message_id = x.id and n.agent_id = %(agent)s)",
-        {"tenant": ctx.tenant_id, "agent": agent_id},
+        {**_reader(ctx), "agent": agent_id},
         order="id desc",
         paging=paging,
     )

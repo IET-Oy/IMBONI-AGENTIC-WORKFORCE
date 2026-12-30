@@ -17,10 +17,12 @@ from imboni.modules.execution.router import router as execution_router
 from imboni.modules.governance.router import router as governance_router
 from imboni.modules.identity.router import router as identity_router
 from imboni.modules.integrations.router import router as integrations_router
+from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.router import router as intelligence_router
 from imboni.modules.intelligence.vault import Vault
 from imboni.modules.knowledge.router import router as knowledge_router
+from imboni.modules.knowledge.router import settings_router as knowledge_settings_router
 from imboni.modules.notifications.router import router as notifications_router
 from imboni.modules.reporting.router import router as reporting_router
 from imboni.modules.roles.router import router as roles_router
@@ -47,6 +49,7 @@ ROUTERS = (
     communication_router,
     agent_messages_router,
     knowledge_router,
+    knowledge_settings_router,
     governance_router,
     reporting_router,
     integrations_router,
@@ -63,10 +66,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         encryption = config.imboni_encryption_key
         app.state.storage = Storage(config.supabase_url, secret)
         app.state.portraits = Storage(config.supabase_url, secret, bucket="portraits")
-        app.state.ai = AI(
-            Providers.from_settings(config),
-            Vault(encryption.get_secret_value() if encryption else None),
-        )
+        vault = Vault(encryption.get_secret_value() if encryption else None)
+        app.state.ai = AI(Providers.from_settings(config), vault)
+        app.state.services = Services.from_settings(config, vault)
         try:
             yield
         finally:

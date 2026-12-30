@@ -1,70 +1,84 @@
-"""What the platform can connect to, and whether it is connected."""
+from typing import Annotated
+from uuid import UUID
 
-from typing import Literal
+from fastapi import APIRouter, Depends, Request
 
-from fastapi import APIRouter
-from pydantic import BaseModel
-
-from imboni.core.context import Workspace
-from imboni.core.db import fetch_all, fetch_one
-from imboni.modules.intelligence import connections
-from imboni.modules.intelligence.router import UsesAI
+from imboni.core.context import Workspace, WorkspaceContext, WorkspaceSession, require, session
+from imboni.core.permissions import Permission
+from imboni.modules.integrations import service
+from imboni.modules.integrations.service import (
+    CompleteSignIn,
+    ConnectWithKey,
+    Integration,
+    IntegrationEvent,
+    IntegrationOverview,
+    Services,
+    SignInUrl,
+    StartSignIn,
+    TestResult,
+    UpdateIntegration,
+)
 
 router = APIRouter(prefix="/v1/workspaces/{workspace_id}/integrations", tags=["integrations"])
+Manages = Annotated[WorkspaceContext, Depends(require(Permission.INTEGRATIONS_MANAGE))]
+ManagesSession = Annotated[WorkspaceSession, Depends(session(Permission.INTEGRATIONS_MANAGE))]
 
 
-class Integration(BaseModel):
-    provider: str
-    name: str
-    description: str
-    # "unavailable" means that this product has no working connection to it yet.
-    status: Literal["unavailable", "disconnected", "connected", "error"]
+def _services(request: Request) -> Services:
+    services: Services = request.app.state.services
+    return services
 
 
-# From the product owner's specification.
-_CATALOGUE = (
-    (
-        "n8n",
-        "n8n",
-        "A built-in n8n isn't available yet. Workflows can already send to an n8n webhook through"
-        " an outgoing connection.",
-    ),
-    ("email", "Email", "Sending invitations and notifications"),
-)
+UsesServices = Annotated[Services, Depends(_services)]
 
 
 @router.get("", operation_id="listIntegrations")
-async def list_integrations(ctx: Workspace, ai: UsesAI) -> list[Integration]:
-    rows = await fetch_all(
-        ctx.conn,
-        "select provider, status from app.integrations where tenant_id = %s",
-        (ctx.tenant_id,),
-    )
-    outgoing = await fetch_one(
-        ctx.conn,
-        "select count(*) filter (where enabled) as usable from app.webhook_connections"
-        " where tenant_id = %s",
-        (ctx.tenant_id,),
-    )
-    webhooks = Integration(
-        provider="webhook",
-        name="Outgoing connections",
-        description="Web addresses that your workflows may send to.",
-        status="connected" if outgoing and outgoing["usable"] else "disconnected",
-    )
-    status = {row["provider"]: row["status"] for row in rows}
-    models = [
-        Integration(
-            provider=p.code,
-            name=p.name,
-            description="AI models. Managed in AI settings.",
-            status="disconnected"
-            if p.status == "awaiting_credentials" or not p.enabled
-            else "connected",
-        )
-        for p in await connections.list_providers(ctx, ai)
-    ]
-    return [*models, webhooks] + [
-        Integration(provider=p, name=n, description=d, status=status.get(p, "unavailable"))
-        for p, n, d in _CATALOGUE
-    ]
+async def list_integrations(ctx: Workspace, services: UsesServices) -> IntegrationOverview:
+    return await service.overview(ctx, services)
+
+
+@router.post("/connectors/{connector}/key", status_code=201, operation_id="connectWithKey")
+async def connect_with_key(
+    connector: str, body: ConnectWithKey, opened: ManagesSession, services: UsesServices
+) -> Integration:
+    return await service.connect_with_key(opened, services, connector, body)
+
+
+@router.post("/connectors/{connector}/sign-in", operation_id="startSignIn")
+async def start_sign_in(
+    connector: str, body: StartSignIn, ctx: Manages, services: UsesServices
+) -> SignInUrl:
+    return await service.start_sign_in(ctx, services, connector, body)
+
+
+@router.post("/sign-in/complete", operation_id="completeSignIn")
+async def complete_sign_in(
+    body: CompleteSignIn, opened: ManagesSession, services: UsesServices
+) -> Integration:
+    return await service.complete_sign_in(opened, services, body)
+
+
+@router.patch("/{integration_id}", operation_id="updateIntegration")
+async def update_integration(
+    integration_id: UUID, body: UpdateIntegration, ctx: Manages
+) -> Integration:
+    return await service.update(ctx, integration_id, body)
+
+
+@router.post("/{integration_id}/test", operation_id="testIntegration")
+async def test_integration(
+    integration_id: UUID, opened: ManagesSession, services: UsesServices
+) -> TestResult:
+    return await service.test(opened, services, integration_id)
+
+
+@router.get("/{integration_id}/events", operation_id="listIntegrationEvents")
+async def list_integration_events(integration_id: UUID, ctx: Manages) -> list[IntegrationEvent]:
+    return await service.events(ctx, integration_id)
+
+
+@router.post("/{integration_id}/disconnect", operation_id="disconnectIntegration")
+async def disconnect_integration(
+    integration_id: UUID, opened: ManagesSession, services: UsesServices
+) -> Integration:
+    return await service.disconnect(opened, services, integration_id)

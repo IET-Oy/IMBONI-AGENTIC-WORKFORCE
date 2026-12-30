@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from imboni.core.context import WorkspaceContext, lock_workspace
+from imboni.core.context import Scope, WorkspaceContext, lock_workspace
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
@@ -44,7 +44,7 @@ class Budget(BaseModel):
     spent_micros: int
 
 
-async def get(ctx: WorkspaceContext) -> Policy:
+async def get(ctx: Scope) -> Policy:
     row = await fetch_one(
         ctx.conn,
         "select p.*, s.ai_paused as platform_paused"

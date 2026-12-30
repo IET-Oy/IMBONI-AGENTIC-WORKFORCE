@@ -1,6 +1,6 @@
 # Run Imboni locally
 
-You need Docker, Node 22 or later, [pnpm](https://pnpm.io/installation) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+You need Docker, Node 22 or later, [pnpm](https://pnpm.io/installation) and [uv](https://docs.astral.sh/uv/getting-started/installation/). To read scans and pictures, also install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) with the languages you need. Without it, everything else works.
 
 ## First time
 
@@ -68,7 +68,7 @@ cd services/backend && uv run python -m tests.stand_in 8200
 
 Then set `IMBONI_AI_TEST_SERVER=http://127.0.0.1:8200` and `IMBONI_ANTHROPIC_API_KEY=simulated` in `services/backend/.env`, and restart the API and the engine. The app labels every answer as simulated.
 
-To let workflows send without reaching anyone outside, also set `IMBONI_WEBHOOK_TEST_SERVER=http://127.0.0.1:8200`. Everything then goes to the stand-in, whatever address a connection has. Never set either test server in a deployment.
+To let workflows send without reaching anyone outside, also set `IMBONI_WEBHOOK_TEST_SERVER=http://127.0.0.1:8200`. Everything then goes to the stand-in, whatever address a connection has. For the services under Integrations, set `IMBONI_INTEGRATION_TEST_SERVER=http://127.0.0.1:8200/outside`. The stand-in accepts keys that start with `good-`, and the app registrations in `tests/outside.py`. Never set any test server in a deployment.
 
 ### Background jobs
 
@@ -90,7 +90,7 @@ cd services/backend && uv run python -m imboni.worker --once
 | Web unit tests | anywhere | `pnpm --filter @imboni/web test` |
 | Browser tests | anywhere | `pnpm --filter "./apps/*" build && pnpm --filter @imboni/e2e test` |
 
-Don't run the serial tests while browser tests are running, because they briefly close company registration and pause AI.
+Never run backend tests and browser tests at the same time. They share one database: the engine of one would do the work of the other, and the serial tests briefly close company registration and pause AI.
 
 After changing either API, run `pnpm --filter @imboni/contracts generate`. After adding a migration, run `pnpm supabase migration up`.
 

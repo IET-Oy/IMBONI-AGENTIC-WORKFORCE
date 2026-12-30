@@ -10,7 +10,7 @@ from pydantic import BaseModel, SecretStr, StringConstraints
 from imboni.ai.models import MODELS, ProviderCode
 from imboni.ai.providers import ADAPTERS, NAMES, Providers
 from imboni.ai.types import ProviderError, Tier
-from imboni.core.context import WorkspaceContext, WorkspaceSession, lock_workspace
+from imboni.core.context import Scope, WorkspaceContext, WorkspaceSession, lock_workspace
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
@@ -90,9 +90,7 @@ class KeyCheck(BaseModel):
     simulated: bool
 
 
-async def connections(
-    ctx: WorkspaceContext, providers: Providers
-) -> dict[ProviderCode, Connection]:
+async def connections(ctx: Scope, providers: Providers) -> dict[ProviderCode, Connection]:
     rows = await fetch_all(
         ctx.conn,
         "select provider, enabled, key_ciphertext from app.ai_connections where tenant_id = %s",
@@ -114,7 +112,7 @@ async def connections(
     return found
 
 
-def key_of(ctx: WorkspaceContext, ai: AI, connection: Connection) -> str:
+def key_of(ctx: Scope, ai: AI, connection: Connection) -> str:
     if connection.stored_key:
         return ai.vault.decrypt(ctx.tenant_id, connection.provider, bytes(connection.stored_key))
     return ai.providers.platform_keys[connection.provider]

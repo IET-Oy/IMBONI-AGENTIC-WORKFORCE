@@ -17,6 +17,7 @@ import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { api, unwrap, type AuditEntry, type TaskDetail, type TaskLink } from "@/lib/api/client";
 import { documentsQuery, taskQuery, workspaceKey } from "@/lib/api/queries";
+import { uploadDocument } from "@/lib/documents";
 import { changes, describe, words } from "@/lib/labels";
 
 export function TaskPage({ taskId }: { taskId: string }) {
@@ -158,7 +159,7 @@ function Files({ task, onAdd }: { task: TaskDetail; onAdd?: () => void }) {
           {task.documents.map((file) => (
             <li key={file.document_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <FileText aria-hidden className="text-muted size-4 shrink-0" />
-              <div className="min-w-0 flex-1"><p className="font-medium wrap-break-word">{file.name}</p><p className="text-muted">Added by {file.added_by_name}</p></div>
+              <div className="min-w-0 flex-1"><Link href={`/w/${workspace.id}/documents/${file.document_id}`} className="font-medium wrap-break-word underline-offset-4 hover:underline">{file.name}</Link><p className="text-muted">Added by {file.added_by_name}</p></div>
               <Badge tone={file.kind === "deliverable" ? "good" : "neutral"}>{file.kind === "deliverable" ? "Result" : "Attachment"}</Badge>
               {task.can_set_status && open && <Button variant="quiet" aria-label={`Remove ${file.name}`} disabled={remove.isPending} onClick={() => remove.mutate(file.document_id)}>Remove</Button>}
             </li>
@@ -177,15 +178,7 @@ function AddFile({ task, onClose }: { task: TaskDetail; onClose: () => void }) {
       let document_id = String(form.get("document_id") ?? "");
       const file = form.get("file");
       if (file instanceof File && file.size > 0) {
-        const body = new FormData();
-        body.set("file", file);
-        if (task.department_id) body.set("department_id", task.department_id);
-        const saved = await unwrap(api.POST("/v1/workspaces/{workspace_id}/documents", {
-          params: { path: { workspace_id: workspace.id } }, 
-          body: { file: "" }, // only satisfies the type: the form below is what gets sent
-          bodySerializer: () => body,
-        }));
-        document_id = saved.id;
+        document_id = (await uploadDocument(workspace.id, file, { department_id: task.department_id, origin: "task" })).id;
       }
       if (!document_id) throw new Error("Choose a document or a new file.");
       return unwrap(api.POST("/v1/workspaces/{workspace_id}/tasks/{task_id}/documents", {
@@ -198,7 +191,7 @@ function AddFile({ task, onClose }: { task: TaskDetail; onClose: () => void }) {
     <FormDialog title="Add a file" submit="Add file" saving={save} onSubmit={(_, form) => save.mutate(form)} onClose={onClose}>
       <SelectField label="What is it?" name="kind" options={[{ value: "attachment", label: "Attachment, to work with" }, { value: "deliverable", label: "Result of the work" }]} hint="An AI employee that does this task may search its files" />
       <SelectField label="Choose a document" name="document_id" placeholder="None" options={(files.data?.items ?? []).map((f) => ({ value: f.id, label: f.name }))} />
-      {can("documents.upload") && <TextField label="Or upload a new one" name="file" type="file" />}
+      {can("documents.upload") && <TextField label="Or upload a new one" name="file" type="file" hint="It belongs to this task only. You can add it to the library later." />}
     </FormDialog>
   );
 }

@@ -149,7 +149,7 @@ function Result({ result }: { result: NonNullable<RunDetail["result"]> }) {
       </Section>
       <Section title="What backs it up" note="Checked by Imboni against its own records.">
         <Facts>
-          <Fact label="Sources it named">{result.sources.length > 0 ? <ul className="list-disc pl-5">{result.sources.map((s) => <li key={s.ref}>{s.document}</li>)}</ul> : "None"}</Fact>
+          <Fact label="Sources it named">{result.sources.length > 0 ? <ul className="list-disc pl-5">{result.sources.map((s) => <li key={s.ref}>{[s.document, s.place, s.version && `version ${s.version}`].filter(Boolean).join(", ")}</li>)}</ul> : "None"}</Fact>
           <Fact label="What it used or made">{result.evidence.length > 0 ? <ul className="list-disc pl-5">{result.evidence.map((e) => <li key={`${e.type}${e.id}${e.did}`}>{words(e.did)} {e.type}: {e.label}</li>)}</ul> : "None"}</Fact>
         </Facts>
       </Section>
@@ -180,7 +180,7 @@ function Action({ call }: { call: ToolCall }) {
           <div className="bg-sunken min-w-0 rounded-lg p-3"><p className="mb-2 font-medium">Asked by AI</p><Values of={call.arguments} /></div>
           <div className="bg-sunken min-w-0 rounded-lg p-3">
             <p className="mb-2 font-medium">Recorded result</p>
-            {call.output_hidden ? <p className="text-muted">Your role can&apos;t see this.</p> : call.output ? <Values of={call.output} /> : <p className="text-muted">Nothing yet</p>}
+            {call.output_hidden ? <p className="text-muted">You can&apos;t see this: it comes from files or services that you may not read.</p> : call.output ? <Values of={call.output} /> : <p className="text-muted">Nothing yet</p>}
           </div>
         </div>
       </details>

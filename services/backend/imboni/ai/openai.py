@@ -20,18 +20,18 @@ class OpenAIAdapter:
 
     default_url = "https://api.openai.com/v1"
 
-    def _client(self, key: str, url: str, timeout: float) -> openai.AsyncOpenAI:
+    def client(self, key: str, url: str, timeout: float) -> openai.AsyncOpenAI:
         return openai.AsyncOpenAI(api_key=key, base_url=url, timeout=timeout, max_retries=0)
 
     async def check(self, key: str, url: str) -> None:
-        async with self._client(key, url, 20) as client:
+        async with self.client(key, url, 20) as client:
             try:
                 await client.models.list()
             except openai.APIError as exc:
-                raise ProviderError(_problem(exc)) from exc
+                raise ProviderError(problem_of(exc)) from exc
 
     async def respond(self, key: str, url: str, request: Request) -> Reply:
-        async with self._client(key, url, request.timeout) as client:
+        async with self.client(key, url, request.timeout) as client:
             try:
                 try:
                     response = await self._send(client, request, _items(request.turns, True))
@@ -40,7 +40,7 @@ class OpenAIAdapter:
                         raise
                     response = await self._send(client, request, _items(request.turns, False))
             except openai.APIError as exc:
-                raise ProviderError(_problem(exc)) from exc
+                raise ProviderError(problem_of(exc)) from exc
         used = response.usage
         usage = Usage(0, 0)
         if used:
@@ -148,7 +148,7 @@ def _items(turns: list[Turn], with_raw: bool) -> list[Any]:
     return items
 
 
-def _problem(exc: openai.APIError) -> Problem:
+def problem_of(exc: openai.APIError) -> Problem:
     if isinstance(exc, openai.APITimeoutError):
         return "timeout"
     if isinstance(exc, openai.AuthenticationError | openai.PermissionDeniedError):

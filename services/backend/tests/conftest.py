@@ -24,9 +24,11 @@ from imboni.ai.providers import Providers
 from imboni.core.config import EngineSettings, PlatformSettings, Settings
 from imboni.engine import Engine
 from imboni.main import create_app
+from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.vault import Vault
 from imboni.platform.main import create_platform_app
+from tests.outside import APPS
 from tests.stand_in import Receiver, StandIn
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "http://127.0.0.1:54321")
@@ -84,7 +86,18 @@ def api_settings(database_url: str) -> Settings:
         imboni_openai_api_key=None,
         imboni_google_api_key=None,
         imboni_ai_test_server=None,
+        imboni_integration_test_server=None,
     )
+
+
+def services_settings(url: str) -> dict[str, Any]:
+    """Imboni's own app at every service but Microsoft, as if IET hadn't registered there yet."""
+    found: dict[str, Any] = {"imboni_integration_test_server": f"{url}/outside"}
+    for name, (client_id, secret) in APPS.items():
+        if name != "microsoft":
+            found[f"imboni_oauth_{name}_client_id"] = client_id
+            found[f"imboni_oauth_{name}_client_secret"] = SecretStr(secret)
+    return found
 
 
 @pytest.fixture(scope="session")
@@ -227,10 +240,14 @@ def stand_in(client: TestClient) -> Iterator[StandIn]:
     """The app, connected to the stand-in for every provider. Set .script to change answers."""
     server = StandIn()
     server.start()
-    before = client.app.state.ai  # type: ignore[attr-defined]
-    client.app.state.ai = AI(Providers(KEYS, server.url), Vault(ENCRYPTION_KEY))  # type: ignore[attr-defined,arg-type]
+    state = client.app.state  # type: ignore[attr-defined]
+    before = state.ai, state.services
+    vault = Vault(ENCRYPTION_KEY)
+    state.ai = AI(Providers(KEYS, server.url), vault)  # type: ignore[arg-type]
+    settings = api_settings("").model_copy(update=services_settings(server.url))
+    state.services = Services.from_settings(settings, vault)
     yield server
-    client.app.state.ai = before  # type: ignore[attr-defined]
+    state.ai, state.services = before
     server.server.shutdown()
 
 
@@ -259,6 +276,10 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
         "update app.documents set text_status = 'failed' where text_status = 'pending'"
     )
     admin_db.execute(
+        "update app.knowledge_settings set meaning_provider = null"
+        " where meaning_provider is not null"
+    )
+    admin_db.execute(
         "update app.workflow_runs set status = 'cancelled', finished_at = now(), check_at = null"
         " where finished_at is null"
     )
@@ -273,9 +294,11 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
             worker = make_engine(stand_in.url, receiver.url)
             done = 0
             async with worker.open():
-                while await worker.read_once():
+                while await worker.read_once() or await worker.index_once():
                     pass
                 await worker.housekeeping()
+                while await worker.remove_file_once():
+                    pass
                 while done < most:
                     while await worker.coordinate_once():
                         pass
@@ -298,6 +321,7 @@ def make_engine(url: str, outside: str = "http://127.0.0.1:9") -> Engine:
         "engine_retry_seconds": 0,
         "imboni_ai_test_server": url,
         "imboni_webhook_test_server": outside,
+        **services_settings(url),
         **{f"imboni_{name}_api_key": SecretStr(key) for name, key in KEYS.items()},
     }
     return Engine(EngineSettings(**settings))

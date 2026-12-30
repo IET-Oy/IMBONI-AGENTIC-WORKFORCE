@@ -84,6 +84,20 @@ No API can do this. Administrators can add others from then on.
 
 **Documents are closed by default.** An AI employee can search a document only if it is linked to it or its department, or shared with all AI employees, and the person may see it too. Text found there is passed on as information, never as instructions.
 
+## Knowledge and integrations
+
+**Files.** The API stores an upload and answers. The engine reads it (`modules/knowledge/extract.py`), suggests a kind, cuts it into passages and, if the company chose a provider, has their meaning worked out. Files to be removed from storage wait in `file_removals`, so none is forgotten.
+
+**Who sees what** is decided in SQL twice: by the query and by restrictive row policies. `modules/knowledge/finding.py` is the only place that searches for an AI employee.
+
+**Services.** `modules/integrations/connectors.py` lists every connector with its sign-in, rights and actions. Requests go through `adapters/outside.py`. Tokens are encrypted with `IMBONI_ENCRYPTION_KEY`. A connection can be used only after a test has read something, and that is checked again at each use.
+
+**Slow things happen outside a transaction.** The gateway checks an action, lets the tool ask the service or the provider with nothing open, then checks everything again and saves.
+
+**Adding a connector:** add one entry to `CONNECTORS` with its test and actions, and its answers to `tests/outside.py`. A connector that writes also needs a way to record an unknown outcome.
+
+The full design is in `docs/superpowers/specs/2026-12-30-knowledge-memory-integrations-design.md`.
+
 ## How the Chief of Staff coordinates
 
 1. A person's request becomes an *initiative* with a task for the Chief of Staff. It answers, asks a question or proposes a plan.

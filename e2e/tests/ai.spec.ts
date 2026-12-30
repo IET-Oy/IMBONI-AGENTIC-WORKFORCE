@@ -33,14 +33,12 @@ test("an AI employee does a task, waits for approval and shows what it really di
   await page.getByRole("button", { name: "Upload a file" }).click();
   await page.getByLabel("File", { exact: true }).setInputFiles({ name: "campaign.txt", mimeType: "text/plain", buffer: Buffer.from("The spring campaign budget is 4,000 dollars.") });
   await page.getByRole("button", { name: "Upload", exact: true }).click();
-  await page.getByRole("button", { name: "Share with AI: campaign.txt" }).click();
-  await healthy(page);
-  await dialog.getByRole("button", { name: "Share with AI" }).click();
+  await page.getByRole("link", { name: "campaign.txt" }).click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await dialog.getByLabel("Every AI employee").check();
+  await dialog.getByRole("button", { name: "Save access" }).click();
   await expect(page.getByText("All AI employees", { exact: true })).toBeVisible();
-  await expect(async () => {
-    await page.reload();
-    await expect(page.getByText("Readable by AI")).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  await expect(page.getByText("Readable by AI")).toBeVisible({ timeout: 30_000 });
 
   const profile = await hire(page, "Nia");
   await open(page, "Tasks");

@@ -27,6 +27,6 @@ export const FALLBACKS: Record<AIPolicy["fallback"], string> = {
   any_provider: "Use another model from any allowed provider",
 };
 export const TIERS = { economy: "Economy", standard: "Standard", advanced: "Advanced" } as const;
-export const PURPOSES: Record<string, string> = { plan: "Planning", work: "Working", profile_draft: "Writing help", profile_test: "Test question" };
+export const PURPOSES: Record<string, string> = { plan: "Planning", work: "Working", profile_draft: "Writing help", profile_test: "Test question", index: "Preparing files for search", search: "Searching files" };
 
 export const seconds = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);

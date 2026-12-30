@@ -42,6 +42,7 @@ from imboni.modules.execution.session import (
     RunStopped,
 )
 from imboni.modules.execution.tools import BY_MODEL_NAME, model_name
+from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence import metering, policy
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.metering import AIFailure, Answer, Purpose, Work
@@ -70,6 +71,7 @@ class State(TypedDict, total=False):
 class Runner:
     session: RunSession
     ai: AI
+    services: Services
     max_steps: int = 20
 
     # Steps -----------------------------------------------------------------------------
@@ -189,7 +191,7 @@ class Runner:
                     finished, checked = await self._check(call["arguments"])
                 content, wrong = checked, finished is None
             else:
-                outcome = await carry_out(self.session, call)
+                outcome = await carry_out(self.session, self.ai, self.services, call)
                 if outcome.waiting:
                     # Run again after the answer. Finished calls then return what they saved.
                     return {"waiting": True}
@@ -281,7 +283,11 @@ class Runner:
             (e["type"], e["id"], e["did"]): e for r in rows for e in r["output"].get("evidence", [])
         }
         sources = [
-            {k: shown[ref][k] for k in ("ref", "document_id", "document")}
+            {
+                k: shown[ref][k]
+                for k in ("ref", "document_id", "document", "version", "place")
+                if k in shown[ref]
+            }
             for ref in dict.fromkeys(result.source_refs)
         ]
         value = result.model_dump(exclude={"source_refs"})
@@ -333,7 +339,7 @@ async def _finish(session: RunSession, result: dict[str, Any]) -> None:
         await lifecycle.succeeded(ctx, run.id, result)
 
 
-async def _work(session: RunSession, ai: AI) -> None:
+async def _work(session: RunSession, ai: AI, services: Services) -> None:
     async with session.open("share") as ctx:
         rules = await policy.get(ctx)
         if session.claim.recovered:
@@ -343,7 +349,7 @@ async def _work(session: RunSession, ai: AI) -> None:
                 "recovered",
                 "The engine stopped. Going on from the last saved step",
             )
-    graph = _graph(Runner(session, ai, rules.max_steps))
+    graph = _graph(Runner(session, ai, services, rules.max_steps))
     config: RunnableConfig = {
         "configurable": {"thread_id": str(session.claim.execution_id)},
         "recursion_limit": rules.max_steps * 4 + 20,
@@ -367,11 +373,13 @@ async def _work(session: RunSession, ai: AI) -> None:
         await lifecycle.wait(ctx, session.claim.execution_id)
 
 
-async def run_claim(pool: Pool, claim: Claim, ai: AI, first_wait: float) -> None:
+async def run_claim(
+    pool: Pool, claim: Claim, ai: AI, services: Services, first_wait: float
+) -> None:
     """Do one claimed piece of work. Always leaves the run in a state that can go on."""
     session, run_id = RunSession(pool, claim), claim.execution_id
     try:
-        await _work(session, ai)
+        await _work(session, ai, services)
     except LeaseLost:
         log.warning("run %s is now with another engine", run_id)
     except RunCancelled:

@@ -1,6 +1,6 @@
 "use client";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Plus, Send } from "lucide-react";
+import { Paperclip, Plus, Send } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useWorkspace } from "@/components/workspace-context";
@@ -15,6 +15,7 @@ import { useUrlState } from "@ui/use-url-state";
 import { api, unwrap, type Channel, type Message } from "@/lib/api/client";
 import { splitMentions } from "@/lib/agent-profile";
 import { channelsQuery, workspaceKey } from "@/lib/api/queries";
+import { uploadDocument } from "@/lib/documents";
 
 export function Messages() {
   const { workspace, can, open } = useWorkspace();
@@ -79,7 +80,11 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
     refetchInterval: 5_000,
   });
   const send = useSave({
-    save: (body: string) => unwrap(api.POST("/v1/workspaces/{workspace_id}/channels/{channel_id}/messages", { params: { path }, body: { body } })),
+    save: async ({ body, files }: { body: string; files: File[] }) => {
+      const document_ids: string[] = [];
+      for (const file of files) document_ids.push((await uploadDocument(workspace.id, file, { origin: "conversation" })).id);
+      return unwrap(api.POST("/v1/workspaces/{workspace_id}/channels/{channel_id}/messages", { params: { path }, body: { body, document_ids } }));
+    },
     message: "Message sent",
     refresh: key,
     onDone: () => form.current?.reset(),
@@ -110,6 +115,11 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
                 <time dateTime={message.created_at} className="text-muted">{formatDateTime(message.created_at, workspace.timezone)}</time>
               </p>
               <MessageBody message={message} />
+              {message.attachments.length > 0 && (
+                <ul className="mt-1 flex flex-wrap gap-x-4" aria-label="Attached files">
+                  {message.attachments.map((f) => <li key={f.id}><Link href={`/w/${workspace.id}/documents/${f.id}`} className="text-brand inline-flex items-center gap-1 py-1 font-medium wrap-break-word underline underline-offset-4"><Paperclip aria-hidden className="size-4 shrink-0" /> {f.name}</Link></li>)}
+                </ul>
+              )}
             </article>
           ))}
           {messages.hasNextPage && (
@@ -125,13 +135,16 @@ function ChannelView({ channel, onEdit }: { channel: Channel; onEdit?: () => voi
             ref={form} className="space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-              const body = String(new FormData(event.currentTarget).get("body")).trim();
-              if (body) send.mutate(body);
+              const data = new FormData(event.currentTarget);
+              const body = String(data.get("body")).trim();
+              const files = data.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+              if (body) send.mutate({ body, files });
             }}
           >
             {messages.error && messages.data && <Notice tone="warn">New messages aren&apos;t loading. {messages.error.message}</Notice>}
             {send.error && <Notice tone="error">{send.error.message}</Notice>}
             <TextArea label={`Message # ${channel.name}`} name="body" rows={2} maxLength={8000} hint="Mention an AI employee with its #hashtag. It doesn't answer here: give it a task instead." required />
+            {can("documents.upload") && can("documents.read") && <TextField label="Attach files" name="files" type="file" multiple hint="They belong to this conversation, not to the library." />}
             <Button type="submit" busy={send.isPending}><Send aria-hidden className="size-4" /> Send</Button>
           </form>
         ) : (

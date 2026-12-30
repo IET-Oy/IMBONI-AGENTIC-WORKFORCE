@@ -209,10 +209,3 @@ def test_report_is_a_snapshot_of_real_records(owner):
     assert owner.ws("GET", f"/reports/{report['id']}").json()["data"] == data
     backwards = {"period_start": "2026-02-01", "period_end": "2026-01-01"}
     assert owner.ws("POST", "/reports", json=backwards).status_code == 422
-
-
-def test_integrations_are_not_claimed_to_work(owner):
-    found = {i["provider"]: i["status"] for i in owner.ws("GET", "/integrations").json()}
-    assert (found["n8n"], found["email"]) == ("unavailable", "unavailable")
-    # Built, but nobody has given a key.
-    assert (found["anthropic"], found["openai"]) == ("disconnected", "disconnected")

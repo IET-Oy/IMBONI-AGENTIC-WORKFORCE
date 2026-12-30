@@ -24,7 +24,7 @@ from imboni.modules.intelligence.connections import AI, connections, key_of
 from imboni.modules.intelligence.routing import Choice, Need, Refused, Situation, choose
 
 log = logging.getLogger("imboni")
-Purpose = Literal["profile_draft", "profile_test", "plan", "work"]
+Purpose = Literal["profile_draft", "profile_test", "plan", "work", "index", "search"]
 
 
 class Session(Protocol):
@@ -84,7 +84,7 @@ class AIFailure(AppError):
 _REFUSED = {"ai_awaiting_credentials": 503, "ai_model_not_allowed": 403, "ai_budget_reached": 409}
 
 
-async def money_left(ctx: WorkspaceContext, work: Work) -> tuple[int, int]:
+async def money_left(ctx: Scope, work: Work) -> tuple[int, int]:
     """What may still be spent on this work: in total, and on the platform's keys."""
     row = await fetch_one(
         ctx.conn,
@@ -149,7 +149,7 @@ async def _unhealthy(ctx: WorkspaceContext) -> set[ProviderCode]:
     return {row["provider"] for row in rows}
 
 
-async def require_not_paused(ctx: WorkspaceContext) -> policy.Policy:
+async def require_not_paused(ctx: Scope) -> policy.Policy:
     rules = await policy.get(ctx)
     if rules.platform_paused:
         raise AppError(503, "ai_paused", "AI work is paused for every company at the moment.")
@@ -232,7 +232,11 @@ async def _reserve(
         return row["id"], choice, key
 
 
-async def _settle(session: Session, request_id: UUID, values: dict[str, Any]) -> None:
+class Settles(Protocol):
+    def settle(self) -> AbstractAsyncContextManager[Scope]: ...
+
+
+async def settle(session: Settles, request_id: UUID, values: dict[str, Any]) -> None:
     async with session.settle() as ctx:
         await ctx.conn.execute(
             "update app.ai_requests set status = %(status)s, served_model = %(served_model)s,"
@@ -291,7 +295,7 @@ async def ask(
             if usage:
                 # Priced as the model asked for, even if the provider answered with another.
                 cost = cost_micros(MODELS.get(reply.model, model) if reply else model, usage)
-            await _settle(
+            await settle(
                 session,
                 request_id,
                 {

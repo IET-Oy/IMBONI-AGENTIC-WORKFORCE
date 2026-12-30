@@ -611,6 +611,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/memories/{memory_id}/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep Memory */
+        put: operations["keepMemory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/agents/{agent_id}/memories/{memory_id}": {
         parameters: {
             query?: never;
@@ -1820,6 +1837,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/documents/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Document Text */
+        post: operations["searchDocumentText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Document */
+        get: operations["getDocument"];
+        put?: never;
+        post?: never;
+        /** Delete Document */
+        delete: operations["deleteDocument"];
+        options?: never;
+        head?: never;
+        /** Update Document */
+        patch: operations["updateDocument"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Document Access */
+        put: operations["setDocumentAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Document To Library */
+        post: operations["addDocumentToLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Document Text */
+        get: operations["readDocumentText"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/read-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Document Again */
+        post: operations["readDocumentAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Document Version */
+        post: operations["addDocumentVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Document Version */
+        post: operations["restoreDocumentVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/documents/{document_id}/content": {
         parameters: {
             query?: never;
@@ -1837,33 +1992,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspace_id}/documents/{document_id}": {
+    "/v1/workspaces/{workspace_id}/documents/{document_id}/versions/{number}/content": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Download Document Version */
+        get: operations["downloadDocumentVersion"];
         put?: never;
         post?: never;
-        /** Delete Document */
-        delete: operations["deleteDocument"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspace_id}/documents/{document_id}/sharing": {
+    "/v1/workspaces/{workspace_id}/knowledge-settings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Set Document Sharing */
-        put: operations["setDocumentSharing"];
+        /** Get Knowledge Settings */
+        get: operations["getKnowledgeSettings"];
+        /** Save Knowledge Settings */
+        put: operations["saveKnowledgeSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2009,6 +2165,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/integrations/connectors/{connector}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect With Key */
+        post: operations["connectWithKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/integrations/connectors/{connector}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Sign In */
+        post: operations["startSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/integrations/sign-in/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Sign In */
+        post: operations["completeSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/integrations/{integration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Integration */
+        patch: operations["updateIntegration"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/integrations/{integration_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Integration */
+        post: operations["testIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/integrations/{integration_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Integration Events */
+        get: operations["listIntegrationEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/integrations/{integration_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Integration */
+        post: operations["disconnectIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/audit-log": {
         parameters: {
             query?: never;
@@ -2076,6 +2351,15 @@ export interface components {
             health: components["schemas"]["Health"];
             /** Models */
             models: components["schemas"]["ProviderModel"][];
+        };
+        /** ActionInfo */
+        ActionInfo: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Asks For */
+            asks_for: string;
         };
         /** Activate */
         Activate: {
@@ -2209,7 +2493,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -2279,6 +2563,16 @@ export interface components {
              */
             updated_at: string;
         };
+        /** AgentLink */
+        AgentLink: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** AgentMessage */
         AgentMessage: {
             /** Id */
@@ -2304,6 +2598,11 @@ export interface components {
              * @default []
              */
             mentions: components["schemas"]["Mention"][];
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * Channel Id
              * Format: uuid
@@ -2420,7 +2719,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -2646,6 +2945,20 @@ export interface components {
             /** Wait Hours */
             wait_hours?: number | null;
         };
+        /** Attachment */
+        Attachment: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** In Library */
+            in_library: boolean;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Id */
@@ -2677,6 +2990,19 @@ export interface components {
              */
             created_at: string;
         };
+        /** Body_addDocumentVersion */
+        Body_addDocumentVersion: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Body_setAgentPortrait */
         Body_setAgentPortrait: {
             /**
@@ -2700,6 +3026,12 @@ export interface components {
             file: string;
             /** Department Id */
             department_id?: string | null;
+            /**
+             * Origin
+             * @default library
+             * @enum {string}
+             */
+            origin: "library" | "task" | "conversation";
         };
         /** Budget */
         Budget: {
@@ -2941,6 +3273,18 @@ export interface components {
              */
             created_at: string;
         };
+        /** CompleteSignIn */
+        CompleteSignIn: {
+            /** State */
+            state: string;
+            /** Code */
+            code: string;
+            /**
+             * Realm
+             * @default
+             */
+            realm: string;
+        };
         /** ConditionNode */
         ConditionNode: {
             /** Id */
@@ -2984,6 +3328,15 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ConnectWithKey */
+        ConnectWithKey: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+        };
         /** Connection */
         Connection: {
             /**
@@ -3008,6 +3361,35 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ConnectorInfo */
+        ConnectorInfo: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Description */
+            description: string;
+            /** Access */
+            access: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "needs_setup" | "planned";
+            /**
+             * Sign In
+             * @enum {string}
+             */
+            sign_in: "oauth" | "key";
+            /** Scopes */
+            scopes: string[];
+            /** Fields */
+            fields: components["schemas"]["FieldInfo"][];
+            /** Actions */
+            actions: components["schemas"]["ActionInfo"][];
         };
         /** CreateAgent */
         CreateAgent: {
@@ -3086,7 +3468,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -3428,7 +3810,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -3502,8 +3884,17 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Description */
+            description: string;
             /** Size Bytes */
             size_bytes: number;
+            /** Version */
+            version: number;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "library" | "task" | "conversation";
             /** Department Id */
             department_id: string | null;
             /** Department Name */
@@ -3515,6 +3906,25 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "company" | "department" | "restricted";
+            /** Confidential */
+            confidential: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "policy" | "procedure" | "contract" | "finance" | "report" | "personnel" | "technical" | "marketing" | "correspondence" | "other";
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "suggested" | "person";
+            /** Delete On */
+            delete_on: string | null;
             /** Ai Shared */
             ai_shared: boolean;
             /**
@@ -3522,10 +3932,100 @@ export interface components {
              * @enum {string}
              */
             text_status: "pending" | "ready" | "unsupported" | "failed";
+            /** Text Method */
+            text_method: ("text" | "ocr") | null;
+            /** Text Error */
+            text_error: string | null;
+            /** Meaning Status */
+            meaning_status: ("pending" | "ready" | "failed") | null;
+            /** Meaning Error */
+            meaning_error: string | null;
+            /** Can Edit */
+            can_edit: boolean;
             /** Can Delete */
             can_delete: boolean;
             /** Can Share */
             can_share: boolean;
+        };
+        /** DocumentDetail */
+        DocumentDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Version */
+            version: number;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "library" | "task" | "conversation";
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /** Uploaded By Name */
+            uploaded_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "company" | "department" | "restricted";
+            /** Confidential */
+            confidential: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "policy" | "procedure" | "contract" | "finance" | "report" | "personnel" | "technical" | "marketing" | "correspondence" | "other";
+            /**
+             * Category Source
+             * @enum {string}
+             */
+            category_source: "suggested" | "person";
+            /** Delete On */
+            delete_on: string | null;
+            /** Ai Shared */
+            ai_shared: boolean;
+            /**
+             * Text Status
+             * @enum {string}
+             */
+            text_status: "pending" | "ready" | "unsupported" | "failed";
+            /** Text Method */
+            text_method: ("text" | "ocr") | null;
+            /** Text Error */
+            text_error: string | null;
+            /** Meaning Status */
+            meaning_status: ("pending" | "ready" | "failed") | null;
+            /** Meaning Error */
+            meaning_error: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Share */
+            can_share: boolean;
+            /** Versions */
+            versions: components["schemas"]["Version"][];
+            /** Agents */
+            agents: components["schemas"]["Link"][];
+            /** Departments */
+            departments: components["schemas"]["Link"][];
+            /** Passage Count */
+            passage_count: number;
         };
         /** Draft */
         Draft: {
@@ -3716,6 +4216,38 @@ export interface components {
             failures: number;
             /** Last Error */
             last_error: string;
+        };
+        /** FieldInfo */
+        FieldInfo: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Help */
+            help: string;
+            /** Secret */
+            secret: boolean;
+            /** Required */
+            required: boolean;
+        };
+        /** FindPassages */
+        FindPassages: {
+            /** Query */
+            query: string;
+            /** Agent Id */
+            agent_id?: string | null;
+        };
+        /** Found */
+        Found: {
+            /** Passages */
+            passages: components["schemas"]["Passage"][];
+            /** By Meaning */
+            by_meaning: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Graph */
         Graph: {
@@ -3914,17 +4446,73 @@ export interface components {
         };
         /** Integration */
         Integration: {
-            /** Provider */
-            provider: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Connector */
+            connector: string;
             /** Name */
             name: string;
-            /** Description */
-            description: string;
             /**
              * Status
              * @enum {string}
              */
-            status: "unavailable" | "disconnected" | "connected" | "error";
+            status: "authenticated" | "operational" | "error" | "disconnected";
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "mine" | "company";
+            /** Account */
+            account: string;
+            /** Scopes */
+            scopes: string[];
+            /** Simulated */
+            simulated: boolean;
+            /** Connected By Name */
+            connected_by_name: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Agents */
+            agents: components["schemas"]["AgentLink"][];
+            /** Tested At */
+            tested_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** IntegrationEvent */
+        IntegrationEvent: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "connected" | "tested" | "used" | "renewed" | "changed" | "disconnected";
+            /** Succeeded */
+            succeeded: boolean;
+            /** Message */
+            message: string;
+            /** Actor */
+            actor: string;
+            /** Execution Id */
+            execution_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** IntegrationNode */
         IntegrationNode: {
@@ -3954,6 +4542,15 @@ export interface components {
              * @default []
              */
             payload: components["schemas"]["PayloadField"][];
+        };
+        /** IntegrationOverview */
+        IntegrationOverview: {
+            /** Connectors */
+            connectors: components["schemas"]["ConnectorInfo"][];
+            /** Connections */
+            connections: components["schemas"]["Integration"][];
+            /** Simulated */
+            simulated: boolean;
         };
         /** Invitation */
         Invitation: {
@@ -4080,12 +4677,36 @@ export interface components {
             /** Was Late */
             was_late: boolean;
         };
+        /** KeepMemory */
+        KeepMemory: {
+            /** Expires On */
+            expires_on: string | null;
+        };
         /** KeyCheck */
         KeyCheck: {
             /** Working */
             working: boolean;
             /** Message */
             message: string;
+            /** Simulated */
+            simulated: boolean;
+        };
+        /** KnowledgeSettings */
+        KnowledgeSettings: {
+            /** Meaning Provider */
+            meaning_provider: ("openai" | "google") | null;
+            /** Ocr Languages */
+            ocr_languages: ("eng" | "fin" | "swe" | "fra" | "deu" | "spa" | "por" | "ita" | "nld" | "swa" | "ara")[];
+            /** Conversation File Days */
+            conversation_file_days: number | null;
+            /** Task File Days */
+            task_file_days: number | null;
+            /** Task Note Days */
+            task_note_days: number | null;
+            /** Agent Note Days */
+            agent_note_days: number | null;
+            /** Choices */
+            choices: components["schemas"]["MeaningChoice"][];
             /** Simulated */
             simulated: boolean;
         };
@@ -4113,11 +4734,11 @@ export interface components {
              */
             autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
             /** Tools */
-            tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /** Autonomy Lowered */
             autonomy_lowered: boolean;
             /** Blocked Tools */
-            blocked_tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
         };
         /** Link */
         Link: {
@@ -4166,6 +4787,20 @@ export interface components {
             full_name: string;
             /** Workspaces */
             workspaces: components["schemas"]["WorkspaceSummary"][];
+        };
+        /** MeaningChoice */
+        MeaningChoice: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "google";
+            /** Model */
+            model: string;
+            /** Price */
+            price: number;
+            /** Usable */
+            usable: boolean;
         };
         /** Member */
         Member: {
@@ -4228,6 +4863,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Expires On */
+            expires_on: string | null;
+            /** Sources */
+            sources: string[];
+            /** Hidden */
+            hidden: boolean;
         };
         /**
          * Mention
@@ -4269,6 +4910,11 @@ export interface components {
              * @default []
              */
             mentions: components["schemas"]["Mention"][];
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: components["schemas"]["Attachment"][];
         };
         /**
          * MessageList
@@ -4696,6 +5342,41 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Passage */
+        Passage: {
+            /** Ref */
+            ref: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document */
+            document: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * Access
+             * @enum {string}
+             */
+            access: "agent" | "initiative" | "department" | "company" | "person";
+            /**
+             * Match
+             * @default words
+             * @enum {string}
+             */
+            match: "words" | "meaning" | "both";
+            /** Text */
+            text: string;
+        };
         /** PayloadField */
         PayloadField: {
             /** Key */
@@ -4966,7 +5647,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue" | "workflow";
+            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue" | "workflow" | "integration";
             /** Id */
             id: string;
             /** Label */
@@ -5524,7 +6205,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -5586,6 +6267,21 @@ export interface components {
              * Format: password
              */
             key: string;
+        };
+        /** SaveKnowledgeSettings */
+        SaveKnowledgeSettings: {
+            /** Meaning Provider */
+            meaning_provider: ("openai" | "google") | null;
+            /** Ocr Languages */
+            ocr_languages: ("eng" | "fin" | "swe" | "fra" | "deu" | "spa" | "por" | "ita" | "nld" | "swa" | "ara")[];
+            /** Conversation File Days */
+            conversation_file_days: number | null;
+            /** Task File Days */
+            task_file_days: number | null;
+            /** Task Note Days */
+            task_note_days: number | null;
+            /** Agent Note Days */
+            agent_note_days: number | null;
         };
         /** SaveMemory */
         SaveMemory: {
@@ -5786,6 +6482,29 @@ export interface components {
         SendMessage: {
             /** Body */
             body: string;
+            /**
+             * Document Ids
+             * @default []
+             */
+            document_ids: string[];
+        };
+        /**
+         * SetAccess
+         * @description Which AI employees may read it.
+         */
+        SetAccess: {
+            /** Ai Shared */
+            ai_shared: boolean;
+            /**
+             * Department Ids
+             * @default []
+             */
+            department_ids: string[];
+            /**
+             * Agent Ids
+             * @default []
+             */
+            agent_ids: string[];
         };
         /** SetAgentStatus */
         SetAgentStatus: {
@@ -5822,11 +6541,6 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
-        /** SetSharing */
-        SetSharing: {
-            /** Ai Shared */
-            ai_shared: boolean;
-        };
         /** SetTaskStatus */
         SetTaskStatus: {
             /**
@@ -5860,6 +6574,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SignInUrl */
+        SignInUrl: {
+            /** Url */
+            url: string;
+        };
         /** Source */
         Source: {
             /** Ref */
@@ -5871,6 +6590,13 @@ export interface components {
             document_id: string;
             /** Document */
             document: string;
+            /** Version */
+            version?: number | null;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
         };
         /** StartInitiative */
         StartInitiative: {
@@ -5936,6 +6662,13 @@ export interface components {
              * @default auto
              */
             complexity: "auto" | ("simple" | "standard" | "complex");
+        };
+        /** StartSignIn */
+        StartSignIn: {
+            /** Name */
+            name: string;
+            /** Integration Id */
+            integration_id?: string | null;
         };
         /** StartWorkflow */
         StartWorkflow: {
@@ -6352,13 +7085,34 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** TestResult */
+        TestResult: {
+            /** Working */
+            working: boolean;
+            /** Message */
+            message: string;
+            /** Sample */
+            sample: {
+                [key: string]: string;
+            }[];
+            integration: components["schemas"]["Integration"];
+        };
+        /** TextPart */
+        TextPart: {
+            /** Position */
+            position: number;
+            /** Place */
+            place: string;
+            /** Content */
+            content: string;
+        };
         /** Tool */
         Tool: {
             /**
              * Code
              * @enum {string}
              */
-            code: "documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            code: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
             /** Name */
             name: string;
             /** Description */
@@ -6530,7 +7284,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -6592,7 +7346,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -6626,6 +7380,53 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** UpdateDocument */
+        UpdateDocument: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Visibility
+             * @default company
+             * @enum {string}
+             */
+            visibility: "company" | "department" | "restricted";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "policy" | "procedure" | "contract" | "finance" | "report" | "personnel" | "technical" | "marketing" | "correspondence" | "other";
+            /**
+             * Confidential
+             * @default false
+             */
+            confidential: boolean;
+            /** Delete On */
+            delete_on?: string | null;
+        };
+        /** UpdateIntegration */
+        UpdateIntegration: {
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "mine" | "company";
+            /**
+             * Agent Ids
+             * @default []
+             */
+            agent_ids: string[];
         };
         /** UpdateMe */
         UpdateMe: {
@@ -6688,6 +7489,24 @@ export interface components {
             day: string;
             /** Quantity */
             quantity: number;
+        };
+        /** Version */
+        Version: {
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Note */
+            note: string;
+            /** Uploaded By Name */
+            uploaded_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** WorkItem */
         WorkItem: {
@@ -9104,6 +9923,52 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Memory"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    keepMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                memory_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepMemory"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -12881,6 +13746,8 @@ export interface operations {
             query?: {
                 q?: string | null;
                 department_id?: string | null;
+                category?: ("policy" | "procedure" | "contract" | "finance" | "report" | "personnel" | "technical" | "marketing" | "correspondence" | "other") | null;
+                origin?: "library" | "task" | "conversation";
                 page?: number;
                 page_size?: number;
             };
@@ -12965,7 +13832,51 @@ export interface operations {
             };
         };
     };
-    downloadDocument: {
+    searchDocumentText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindPassages"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getDocument: {
         parameters: {
             query?: never;
             header?: never;
@@ -12983,7 +13894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": unknown;
+                    "application/json": components["schemas"]["DocumentDetail"];
                 };
             };
             /** @description Client Error */
@@ -13045,7 +13956,7 @@ export interface operations {
             };
         };
     };
-    setDocumentSharing: {
+    updateDocument: {
         parameters: {
             query?: never;
             header?: never;
@@ -13057,7 +13968,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetSharing"];
+                "application/json": components["schemas"]["UpdateDocument"];
             };
         };
         responses: {
@@ -13067,7 +13978,431 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setDocumentAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAccess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addDocumentToLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    readDocumentText: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextPart"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    readDocumentAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addDocumentVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_addDocumentVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restoreDocumentVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                number: number;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    downloadDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    downloadDocumentVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                number: number;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getKnowledgeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeSettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveKnowledgeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveKnowledgeSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeSettings"];
                 };
             };
             /** @description Client Error */
@@ -13491,7 +14826,309 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Integration"][];
+                    "application/json": components["schemas"]["IntegrationOverview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connectWithKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectWithKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInUrl"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    completeSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateIntegration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    testIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listIntegrationEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationEvent"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnectIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                integration_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
                 };
             };
             /** @description Client Error */

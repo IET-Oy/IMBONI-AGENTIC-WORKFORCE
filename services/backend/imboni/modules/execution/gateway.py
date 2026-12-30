@@ -23,7 +23,7 @@ from imboni.core.errors import AppError
 from imboni.modules.coordination import messages
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.execution import lead, lifecycle
-from imboni.modules.execution.base import Evidence, Job, Output, Part, Tool
+from imboni.modules.execution.base import Before, Evidence, Job, Output, Part, Tool
 from imboni.modules.execution.session import RunSession, RunStopped
 from imboni.modules.execution.tools import (
     BY_MODEL_NAME,
@@ -35,6 +35,8 @@ from imboni.modules.execution.tools import (
 )
 from imboni.modules.governance import service as governance
 from imboni.modules.governance.service import Action
+from imboni.modules.integrations.service import Services
+from imboni.modules.intelligence.connections import AI
 from imboni.modules.notifications.service import notify
 from imboni.modules.workforce import agents
 from imboni.modules.workforce.agents import Agent, colleagues
@@ -198,11 +200,51 @@ class _Refused(Exception):
     pass
 
 
-async def carry_out(session: RunSession, call: Call) -> Outcome:
+async def _check(ctx: WorkspaceContext, run: Run, tool: Tool[Any], arguments: Any) -> Any:
+    """Everyone's rights and the input. Returns the AI employee's rights and the input."""
+    holder = await rights(ctx, run)
+    if not fits(tool, run) or rule_for(tool, holder, run.depth) == "not_allowed":
+        raise _Refused("You are not allowed to use this tool.")
+    if tool.permission and not ctx.can(tool.permission):
+        raise _Refused("The person you work for is not allowed to do this.")
+    return holder, tool.input.model_validate(arguments)
+
+
+async def _prepare(
+    session: RunSession, ai: AI, services: Services, tool: Tool[Any], call: Call
+) -> Any:
+    """Asks another service, if the call is allowed. If it isn't, carry_out() says why."""
+    assert tool.prepare is not None  # noqa: S101 - checked by the caller
+    async with session.open() as ctx:
+        run = await load_run(ctx, session.claim.execution_id)
+        if await fetch_one(
+            ctx.conn,
+            "select 1 from app.tool_calls where execution_id = %s and call_ref = %s"
+            " and tenant_id = %s",
+            (run.id, call["id"], ctx.tenant_id),
+        ):
+            return None  # done before: the saved result is used
+        try:
+            holder, body = await _check(ctx, run, tool, call["arguments"])
+        except (_Refused, ValidationError):
+            return None
+    try:
+        async with asyncio.timeout(tool.timeout_seconds):
+            return await tool.prepare(
+                Before(session, ai, services, run.id, run.task_id, holder.agent), body
+            )
+    except AppError as exc:
+        return exc
+    except TimeoutError:
+        return AppError(503, "too_slow", "The service took too long to answer.")
+
+
+async def carry_out(session: RunSession, ai: AI, services: Services, call: Call) -> Outcome:
     """Safe to repeat: the same call finds its earlier result."""
     tool = BY_MODEL_NAME.get(call["name"])
     if tool is None:
         return Outcome("There is no such tool.", is_error=True)
+    prepared = await _prepare(session, ai, services, tool, call) if tool.prepare else None
     # Reading only adds a record, so it doesn't hold up the rest of the company.
     async with session.open("share" if tool.kind == "read" else "update") as ctx:
         run = await load_run(ctx, session.claim.execution_id)
@@ -215,12 +257,8 @@ async def carry_out(session: RunSession, call: Call) -> Outcome:
         if earlier and not earlier["status"].startswith("waiting"):
             return Outcome(_shown(earlier["output"]), is_error=earlier["status"] != "succeeded")
         try:
-            holder = await rights(ctx, run)
-            if not fits(tool, run) or rule_for(tool, holder, run.depth) == "not_allowed":
-                raise _Refused("You are not allowed to use this tool.")
-            if tool.permission and not ctx.can(tool.permission):
-                raise _Refused("The person you work for is not allowed to do this.")
-            body = tool.input.model_validate(earlier["arguments"] if earlier else call["arguments"])
+            sent = earlier["arguments"] if earlier else call["arguments"]
+            holder, body = await _check(ctx, run, tool, sent)
         except ValidationError as exc:
             problems = "; ".join(
                 f"{'.'.join(map(str, e['loc'])) or 'input'}: {e['msg']}" for e in exc.errors()
@@ -231,8 +269,10 @@ async def carry_out(session: RunSession, call: Call) -> Outcome:
         except _Refused as exc:
             return await _end(ctx, run, tool, call, earlier, "refused", str(exc))
         arguments = body.model_dump(mode="json")
-        job = Job(ctx, run.id, run.task_id, holder.agent, run.part)
+        job = Job(ctx, run.id, run.task_id, holder.agent, run.part, prepared)
         try:
+            if isinstance(prepared, AppError):
+                raise prepared
             if tool.kind in ("delegate", "consult"):
                 return await _delegate(job, run, tool, call, earlier, body, arguments)
             message = ""

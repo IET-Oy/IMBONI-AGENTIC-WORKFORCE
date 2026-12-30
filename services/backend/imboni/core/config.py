@@ -36,6 +36,22 @@ class Settings(ApiSettings):
     imboni_ai_test_server: str | None = None
     # For tests: receives everything that workflows send outside. Shown as simulated.
     imboni_webhook_test_server: str | None = None
+    # For tests: answers for every service that a company can connect. Shown as simulated.
+    imboni_integration_test_server: str | None = None
+    # The platform's own app at each service, for signing in there. Without both values, the
+    # connectors that need them are shown as waiting for setup.
+    imboni_oauth_google_client_id: str = ""
+    imboni_oauth_google_client_secret: SecretStr = SecretStr("")
+    imboni_oauth_microsoft_client_id: str = ""
+    imboni_oauth_microsoft_client_secret: SecretStr = SecretStr("")
+    imboni_oauth_slack_client_id: str = ""
+    imboni_oauth_slack_client_secret: SecretStr = SecretStr("")
+    imboni_oauth_salesforce_client_id: str = ""
+    imboni_oauth_salesforce_client_secret: SecretStr = SecretStr("")
+    imboni_oauth_quickbooks_client_id: str = ""
+    imboni_oauth_quickbooks_client_secret: SecretStr = SecretStr("")
+    imboni_oauth_xero_client_id: str = ""
+    imboni_oauth_xero_client_secret: SecretStr = SecretStr("")
 
 
 class PlatformSettings(ApiSettings):

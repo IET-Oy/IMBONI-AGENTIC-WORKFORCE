@@ -104,11 +104,9 @@ def fill(account, admin_db):
     }
     ids |= fill_ai(account, admin_db, ids)
     ids |= fill_workflow(account, admin_db, ids)
-    account.add(f"/channels/{channel}/messages", body="Secret message for #ada")
-    admin_db.execute(
-        "insert into app.integrations (tenant_id, provider, status, connected_by)"
-        " values (%s, 'n8n', 'connected', %s)",
-        (account.workspace, account.id),
+    ids |= fill_integration(account, admin_db, ids)
+    account.add(
+        f"/channels/{channel}/messages", body="Secret message for #ada", document_ids=[document]
     )
     admin_db.execute(
         "insert into app.ai_requests (tenant_id, purpose, provider, model, requested_by)"
@@ -150,6 +148,33 @@ def fill_ai(account, admin_db, ids):
     ):
         admin_db.execute(statement, names)
     return {"execution_id": run, "memory_id": memory} | fill_initiative(account, admin_db, names)
+
+
+def fill_integration(account, admin_db, ids):
+    """A connected service, a file to be removed and a note drawn from a file."""
+    made = str(uuid.uuid4())
+    names = {"t": account.workspace, "u": account.id, "id": made, "agent": ids["agent_id"]}
+    names |= {"memory": ids["memory_id"], "document": ids["document_id"]}
+    names["hash"] = uuid.uuid4().bytes * 2
+    for statement in (
+        "insert into app.integration_connections (id, tenant_id, connector, name, status, account,"
+        " secret_ciphertext, connected_by) values (%(id)s, %(t)s, 'gmail', 'Secret mailbox',"
+        " 'authenticated', 'secret@example.com', 'x', %(u)s)",
+        "insert into app.integration_agents (tenant_id, connection_id, agent_id)"
+        " values (%(t)s, %(id)s, %(agent)s)",
+        "insert into app.integration_events (tenant_id, connection_id, kind, succeeded, message,"
+        " actor) values (%(t)s, %(id)s, 'tested', true, 'Secret event', 'x')",
+        "insert into app.integration_sign_ins (state_hash, tenant_id, user_id, connector, name,"
+        " secret_ciphertext, expires_at)"
+        " values (%(hash)s, %(t)s, %(u)s, 'gmail', 'Secret', 'x', now() + interval '1 day')",
+        # Not due, so that the engine in another test leaves it alone.
+        "insert into app.file_removals (tenant_id, storage_key, try_at)"
+        " values (%(t)s, 'x', now() + interval '1 day')",
+        "insert into app.memory_documents (tenant_id, memory_id, document_id)"
+        " values (%(t)s, %(memory)s, %(document)s)",
+    ):
+        admin_db.execute(statement, names)
+    return {"integration_id": made, "connector": "gmail", "number": 1}
 
 
 def fill_workflow(account, admin_db, ids):
@@ -324,7 +349,10 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/channels/{channel_id}": {"description": "Taken", "is_archived": True},
         "/channels/{channel_id}/messages": {"body": "Taken"},
         "/approvals/{approval_id}/decision": {"decision": "approved"},
-        "/documents/{document_id}/sharing": {"ai_shared": True},
+        "/documents/{document_id}": {"name": "Taken", "category": "other"},
+        "/documents/{document_id}/access": {"ai_shared": True},
+        "/agents/{agent_id}/memories/{memory_id}/expiry": {"expires_on": None},
+        "/integrations/{integration_id}": {"name": "Taken", "enabled": True, "audience": "mine"},
         "/ai/budgets/departments/{department_id}": {"monthly_micros": 1},
         "/ai/budgets/agents/{agent_id}": {"monthly_micros": 1},
         "/tasks/{task_id}/executions": {},
@@ -350,13 +378,14 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
     }
     prefix = "/v1/workspaces/{workspace_id}"
     checked = 0
+    uploads = ("/portrait", "{document_id}/versions")
     for method, path in company_routes(client):
         tail = path.removeprefix(prefix)
         # A provider is the same for every company, so its routes carry no record of one.
-        if "{" not in tail.replace("{provider}", ""):
+        if "{" not in tail.replace("{provider}", "").replace("{connector}", ""):
             continue
         body = None if method in ("GET", "DELETE") else bodies.get(tail)
-        sent = {"files": {"file": ("a.png", png())}} if tail.endswith("/portrait") else {}
+        sent = {"files": {"file": ("a.png", png())}} if tail.endswith(uploads) else {}
         if method in ("GET", "DELETE") or not sent:
             sent = {"json": body}
         response = outsider.ws(method, tail.format(**ids), **sent)
@@ -409,10 +438,14 @@ def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
         assert listed.json()["total"] == 0
 
 
-def test_browsers_cannot_reach_files_or_tables_directly(owner):
+def test_browsers_cannot_reach_files_or_tables_directly(owner, admin_db):
     document = owner.upload(content=b"private").json()["id"]
     user = {"apikey": PUBLISHABLE_KEY, "Authorization": f"Bearer {owner.token}"}
-    key = f"documents/{owner.workspace}/{document}"
+    stored = admin_db.execute(
+        "select storage_key from app.document_versions where document_id = %s", (document,)
+    ).fetchone()
+    key = f"documents/{stored['storage_key']}"
+    assert owner.workspace in key
     agent = owner.add("/agents", display_name="Ada", hashtag="ada", job_title="Analyst")
     portrait = owner.picture(agent["id"]).json()["portrait_id"]
     picture = f"portraits/{owner.workspace}/{portrait}"

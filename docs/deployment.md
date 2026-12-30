@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **prepared, not deployed.** The backend image was built and all four services started from it against a local database. Nothing here has run on Render, Vercel or a hosted Supabase project yet.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first six migrations, with the same version numbers as the files here. `20261231090000_knowledge_and_integrations.sql` **still has to be applied** before this version of the backend runs against it. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
@@ -40,6 +40,21 @@ The backend is an ordinary container image, so another container host works too:
 7. **First administrator.** Sign up in the company app, then see [architecture](architecture.md#the-first-administrator).
 8. **Close registration** in the platform app once your own accounts exist. The address is public.
 9. **AI key.** In the company app, under AI settings > Providers, add your own key. Never send it by chat or email.
+
+## Connecting outside services
+
+Companies can enter keys for HubSpot, Shopify, Stripe and REST APIs without any setup. For the others, IET registers Imboni once as an app at the service, and gives it this return address:
+
+`<company app>/integrations/callback`
+
+| Register at | Settings to add | Rights to ask for |
+| --- | --- | --- |
+| Google Cloud Console | `IMBONI_OAUTH_GOOGLE_CLIENT_ID`, `…_SECRET` | Read Gmail, read calendar events, read Drive file details |
+| Microsoft Entra | `IMBONI_OAUTH_MICROSOFT_CLIENT_ID`, `…_SECRET` | Read mail, calendars, chats and files |
+| Slack | `IMBONI_OAUTH_SLACK_CLIENT_ID`, `…_SECRET` | Read public channels |
+| Salesforce, Intuit, Xero | `IMBONI_OAUTH_SALESFORCE_…`, `…_QUICKBOOKS_…`, `…_XERO_…` | Read access |
+
+The exact rights are the `scopes` in `modules/integrations/connectors.py`. The window that starts a sign-in shows them too. Add both settings to **the company API and the engine** in Render: the engine renews the sign-ins. A service without them is shown as waiting for setup.
 
 ## Later versions
 
