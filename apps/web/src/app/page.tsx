@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CannotOpen } from "@ui/app-shell";
+import { GlassMessage } from "@ui/glass";
 import { Loading } from "@ui/feedback";
 import { meQuery } from "@/lib/api/queries";
 
@@ -19,9 +20,9 @@ export default function Home() {
     return <CannotOpen title="We can't open Imboni" message={me.error.message} retry={() => me.refetch()} />;
   }
   return (
-    <main className="mx-auto max-w-md pt-24">
+    <GlassMessage>
       <h1 className="sr-only">Imboni</h1>
       <Loading label="Opening your workspace" />
-    </main>
+    </GlassMessage>
   );
 }

@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, MessagesSquare, Network, Plug, Plus,
-  ScrollText, Settings, ShieldCheck, SlidersHorizontal, UsersRound, Workflow, type LucideIcon,
+  ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, ClipboardCheck, FileSearch, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { AppShell, CannotOpen } from "@ui/app-shell";
 import { buttonClass } from "@ui/button";
 import { Loading, Notice } from "@ui/feedback";
+import { GlassMessage } from "@ui/glass";
 import { SelectField } from "@ui/field";
 import { ApiError, type Me, type Permission } from "@/lib/api/client";
 import { meQuery, workspaceQuery } from "@/lib/api/queries";
@@ -88,9 +89,7 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
   }
   if (!me.data || !workspace.data) {
     return (
-      <main className="mx-auto max-w-md pt-24">
-        <Loading label="Opening your workspace" />
-      </main>
+      <GlassMessage><Loading label="Opening your workspace" /></GlassMessage>
     );
   }
   const { status, my_permissions } = workspace.data;
@@ -108,6 +107,12 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
         navLabel="Workspace"
         account={me.data.full_name || me.data.email}
         switcher={<Switcher me={me.data} id={id} />}
+        toolbar={<Notifications key={id} />}
+        shortcuts={[
+          ...(my_permissions.includes("agents.read") ? [{ href: `/w/${id}/chief`, label: "Ask the Chief of Staff", icon: Sparkles }] : []),
+          { href: `/w/${id}/tasks?view=mine`, label: "My tasks", icon: ClipboardCheck },
+          { href: `/w/${id}/documents`, label: "Find in documents", icon: FileSearch },
+        ]}
         banner={status !== "active" && (
           <Notice tone="warn">
             This company is {status === "cancelled" ? "deactivated" : status}. You can view it, but not make changes.
@@ -115,10 +120,7 @@ export function WorkspaceShell({ id, children }: { id: string; children: ReactNo
         )}
       >
         {/* Remounted for each company, so one never shows another's data while loading. */}
-        <div key={id}>
-          <div className="mb-2 flex justify-end"><Notifications /></div>
-          {children}
-        </div>
+        <div key={id}>{children}</div>
       </AppShell>
     </WorkspaceContext>
   );

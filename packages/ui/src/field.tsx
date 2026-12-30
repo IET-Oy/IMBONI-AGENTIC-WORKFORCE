@@ -2,7 +2,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import type { Option } from "./regions";
 
 const CONTROL =
-  "min-h-11 w-full rounded-lg border border-control bg-surface px-3 text-base text-ink placeholder:text-muted disabled:bg-sunken disabled:text-muted md:text-sm";
+  "min-h-11 w-full rounded-lg glass-control border border-control px-3 text-base text-ink placeholder:text-muted disabled:text-muted md:text-sm";
 
 function Wrap({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
   return (

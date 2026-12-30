@@ -28,6 +28,16 @@ Updated 2026-12-30, after Prompt 7 (governance, approvals and performance).
 | Integrations | See below. Outgoing connections send values to an https address, such as an n8n webhook. A built-in n8n is **unavailable** |
 | Plan limits for people, AI employees and storage | Implemented and enforced by the server. The numbers are provisional |
 
+## Interface
+
+| Feature | Status |
+|---|---|
+| Floating glass on every page of the company app and platform administration | Implemented |
+| Evening and day looks, or the device's setting, chosen under Your account | Implemented. Kept per browser |
+| Layouts for phones, folded and unfolded phones, tablets, desktops and large monitors | Implemented. Tested at those sizes in Chromium, not on real devices |
+| Finding a page by name (Ctrl or Command with K), and a dock with shortcuts on large screens | Implemented |
+| Workforce Simulator | **Unavailable**: not built |
+
 ## AI engine
 
 **No real AI service has been used yet.** Everything below was tested against a local stand-in that copies the three providers' formats. Without a provider key the app says "awaiting credentials"; with the stand-in it says "simulated".

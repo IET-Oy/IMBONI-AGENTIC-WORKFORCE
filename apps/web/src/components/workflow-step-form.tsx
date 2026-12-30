@@ -40,7 +40,7 @@ function Template({ label, value, onChange, values, long, max, hint }: {
   return (
     <div ref={box} className="space-y-2">
       {long ? <TextArea {...props} /> : <TextField {...props} />}
-      <select aria-label={`Insert a value into ${label}`} value="" onChange={(e) => e.target.value && insert(e.target.value)} className="border-control bg-surface text-muted min-h-11 w-full rounded-lg border px-3 text-sm">
+      <select aria-label={`Insert a value into ${label}`} value="" onChange={(e) => e.target.value && insert(e.target.value)} className="border-control glass-control text-muted min-h-11 w-full rounded-lg border px-3 text-sm">
         <option value="">Insert a value…</option>
         {values.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
       </select>

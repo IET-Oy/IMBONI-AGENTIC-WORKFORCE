@@ -31,7 +31,7 @@ export function Overview() {
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
                 {tiles.map(([label, value, href]) => (
                   <li key={label}>
-                    <Link href={href} className="border-line bg-surface hover:border-control block rounded-xl border p-4">
+                    <Link href={href} className="border-line bg-surface hover:border-control hover:bg-sunken transition-colors block rounded-xl border p-4">
                       <span className="text-muted block text-sm">{label}</span>
                       <span className="mt-1 block text-3xl font-semibold">{value.toLocaleString("en")}</span>
                     </Link>

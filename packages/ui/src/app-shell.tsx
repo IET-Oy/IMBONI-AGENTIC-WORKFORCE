@@ -1,12 +1,16 @@
 "use client";
-import { Menu, type LucideIcon } from "lucide-react";
+import { Menu, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { buttonClass } from "./button";
 import { Dialog } from "./dialog";
+import { FindPage } from "./find-page";
+import { GlassMessage, GlassScreen } from "./glass";
 import { Logo } from "./logo";
+import { LookChoice } from "./look";
 import { SignOutButton } from "./sign-out";
+import { usePageScroll } from "./use-page-scroll";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; primary?: boolean };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -15,7 +19,7 @@ export type NavGroup = { label: string; items: NavItem[] };
  * Desktop: a side column with everything. Tablet: a narrow column.
  * Phone: the primary pages along the bottom, and the rest in a menu.
  */
-export function AppShell({ home, groups, navLabel, product, account, switcher, banner, children }: {
+export function AppShell({ home, groups, navLabel, product, account, switcher, banner, toolbar, shortcuts = [], children }: {
   home: string;
   groups: NavGroup[];
   navLabel: string;
@@ -23,14 +27,20 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
   account: string;
   switcher?: ReactNode;
   banner?: ReactNode;
+  /** Beside the sheet on a large screen. Elsewhere the first one is at the top of every page. */
+  shortcuts?: NavItem[];
+  /** Controls at the top right of every page. */
+  toolbar?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const content = usePageScroll(pathname);
   const [menu, setMenu] = useState(false);
+  const [profile, setProfile] = useState(false);
   const current = (href: string) => (pathname === href || (href !== home && pathname.startsWith(`${href}/`)) ? "page" : undefined);
   const primary = groups.flatMap((group) => group.items).filter((item) => item.primary);
-  const tab = "text-muted hover:bg-sunken aria-[current=page]:text-brand flex min-h-14 flex-col items-center justify-center gap-1 text-center text-xs font-medium";
-  const row = "lg:min-h-9 text-muted hover:bg-sunken aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium";
+  const tab = "text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-14 flex-col items-center justify-center gap-1 text-center text-xs font-medium";
+  const row = "lg:min-h-9 text-muted hover:bg-sunken aria-[current=page]:bg-selected aria-[current=page]:text-ink aria-[current=page]:shadow-(--control-shadow) flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors";
   const list = (onNavigate?: () => void) =>
     groups.map((group) => (
       <div key={group.label} className="mb-3">
@@ -42,17 +52,21 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
         ))}
       </div>
     ));
+  const first = shortcuts[0];
+  const dock = shortcuts.length > 0 && (
+    <nav aria-label="Shortcuts" className="glass-dock flex flex-col gap-1.5 rounded-full p-1.5">
+      {shortcuts.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} aria-label={label} title={label} className="hover:bg-selected grid size-11 place-items-center rounded-full transition-colors"><Icon aria-hidden className="size-5" /></Link>
+      ))}
+    </nav>
+  );
   return (
     <>
       <a href="#content" className="bg-brand text-on-brand sr-only z-50 rounded-lg p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <div className="md:grid md:min-h-dvh md:grid-cols-[6rem_1fr] lg:grid-cols-[16rem_1fr]">
-        <header className="border-line bg-surface flex items-center justify-between gap-3 border-b px-4 py-2 md:hidden">
-          <Logo />
-          {product && <p className="text-muted text-sm font-medium">{product}</p>}
-        </header>
-        <aside aria-label="Navigation" className="border-line bg-surface md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:border-r md:p-2 lg:p-4">
+      <GlassScreen dock={dock} className="flex flex-col overflow-hidden md:grid md:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside aria-label="Navigation" className="md:flex md:min-h-0 md:flex-col md:overflow-y-auto md:bg-(--side) md:p-2 lg:p-5">
           <Link href={home} className="mb-4 hidden rounded-lg pt-1 md:flex md:justify-center lg:justify-start">
             <span className="lg:hidden"><Logo compact /></span>
             <span className="hidden lg:inline">
@@ -63,13 +77,13 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
           {switcher && <div className="mb-5 hidden lg:block">{switcher}</div>}
           <nav aria-label={navLabel}>
             <div className="hidden lg:block">{list()}</div>
-            <div className="border-line bg-surface fixed inset-x-0 bottom-0 z-10 flex border-t pb-[env(safe-area-inset-bottom)] md:static md:flex-col md:gap-1 md:border-0 lg:hidden">
+            <div className="max-md:glass-float absolute inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-10 flex rounded-2xl max-md:p-1 md:static md:flex-col md:gap-1 lg:hidden">
               {primary.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} aria-current={current(href)} className={`${tab} flex-1 md:aria-[current=page]:bg-brand-soft md:flex-none md:rounded-lg`}>
+                <Link key={href} href={href} aria-current={current(href)} className={`${tab} flex-1 rounded-xl md:flex-none`}>
                   <Icon aria-hidden className="size-5" /> {label}
                 </Link>
               ))}
-              <button type="button" aria-haspopup="dialog" onClick={() => setMenu(true)} className={`${tab} flex-1 md:flex-none md:rounded-lg`}>
+              <button type="button" aria-haspopup="dialog" onClick={() => setMenu(true)} className={`${tab} flex-1 rounded-xl md:flex-none`}>
                 <Menu aria-hidden className="size-5" /> Menu
               </button>
             </div>
@@ -79,11 +93,41 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
             <SignOutButton className="w-full justify-start! px-3!" />
           </div>
         </aside>
-        <main id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-28 outline-none md:px-8 md:py-10">
-          {banner && <div className="mb-6">{banner}</div>}
-          {children}
-        </main>
-      </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="flex items-center justify-between gap-3 px-3 pt-3 pb-1 md:px-8 md:pt-5">
+            <span className="md:hidden"><Logo /></span>
+            {product && <p className="text-muted text-sm font-medium lg:hidden">{product}</p>}
+            <div className="flex flex-1 items-center justify-end gap-2 lg:justify-between">
+              <FindPage groups={groups} />
+              <div className="flex items-center gap-2">
+                {first && (
+                  <Link href={first.href} className={`${buttonClass("secondary")} rounded-full! whitespace-nowrap max-sm:min-w-11 max-sm:px-3! xl:hidden`}>
+                    <first.icon aria-hidden className="size-5" /> <span className="max-sm:sr-only">{first.label}</span>
+                  </Link>
+                )}
+                {toolbar}
+                <button type="button" aria-haspopup="dialog" aria-label="Your account" onClick={() => setProfile(true)} className="glass-control border-control grid size-11 shrink-0 place-items-center rounded-full border text-sm font-semibold">
+                  <UserRound aria-hidden className="size-5" />
+                </button>
+              </div>
+            </div>
+          </header>
+          <main ref={content} id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">
+            <div className="mx-auto w-full max-w-7xl min-w-0 px-4 pt-5 pb-28 md:px-8 md:pt-6 md:pb-10">
+              {banner && <div className="mb-6">{banner}</div>}
+              {children}
+            </div>
+          </main>
+        </div>
+      </GlassScreen>
+      {profile && (
+        <Dialog title="Your account" onClose={() => setProfile(false)}>
+          <p className="mb-5 wrap-break-word">{account}</p>
+          <p className="mb-2 text-sm font-medium">Appearance</p>
+          <LookChoice />
+          <div className="border-line border-t pt-4"><SignOutButton className="px-3!" /></div>
+        </Dialog>
+      )}
       {menu && (
         <Dialog title="Menu" onClose={() => setMenu(false)}>
           {switcher && <div className="mb-5">{switcher}</div>}
@@ -101,7 +145,7 @@ export function AppShell({ home, groups, navLabel, product, account, switcher, b
 /** Shown in place of the whole app when it cannot be opened. */
 export function CannotOpen({ title, message, retry, children }: { title: string; message: string; retry: () => void; children?: ReactNode }) {
   return (
-    <main className="mx-auto max-w-md space-y-4 px-4 pt-24">
+    <GlassMessage>
       <h1 className="text-2xl font-semibold">{title}</h1>
       <p role="alert">{message}</p>
       <div className="flex flex-wrap gap-2">
@@ -109,6 +153,6 @@ export function CannotOpen({ title, message, retry, children }: { title: string;
         {children}
         <SignOutButton />
       </div>
-    </main>
+    </GlassMessage>
   );
 }

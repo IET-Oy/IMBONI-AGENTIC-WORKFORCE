@@ -32,11 +32,11 @@ function StepNode({ data: { step, problem, status, editable }, selected }: NodeP
   const mark = status && MARKS[status];
   const ports = portsOf(step.type);
   const border = status === "failed" || problem ? "border-bad" : selected ? "border-brand" : "border-control";
-  const dot = "bg-surface! border-brand! size-3.5! border-2!";
+  const dot = "bg-(--float)! border-brand! size-3.5! border-2!";
   return (
     <div
       style={{ width: STEP_WIDTH }}
-      className={`bg-surface rounded-xl border-2 px-3 py-2.5 text-left text-sm shadow-sm ${border} ${selected ? "outline-brand outline-2 outline-offset-2" : ""} ${status === "skipped" || status === "pending" ? "border-dashed" : ""}`}
+      className={`bg-(--float) rounded-xl border-2 px-3 py-2.5 text-left text-sm shadow-sm ${border} ${selected ? "outline-brand outline-2 outline-offset-2" : ""} ${status === "skipped" || status === "pending" ? "border-dashed" : ""}`}
     >
       {!TRIGGERS.includes(step.type) && <Handle type="target" position={Position.Top} className={dot} isConnectable={editable} />}
       <div className="flex items-center gap-2.5">
@@ -149,7 +149,7 @@ function Canvas({ graph, selected, onSelect, problems, statuses, onChange, onDro
 
 /** The drawing of a workflow. Everything it can do is also possible in the list of steps. */
 export const WorkflowCanvas = ({ className = "h-[60vh] min-h-96", ...props }: Props & { className?: string }) => (
-  <div className={`border-line bg-canvas workflow-canvas overflow-hidden rounded-xl border ${className}`}>
+  <div className={`border-line bg-surface workflow-canvas overflow-hidden rounded-xl border ${className}`}>
     <ReactFlowProvider><Canvas {...props} /></ReactFlowProvider>
   </div>
 );

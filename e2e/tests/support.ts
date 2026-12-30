@@ -56,7 +56,11 @@ export async function open(page: Page, name: string, heading = name) {
 
 /** No sideways scrolling and no accessibility violations. */
 export async function healthy(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // The page itself scrolls inside the glass, so both are looked at.
+  expect(await page.evaluate(() => {
+    const content = document.getElementById("content");
+    return Math.max(document.documentElement.scrollWidth - window.innerWidth, content ? content.scrollWidth - content.clientWidth : 0);
+  })).toBeLessThanOrEqual(0);
   // After a click the old title goes, and the next one can arrive a moment later than the text.
   await expect(async () => {
     const title = await page.title();
@@ -110,4 +114,73 @@ export async function team(page: Page, names: string[]) {
     await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
     await expect(page.getByText(`${name} is now active`)).toBeVisible();
   }
+}
+
+/**
+ * Contrast as people see it. The accessibility check can't judge text on glass, so this takes a picture
+ * without the text and compares each text's colour with the pixels that are really behind it.
+ */
+export async function readable(page: Page) {
+  const still = await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; caret-color: transparent !important; }" });
+  const hide = await page.addStyleTag({ content: "* { color: transparent !important; -webkit-text-fill-color: transparent !important; }" });
+  const picture = (await page.screenshot({ scale: "css" })).toString("base64");
+  await hide.evaluate((style) => (style as Element).remove());
+  const { looked, poor } = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d", { willReadFrequently: true })!;
+    context.drawImage(image, 0, 0);
+    const dot = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const light = ([r, g, b]: number[]) => {
+      const [x, y, z] = [r!, g!, b!].map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!;
+    };
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const poor: string[] = [];
+    let looked = 0;
+    while (texts.nextNode()) {
+      const element = texts.currentNode.parentElement!;
+      const text = texts.currentNode.textContent!.trim();
+      if (!text || element.closest("script, style, option, .sr-only, [aria-hidden=true], :disabled")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(texts.currentNode);
+      const box = range.getBoundingClientRect();
+      const [x, y, w, h] = [box.left, box.top, box.width, box.height].map(Math.round) as [number, number, number, number];
+      if (w < 4 || h < 4 || x < 0 || y < 0 || x + w > image.width || y + h > image.height) continue;
+      // Text cut off where a list scrolls lies over something else there.
+      let cut = false;
+      for (let up: Element | null = element; up && !cut; up = up.parentElement) {
+        if (getComputedStyle(up).overflowY === "visible") continue;
+        const edge = up.getBoundingClientRect();
+        cut = box.top < edge.top || box.bottom > edge.bottom || box.left < edge.left - 1 || box.right > edge.right + 1;
+      }
+      if (cut) continue;
+      const top = document.elementFromPoint(x + w / 2, y + h / 2);
+      if (!top || !(element.contains(top) || top.contains(element))) continue;
+      const style = getComputedStyle(element);
+      dot.clearRect(0, 0, 1, 1);
+      dot.fillStyle = style.color;
+      dot.fillRect(0, 0, 1, 1);
+      const ink = light([...dot.getImageData(0, 0, 1, 1).data]);
+      const pixels = context.getImageData(x, y, w, h).data;
+      const ratios: number[] = [];
+      for (let i = 0; i < pixels.length; i += 4) {
+        const behind = light([pixels[i]!, pixels[i + 1]!, pixels[i + 2]!]);
+        ratios.push((Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05));
+      }
+      // Nearly the worst place, so one pixel of a line doesn't decide.
+      const ratio = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.03)]!;
+      const large = parseFloat(style.fontSize) >= 24 || (parseFloat(style.fontSize) >= 18.66 && Number(style.fontWeight) >= 700);
+      looked++;
+      if (ratio < (large ? 3 : 4.5)) poor.push(`${ratio.toFixed(2)} "${text.slice(0, 40)}" ${element.className}`);
+    }
+    return { looked, poor };
+  }, picture);
+  await still.evaluate((style) => (style as Element).remove());
+  expect(looked).toBeGreaterThan(3);
+  expect.soft(poor, page.url()).toEqual([]);
 }

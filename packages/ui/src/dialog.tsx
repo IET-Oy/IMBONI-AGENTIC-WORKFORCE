@@ -19,7 +19,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         event.preventDefault();
         onClose();
       }}
-      className="bg-surface text-ink m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl p-5 shadow-2xl backdrop:bg-black/50 sm:p-6"
+      className="glass-float text-ink m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl p-5 backdrop:bg-(--scrim) sm:p-6"
     >
       <div className="mb-4 flex items-start justify-between gap-4">
         <h2 id={titleId} className="min-w-0 pt-2 text-lg font-semibold wrap-break-word">

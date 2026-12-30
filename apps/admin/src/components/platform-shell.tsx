@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Building2, CreditCard, Gauge, ScrollText, Settings, ShieldUser, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
+import { GlassMessage } from "@ui/glass";
 import { AppShell, CannotOpen, type NavGroup } from "@ui/app-shell";
 import { Loading } from "@ui/feedback";
 import { ApiError, sessionQuery } from "@/lib/api";
@@ -33,7 +34,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
     return <CannotOpen title="You can't open platform administration" message={session.error.message} retry={() => session.refetch()} />;
   }
   if (!session.data) {
-    return <main className="mx-auto max-w-md pt-24"><Loading label="Opening platform administration" /></main>;
+    return <GlassMessage><Loading label="Opening platform administration" /></GlassMessage>;
   }
   return (
     <AppShell home="/" groups={GROUPS} navLabel="Platform" product="Platform administration" account={session.data.full_name || session.data.email}>

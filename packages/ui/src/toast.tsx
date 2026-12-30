@@ -21,7 +21,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center md:bottom-6"
       >
         {toast && (
-          <p className="bg-ink text-canvas flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium shadow-lg">
+          <p className="glass-float text-ink flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium">
             <CircleCheck aria-hidden className="size-4 shrink-0" />
             {toast.message}
           </p>

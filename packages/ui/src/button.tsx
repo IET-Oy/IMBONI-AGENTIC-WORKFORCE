@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 import { LoaderCircle } from "lucide-react";
 
 const VARIANTS = {
-  primary: "bg-brand text-on-brand hover:bg-brand-strong",
-  secondary: "border border-control bg-surface text-ink hover:bg-sunken",
+  primary: "bg-brand text-on-brand shadow-(--control-lift) hover:bg-brand-strong",
+  secondary: "glass-control border border-control text-ink",
   danger: "border border-bad text-bad hover:bg-bad-soft",
   quiet: "text-brand hover:bg-brand-soft",
 };

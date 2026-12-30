@@ -94,7 +94,7 @@ export function WorkflowBuilder({ draft }: { draft: Draft }) {
             )}
           </div>
         </div>
-        <Card className="p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <Card className="p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto">
           {node ? (
             <section aria-label="Step settings">
               <div className="mb-2 flex items-start justify-between gap-2">
@@ -123,7 +123,7 @@ function Palette({ onAdd }: { onAdd: (kind: Kind) => void }) {
                 <button
                   key={kind} type="button" title={KINDS[kind].help} aria-label={`Add ${KINDS[kind].label}`} onClick={() => onAdd(kind)}
                   draggable onDragStart={(event) => { event.dataTransfer.setData(DRAG_TYPE, kind); event.dataTransfer.effectAllowed = "move"; }}
-                  className="border-control bg-surface hover:bg-sunken inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium"
+                  className="border-control glass-control inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium"
                 >
                   <Icon aria-hidden className="text-brand size-4" /> {KINDS[kind].label}
                 </button>

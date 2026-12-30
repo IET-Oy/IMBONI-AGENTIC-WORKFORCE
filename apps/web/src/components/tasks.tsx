@@ -134,7 +134,7 @@ export function TaskStatus({ task, change }: { task: Task; change: ReturnType<ty
     <select
       aria-label={`Status of ${task.title}`} value={change.isPending ? change.variables : task.status} disabled={change.isPending}
       onChange={(e) => change.mutate(e.target.value as Task["status"])}
-      className="border-control bg-surface min-h-11 rounded-lg border px-3"
+      className="border-control glass-control min-h-11 rounded-lg border px-3"
     >
       {/* Only Done leads to a review, so it can't be chosen by itself. */}
       {task.status === "in_review" && <option value="in_review">In review</option>}

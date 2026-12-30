@@ -73,7 +73,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
             {shown && (
               <div
                 aria-hidden
-                className="border-line bg-surface pointer-events-none absolute -top-2 z-10 rounded-lg border px-3 py-2 text-sm shadow-lg"
+                className="glass-float pointer-events-none absolute -top-2 z-10 rounded-lg px-3 py-2 text-sm"
                 style={active! < days.length / 2 ? { left: `${((active! + 1) / days.length) * 100}%` } : { right: `${(1 - active! / days.length) * 100}%` }}
               >
                 <p className="text-muted text-xs whitespace-nowrap">{first === "Day" ? "" : `${first} `}{formatDay(shown.day)}</p>

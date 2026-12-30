@@ -96,6 +96,24 @@ No API can do this. Administrators can add others from then on.
 
 The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performance-design.md`.
 
+## The glass interface
+
+Both apps are one sheet of glass that floats in a room. All of it comes from `packages/ui`:
+
+- `glass.css` holds the tokens (transparency, blur, edges, reflections, shadows, radii, motion) and the layers: `glass-canvas`
+  for the one sheet, `glass-dock`, `glass-float` for things above the sheet and `glass-control` for things to touch.
+- `theme.css` holds the colours. Cards are only a tint (`--surface`). They never blur by themselves, which keeps pages fast.
+- `glass.tsx` and `app-shell.tsx` place every page inside the sheet. The sheet stands still and `#content` scrolls.
+- `look.tsx` holds the choice between Evening (the default), Day and the device's own setting. It is kept in the browser.
+- The two pictures of the room are ours, rendered by `scripts/scenery/room.py`. Only the one in use is downloaded.
+
+From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock
+appears from 80rem. Without `backdrop-filter`, or when the device asks for less transparency or more contrast, the glass
+becomes solid.
+
+The accessibility checker can't judge text on glass. `readable()` in `e2e/tests/support.ts` compares each text with the pixels
+that are really behind it, on every page, in both looks. Run it after changing a colour or a picture.
+
 ## Knowledge and integrations
 
 **Files.** The API stores an upload and answers. The engine reads it (`modules/knowledge/extract.py`), suggests a kind, cuts it into passages and, if the company chose a provider, has their meaning worked out. Files to be removed from storage wait in `file_removals`, so none is forgotten.
