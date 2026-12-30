@@ -133,7 +133,8 @@ def fill_billing(account, admin_db):
     order = {"plan_code": code, "interval": "month", "price_cents": 1000, "starts": "now"}
     invoice = account.add("/billing/orders", **order)["invoice"]["id"]
     admin_db.execute(
-        "insert into app.payment_pages values (%s, %s, 'https://pay.example', now())",
+        "insert into app.payment_pages (invoice_id, tenant_id, url, reference, expires_at)"
+        " values (%s, %s, 'https://pay.example', 'x', now())",
         (invoice, account.workspace),
     )
     admin_db.execute(

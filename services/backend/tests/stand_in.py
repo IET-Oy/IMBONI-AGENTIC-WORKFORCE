@@ -6,8 +6,6 @@ we send and how we handle answers. It does not prove that the real services acce
 Run by itself for browser tests: python -m tests.stand_in <port>
 """
 
-import hashlib
-import hmac
 import json
 import re
 import secrets
@@ -19,7 +17,7 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
@@ -204,61 +202,65 @@ def helpful(asked: Asked) -> Say:
 
 
 class PaymentStandIn:
-    """Stands in for Stripe: a page to pay on, and a signed message about it. No money moves."""
+    """Stands in for Flutterwave: a page to pay on, a message about it, and the answer when asked
+    whether that is true. No money moves."""
 
-    SECRET = "whsec_stand_in"
+    HASH = "word_stand_in"
 
     def __init__(self) -> None:
-        self.sessions: dict[str, dict[str, str]] = {}
+        self.pages: dict[str, dict[str, Any]] = {}
+        self.payments: dict[int, dict[str, Any]] = {}
         self.keys: list[str] = []
         self.broken = False
         # Where the message goes when someone pays in a browser.
         self.api = "http://127.0.0.1:8000"
 
-    def open(self, raw: bytes, headers: Any, url: str) -> tuple[int, Any]:
+    def answer(self, path: str, raw: bytes, headers: Any, url: str) -> tuple[int, Any]:
         self.keys.append(headers["authorization"])
         if self.broken:
-            return 500, {"error": {"message": "account secret", "type": "api_error"}}
-        asked = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
-        name = f"cs_test_{secrets.token_hex(12)}"
-        self.sessions[name] = asked
-        page = f"{url}/stripe/pay/{name}"
-        return 200, {"id": name, "object": "checkout.session", "url": page}
+            return 500, {"status": "error", "message": "account secret", "data": None}
+        address = urlsplit(path)
+        if address.path.endswith("/payments"):
+            asked = json.loads(raw)
+            self.pages[asked["tx_ref"]] = asked
+            link = f"{url}/flutterwave/pay/{asked['tx_ref']}"
+            return 200, {"status": "success", "message": "Hosted Link", "data": {"link": link}}
+        if address.path.endswith("/verify_by_reference"):
+            (reference,) = parse_qs(address.query)["tx_ref"]
+            found = [p for p in self.payments.values() if p["tx_ref"] == reference][-1:]
+        else:
+            found = [p for n, p in self.payments.items() if str(n) == address.path.split("/")[-2]]
+        if not found:
+            return 404, {"status": "error", "message": "No transaction was found", "data": None}
+        return 200, {"status": "success", "message": "Transaction fetched", "data": found[0]}
 
-    def message(self, name: str, kind: str = "completed", **more: Any) -> tuple[bytes, str]:
-        """What Stripe sends about a session, and its signature."""
-        asked = self.sessions[name]
-        found = {
-            "id": name,
-            "object": "checkout.session",
-            "client_reference_id": asked["client_reference_id"],
-            "amount_total": int(asked["line_items[0][price_data][unit_amount]"]),
-            "currency": asked["line_items[0][price_data][currency]"],
-            "payment_status": "paid",
+    def pay(self, reference: str, status: str = "successful", **more: Any) -> int:
+        """Someone pays on a page. Returns Flutterwave's number of the payment."""
+        asked = self.pages[reference]
+        number = secrets.randbelow(10**12)
+        self.payments[number] = {
+            "id": number,
+            "tx_ref": reference,
+            "amount": asked["amount"],
+            "charged_amount": asked["amount"] + 1,
+            "currency": asked["currency"],
+            "status": status,
         } | more
-        event = {
-            "id": f"evt_{name}_{kind}",
-            "object": "event",
-            "type": f"checkout.session.{kind}",
-            "data": {"object": found},
-        }
-        content = json.dumps(event).encode()
-        return content, self.sign(content)
+        return number
 
-    def sign(self, content: bytes, at: int | None = None) -> str:
-        stamp = str(at or int(time.time()))
-        signed = hmac.new(self.SECRET.encode(), stamp.encode() + b"." + content, hashlib.sha256)
-        return f"t={stamp},v1={signed.hexdigest()}"
+    def message(self, number: int) -> bytes:
+        return json.dumps({"event": "charge.completed", "data": self.payments[number]}).encode()
 
     def finish(self, path: str) -> str:
-        name = path.rsplit("/", 1)[1]
-        content, signature = self.message(name)
+        reference = path.rsplit("/", 1)[1]
+        number = self.pay(reference)
         httpx.post(
-            f"{self.api}/v1/payments/stripe",
-            content=content,
-            headers={"stripe-signature": signature},
+            f"{self.api}/v1/payments/flutterwave",
+            content=self.message(number),
+            headers={"verif-hash": self.HASH},
         ).raise_for_status()
-        return self.sessions[name]["success_url"]
+        back = self.pages[reference]["redirect_url"]
+        return f"{back}?status=completed&tx_ref={reference}&transaction_id={number}"
 
 
 class StandIn:
@@ -291,11 +293,14 @@ class StandIn:
                 return True
 
             def do_GET(self) -> None:
-                if self.path.startswith("/stripe/pay/"):
+                if self.path.startswith("/flutterwave/pay/"):
                     self.send_response(302)
                     self.send_header("location", outer.payments.finish(self.path))
                     self.send_header("content-length", "0")
                     self.end_headers()
+                    return
+                if self.path.startswith("/flutterwave/v3/"):
+                    self._send(*outer.payments.answer(self.path, b"", self.headers, outer.url))
                     return
                 if self._outside():
                     return
@@ -304,9 +309,9 @@ class StandIn:
             def do_POST(self) -> None:
                 if self._outside():
                     return
-                if self.path == "/stripe/v1/checkout/sessions":
+                if self.path.startswith("/flutterwave/v3/"):
                     raw = self.rfile.read(int(self.headers["content-length"]))
-                    self._send(*outer.payments.open(raw, self.headers, outer.url))
+                    self._send(*outer.payments.answer(self.path, raw, self.headers, outer.url))
                     return
                 body = json.loads(self.rfile.read(int(self.headers["content-length"])))
                 provider = self.path.split("/")[1]

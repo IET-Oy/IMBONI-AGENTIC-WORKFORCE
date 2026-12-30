@@ -1,6 +1,6 @@
 """Subscriptions, invoices, payments, limits and what the platform sees of them.
 
-Stripe is a stand-in here (tests/stand_in.py). Time passes by moving dates in the database."""
+Flutterwave is a stand-in here (tests/stand_in.py). Time passes by moving dates in the database."""
 
 import asyncio
 import json
@@ -390,66 +390,118 @@ def test_one_company_with_a_problem_does_not_stop_the_others(
 # Paying online -------------------------------------------------------------------------------
 
 
-def hook(client, content, signature):
-    headers = {"stripe-signature": signature}
-    return client.post("/v1/payments/stripe", content=content, headers=headers)
+def hook(client, content, word=PaymentStandIn.HASH):
+    headers = {"verif-hash": word}
+    return client.post("/v1/payments/flutterwave", content=content, headers=headers)
 
 
 def pay_page(account, invoice):
     return account.ws("POST", f"/billing/invoices/{invoice['id']}/pay")
 
 
+def ordered(owner, plan):
+    """An open invoice, and the reference of its page."""
+    owner.ws("PUT", "/billing/profile", json=PROFILE)
+    invoice = order(owner, plan).json()["invoice"]
+    url = pay_page(owner, invoice).json()["url"]
+    return invoice, url.rsplit("/", 1)[1]
+
+
 def test_paying_online(owner, client, stand_in, plans):
     small, _ = plans
-    owner.ws("PUT", "/billing/profile", json=PROFILE)
-    invoice = order(owner, small).json()["invoice"]
-    url = pay_page(owner, invoice).json()["url"]
-    assert pay_page(owner, invoice).json()["url"] == url  # the same page, so nobody pays twice
     pay = stand_in.payments
-    ((name, sent),) = pay.sessions.items()
-    assert sent["mode"] == "payment" and not any("payment_method_types" in k for k in sent)
-    assert sent["line_items[0][price_data][unit_amount]"] == "1200"
-    assert sent["success_url"].endswith(
-        f"/w/{owner.workspace}/billing/{invoice['id']}?payment=sent"
-    )
-    # The money of a bank payment comes later.
-    assert hook(client, *pay.message(name, payment_status="unpaid")).status_code == 204
+    invoice, reference = ordered(owner, small)
+    # The same page, so nobody pays twice.
+    assert pay_page(owner, invoice).json()["url"].endswith(reference)
+    ((_, sent),) = pay.pages.items()
+    assert (sent["amount"], sent["currency"]) == (12, "EUR")
+    assert sent["customer"]["email"]
+    assert sent["redirect_url"].endswith(f"/w/{owner.workspace}/billing/{invoice['id']}")
+    assert set(pay.keys) == {"Bearer FLWSECK_TEST-x"}
+    # Mobile money and transfers can take a while.
+    assert hook(client, pay.message(pay.pay(reference, "pending"))).status_code == 200
     assert billing(owner)["subscription"]["status"] == "trialing"
-    assert hook(client, *pay.message(name, "async_payment_failed")).status_code == 204
+    assert hook(client, pay.message(pay.pay(reference, "failed"))).status_code == 200
     assert owner.ws("GET", f"/billing/invoices/{invoice['id']}").json()["payment_problem"]
-    assert pay_page(owner, invoice).json()["url"] != url
-    for _ in range(2):  # Stripe may send a message more than once
-        assert hook(client, *pay.message(name, "async_payment_succeeded")).status_code == 204
+    assert not pay_page(owner, invoice).json()["url"].endswith(reference)
+    number = pay.pay(reference)
+    for _ in range(2):  # Flutterwave may send a message more than once
+        assert hook(client, pay.message(number)).status_code == 200
     assert billing(owner)["subscription"]["plan_code"] == small
-    assert owner.ws("GET", f"/billing/invoices/{invoice['id']}").json()["paid_by"] == "card"
+    paid = owner.ws("GET", f"/billing/invoices/{invoice['id']}").json()
+    assert (paid["paid_by"], paid["payment_reference"]) == ("card", str(number))
     assert code(pay_page(owner, invoice)) == (409, "invoice_not_open")
 
 
-def test_messages_that_are_not_from_the_provider(owner, client, stand_in, plans):
-    owner.ws("PUT", "/billing/profile", json=PROFILE)
-    invoice = order(owner, plans[0]).json()["invoice"]
-    pay_page(owner, invoice)
+def test_an_amount_with_cents(owner, client, stand_in, admin_db):
+    plan = new_plan(admin_db, price_month_cents=1021)
+    invoice, reference = ordered(owner, plan)
     pay = stand_in.payments
-    (name,) = pay.sessions
-    content, signature = pay.message(name)
-    old = pay.sign(content, int(datetime.now(UTC).timestamp()) - 3600)
-    for wrong in ("", "t=1,v1=abc", old):
-        assert code(hook(client, content, wrong)) == (400, "bad_signature")
-    changed = json.loads(content) | {"id": "evt_other"}
-    assert code(hook(client, json.dumps(changed).encode(), signature)) == (400, "bad_signature")
+    assert round(pay.pages[reference]["amount"] * 100) == invoice["total_cents"]
+    assert invoice["total_cents"] % 100
+    hook(client, pay.message(pay.pay(reference)))
+    assert billing(owner)["subscription"]["plan_code"] == plan
+
+
+def test_a_message_alone_is_never_believed(owner, client, stand_in, plans):
+    _, reference = ordered(owner, plans[0])
+    pay = stand_in.payments
+    content = pay.message(pay.pay(reference))
+    for wrong in ("", "another word"):
+        assert code(hook(client, content, wrong)) == (401, "bad_signature")
+    # Someone who knows the word says that a payment succeeded. Flutterwave says it is pending.
+    number = pay.pay(reference, "pending")
+    lie = json.dumps(
+        {"event": "charge.completed", "data": pay.payments[number] | {"status": "successful"}}
+    )
+    assert hook(client, lie.encode()).status_code == 200
+    unknown = json.dumps({"event": "charge.completed", "data": {"id": 10**13}})
+    assert hook(client, unknown.encode()).status_code == 200
+    for odd in (b"[]", b"x", b'{"event": "charge.completed"}', b'{"event": "transfer.completed"}'):
+        assert hook(client, odd).status_code == 200
     assert billing(owner)["subscription"]["status"] == "trialing"
+
+
+def test_a_message_that_cannot_be_checked_is_sent_again(owner, client, stand_in, plans):
+    _, reference = ordered(owner, plans[0])
+    pay = stand_in.payments
+    content = pay.message(pay.pay(reference))
+    pay.broken = True
+    assert code(hook(client, content)) == (503, "payment_unavailable")
+    assert billing(owner)["subscription"]["status"] == "trialing"
+    pay.broken = False
+    assert hook(client, content).status_code == 200
+    assert billing(owner)["subscription"]["plan_code"] == plans[0]
+
+
+def test_a_lost_message(owner, client, stand_in, plans):
+    pay = stand_in.payments
+    invoice, reference = ordered(owner, plans[0])
+    check = f"/billing/invoices/{invoice['id']}/check"
+    assert owner.ws("POST", check).json()["status"] == "open"
+    number = pay.pay(reference)
+    assert owner.ws("POST", check).json()["status"] == "paid"
+    assert hook(client, pay.message(number)).status_code == 200  # it arrives after all
+    assert billing(owner)["subscription"]["plan_code"] == plans[0]
+    # Nobody is asked to pay again for what is paid.
+    bigger = order(owner, plans[1]).json()["invoice"]
+    url = pay_page(owner, bigger).json()["url"]
+    pay.pay(url.rsplit("/", 1)[1])
+    assert code(pay_page(owner, bigger)) == (409, "invoice_not_open")
+    assert billing(owner)["subscription"]["plan_code"] == plans[1]
 
 
 def test_money_that_fits_no_invoice_stays_visible(owner, client, stand_in, staff, plans):
-    owner.ws("PUT", "/billing/profile", json=PROFILE)
-    invoice = order(owner, plans[0]).json()["invoice"]
-    pay_page(owner, invoice)
+    invoice, reference = ordered(owner, plans[0])
     pay = stand_in.payments
-    (name,) = pay.sessions
-    hook(client, *pay.message(name, amount_total=5))
+    hook(client, pay.message(pay.pay(reference, amount=0.05)))
+    hook(client, pay.message(pay.pay(reference, currency="NGN")))
     assert billing(owner)["subscription"]["status"] == "trialing"
     unmatched = staff.call("GET", "/v1/unmatched-payments").json()
-    assert [u["amount_cents"] for u in unmatched if u["invoice_number"] == invoice["number"]] == [5]
+    mine = [u for u in unmatched if u["invoice_number"] == invoice["number"]]
+    assert {(u["amount_cents"], u["currency"]) for u in mine} == {(5, "EUR"), (1200, "NGN")}
+    # The invoice can still be paid, on a new page.
+    assert not pay_page(owner, invoice).json()["url"].endswith(reference)
 
 
 def test_the_provider_does_not_answer(owner, stand_in, plans):
@@ -466,7 +518,7 @@ def test_without_a_provider_nobody_can_pay_online(owner, client, plans):
     invoice = order(owner, plans[0]).json()["invoice"]
     assert billing(owner)["online_payment"] is None
     assert code(pay_page(owner, invoice)) == (503, "online_payment_unavailable")
-    assert hook(client, b"{}", PaymentStandIn().sign(b"{}")).status_code == 404
+    assert hook(client, b"{}").status_code == 404
 
 
 # Who may -------------------------------------------------------------------------------------

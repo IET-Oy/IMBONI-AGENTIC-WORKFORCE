@@ -65,3 +65,5 @@ Each company must see its subscription, invoices, consumption, limits, usage tre
 6. Acceptance criteria
 
 Demonstrate subscription creation, usage measurement, quota enforcement, billing status changes, customer dashboards and platform administration reporting.
+
+Later the same day: "Payment method is fluterwave not stripe".

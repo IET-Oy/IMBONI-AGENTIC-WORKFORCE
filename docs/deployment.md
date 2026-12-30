@@ -62,11 +62,12 @@ Without this, companies pay by bank transfer and an administrator records it.
 
 1. In the platform app, under Settings, fill in who sells, the bank details and the tax rate. Ask an accountant which tax applies to customers in other countries. A single company can get its own rate.
 2. Under Plans, set the prices and mark the plans as for sale.
-3. At Stripe, make a [sandbox](https://docs.stripe.com/sandboxes) for the test deployment, separate from the real account.
-4. Create a [restricted key](https://docs.stripe.com/keys) that may only write Checkout Sessions. Add it to the company API in Render as `IMBONI_STRIPE_KEY`.
-5. Add a webhook endpoint for `<company API>/v1/payments/stripe` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Add its signing secret as `IMBONI_STRIPE_WEBHOOK_SECRET`. **It is required:** for online payments, this message is the only thing that marks an invoice as paid.
-6. Pay one invoice with a test card and check that it turns into a receipt.
-7. For real payments, repeat steps 4 and 5 in the real account. As extra protection, let only [Stripe's addresses](https://docs.stripe.com/ips) reach the webhook.
+3. In the Flutterwave dashboard, switch to test mode and copy the secret key of the version 3 interface (it starts with `FLWSECK_TEST`). Add it to the company API in Render as `IMBONI_FLUTTERWAVE_KEY`.
+4. Under webhooks there, enter `<company API>/v1/payments/flutterwave` and a secret hash: a long random text that you make up (`openssl rand -hex 32`). Add the same text in Render as `IMBONI_FLUTTERWAVE_WEBHOOK_HASH`. **It is required.** Turn on retries for failed messages if the dashboard offers it.
+5. Pay one invoice with a test card and check that it turns into a receipt. Try an amount with cents too, and each currency you want to sell in: which ones work depends on the Flutterwave account.
+6. For real payments, do steps 3 and 4 again in live mode, after Flutterwave has approved the company's account.
+
+Never send the secret key or hash by chat or email. See Flutterwave's pages on [its payment page](https://developer.flutterwave.com/v3.0/docs/flutterwave-standard-1) and [webhooks](https://developer.flutterwave.com/v3.0/docs/webhooks).
 
 ## Later versions
 

@@ -20,7 +20,7 @@ from PIL import Image
 from psycopg.rows import dict_row
 from pydantic import SecretStr
 
-from imboni.adapters.payments import StripePayments
+from imboni.adapters.payments import FlutterwavePayments
 from imboni.ai.providers import Providers
 from imboni.core.config import EngineSettings, PlatformSettings, Settings
 from imboni.engine import Engine
@@ -88,8 +88,8 @@ def api_settings(database_url: str) -> Settings:
         imboni_google_api_key=None,
         imboni_ai_test_server=None,
         imboni_integration_test_server=None,
-        imboni_stripe_key=None,
-        imboni_stripe_webhook_secret=None,
+        imboni_flutterwave_key=None,
+        imboni_flutterwave_webhook_hash=None,
     )
 
 
@@ -249,7 +249,9 @@ def stand_in(client: TestClient) -> Iterator[StandIn]:
     state.ai = AI(Providers(KEYS, server.url), vault)  # type: ignore[arg-type]
     settings = api_settings("").model_copy(update=services_settings(server.url))
     state.services = Services.from_settings(settings, vault)
-    state.payments = StripePayments("sk_test_x", server.payments.SECRET, f"{server.url}/stripe")
+    state.payments = FlutterwavePayments(
+        "FLWSECK_TEST-x", server.payments.HASH, f"{server.url}/flutterwave"
+    )
     yield server
     state.ai, state.services, state.payments = before
     server.server.shutdown()

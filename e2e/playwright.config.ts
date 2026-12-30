@@ -6,7 +6,7 @@ const AI = {
   // Workflows send here as well, instead of to outside addresses.
   IMBONI_WEBHOOK_TEST_SERVER: `http://127.0.0.1:${STAND_IN}`,
   // And the payment service: its page pays at once, and no money moves.
-  IMBONI_STRIPE_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/stripe`, IMBONI_STRIPE_KEY: "sk_test_stand_in", IMBONI_STRIPE_WEBHOOK_SECRET: "whsec_stand_in",
+  IMBONI_FLUTTERWAVE_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/flutterwave`, IMBONI_FLUTTERWAVE_KEY: "FLWSECK_TEST-stand-in", IMBONI_FLUTTERWAVE_WEBHOOK_HASH: "word_stand_in",
   IMBONI_ANTHROPIC_API_KEY: "simulated", IMBONI_OPENAI_API_KEY: "simulated", IMBONI_GOOGLE_API_KEY: "",
   // The same stand-in plays the outside services. Only these two are registered.
   IMBONI_INTEGRATION_TEST_SERVER: `http://127.0.0.1:${STAND_IN}/outside`,

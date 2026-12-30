@@ -176,6 +176,8 @@ create table app.payment_pages (
   invoice_id uuid primary key references app.invoices (id),
   tenant_id uuid not null references app.tenants (id),
   url text not null check (char_length(url) <= 4000),
+  -- The provider's name for the page, to ask what became of it.
+  reference text not null check (char_length(reference) <= 200),
   expires_at timestamptz not null
 );
 
@@ -919,7 +921,7 @@ create trigger billing_settings_touch before update on app.billing_settings for 
 create trigger billing_profiles_touch before update on app.billing_profiles for each row execute function app.touch_updated_at();
 
 grant insert, update (name, address, vat_id, email) on app.billing_profiles to imboni_api;
-grant insert, update (url, expires_at) on app.payment_pages to imboni_api;
+grant insert, update (url, reference, expires_at) on app.payment_pages to imboni_api;
 grant update (status, decided_by, decided_at, expires_at) on app.support_access to imboni_api;
 grant update (seller_name, seller_number, seller_vat_id, seller_address, seller_email, bank_details, tax_percent, payment_days,
   grace_days, suspend_automatically) on app.billing_settings to imboni_platform;

@@ -58,8 +58,10 @@ Imboni keeps the subscriptions and invoices itself. A payment service only colle
 
 1. An administrator sets prices on a plan and marks it as for sale, and fills in the seller and tax rate.
 2. An owner orders. The database works out the amount and writes the invoice in one step. The browser never sends a price.
-3. The plan starts when the invoice is paid: by a signed message from Stripe, or when an administrator records a bank transfer. The page a customer returns to after paying changes nothing.
+3. The plan starts when the invoice is paid: when Flutterwave confirms the payment, or when an administrator records a bank transfer.
 4. The worker writes renewal invoices, moves lower plans in at the end of a period, and marks late payers.
+
+**Online payment.** Flutterwave hosts the payment page and sends a message afterwards. The message is only a hint: Imboni asks Flutterwave about that payment and compares the invoice, amount and currency. It also asks when the customer comes back, and before opening another page, so a lost message neither leaves an invoice open nor makes anyone pay twice. The same news counts once.
 
 **Changes.** A dearer plan costs the difference for the rest of the period. A cheaper one starts with the next period. From monthly to yearly starts a new period, less what is unused.
 

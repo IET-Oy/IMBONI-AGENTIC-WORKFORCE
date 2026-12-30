@@ -145,9 +145,9 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Plans with prices | Implemented. **No real prices are set** |
 | Invoices and receipts, to print or save as PDF from the browser | Implemented. Sending them by email is **unavailable** |
 | Bank transfer, recorded by an administrator | Implemented |
-| Online payment with Stripe | **Awaiting credentials**. Tested with a stand-in, never with Stripe itself |
+| Online payment with Flutterwave | **Awaiting credentials**. Tested with a stand-in, never with Flutterwave itself |
 | Automatic charging of a saved card | **Unavailable**. Each renewal invoice is paid by the customer |
-| Refunds and credit notes | **Unavailable**. Done at the bank or Stripe, not recorded here |
+| Refunds and credit notes | **Unavailable**. Done at the bank or Flutterwave, not recorded here |
 | Tax | One rate, or one for each company, set by an administrator. Imboni doesn't work out which tax applies |
 | Late payment, extra days, suspension and the way back | Implemented. Automatic suspension is off until an administrator switches it on |
 | Limits: people, AI employees, storage, AI work, AI credit, workflows and runs, connected services, files read, requests | Implemented, enforced by the server |

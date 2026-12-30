@@ -260,7 +260,11 @@ async def withdraw(ctx: WorkspaceContext, invoice_id: UUID) -> Invoice:
 
 
 async def pay(
-    session: WorkspaceSession, payments: Payments | None, invoice_id: UUID, origin: str
+    session: WorkspaceSession,
+    payments: Payments | None,
+    invoice_id: UUID,
+    origin: str,
+    pool: Pool,
 ) -> PayUrl:
     async with session.open() as ctx:
         invoice = await get_invoice(ctx, invoice_id)
@@ -274,19 +278,32 @@ async def pay(
             raise AppError(409, "invoice_not_open", "This invoice doesn't have to be paid.")
         page = await fetch_one(
             ctx.conn,
-            "select url from app.payment_pages where tenant_id = %s and invoice_id = %s"
-            " and expires_at > now() + interval '1 minute'",
+            "select url, reference, expires_at > now() + interval '1 minute' as usable"
+            " from app.payment_pages where tenant_id = %s and invoice_id = %s",
             (ctx.tenant_id, invoice_id),
         )
+        payer = await fetch_one(
+            ctx.conn, "select email from app.users where id = %s", (ctx.user_id,)
+        )
         tenant_id = ctx.tenant_id
-    if page:
-        return PayUrl(url=page["url"])
     try:
+        # Someone may have paid already, while the message about it got lost.
+        report = await payments.check(page["reference"]) if page else None
+        if report:
+            await receive(pool, payments.name, report)
+            async with session.open() as ctx:
+                invoice = await get_invoice(ctx, invoice_id)
+            if invoice.status != "open":
+                raise AppError(409, "invoice_not_open", "This invoice has just been paid.")
+        if page and page["usable"] and not report:
+            return PayUrl(url=page["url"])
         made = await payments.page(
             invoice_id=invoice_id,
             number=invoice.number,
             amount_cents=invoice.total_cents,
             currency=invoice.currency,
+            email=invoice.buyer.email or (payer["email"] if payer else ""),
+            customer=invoice.buyer.name,
             back=f"{origin.rstrip('/')}/w/{tenant_id}/billing/{invoice_id}",
         )
     except PaymentError as exc:
@@ -296,12 +313,38 @@ async def pay(
         ) from exc
     async with session.settle() as ctx:
         await ctx.conn.execute(
-            "insert into app.payment_pages (invoice_id, tenant_id, url, expires_at)"
-            " values (%s, %s, %s, %s) on conflict (invoice_id) do update"
-            " set url = excluded.url, expires_at = excluded.expires_at",
-            (invoice_id, ctx.tenant_id, made.url, made.expires_at),
+            "insert into app.payment_pages (invoice_id, tenant_id, url, reference, expires_at)"
+            " values (%s, %s, %s, %s, %s) on conflict (invoice_id) do update"
+            " set url = excluded.url, reference = excluded.reference,"
+            " expires_at = excluded.expires_at",
+            (invoice_id, ctx.tenant_id, made.url, made.reference, made.expires_at),
         )
     return PayUrl(url=made.url)
+
+
+async def check_payment(
+    session: WorkspaceSession, payments: Payments | None, invoice_id: UUID, pool: Pool
+) -> Invoice:
+    async with session.open() as ctx:
+        invoice = await get_invoice(ctx, invoice_id)
+        page = await fetch_one(
+            ctx.conn,
+            "select reference from app.payment_pages where tenant_id = %s and invoice_id = %s",
+            (ctx.tenant_id, invoice_id),
+        )
+    if payments is None or page is None or invoice.status != "open":
+        return invoice
+    try:
+        report = await payments.check(page["reference"])
+    except PaymentError as exc:
+        log.warning("%s could not be asked about a payment: %s", payments.name, exc)
+        raise AppError(
+            502, "payment_unavailable", "The payment service didn't answer. Try again later."
+        ) from exc
+    if report:
+        await receive(pool, payments.name, report)
+    async with session.open() as ctx:
+        return await get_invoice(ctx, invoice_id)
 
 
 async def receive(pool: Pool, provider: str, report: PaymentReport) -> None:

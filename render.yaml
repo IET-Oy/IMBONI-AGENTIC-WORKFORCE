@@ -19,8 +19,8 @@ services:
       - { key: WEB_ORIGIN, sync: false }
       - { key: DB_POOL_SIZE, value: "5" }
       - { key: IMBONI_ENCRYPTION_KEY, generateValue: true }
-      # Online payment, optional: IMBONI_STRIPE_KEY and IMBONI_STRIPE_WEBHOOK_SECRET are added
-      # by hand in Render once the Stripe account exists.
+      # Online payment, optional: IMBONI_FLUTTERWAVE_KEY and IMBONI_FLUTTERWAVE_WEBHOOK_HASH are added
+      # by hand in Render once the Flutterwave account exists.
 
   - type: worker
     name: imboni-engine

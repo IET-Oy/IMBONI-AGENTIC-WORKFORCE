@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Request
 
-from imboni.adapters.payments import PaymentError, Payments
+from imboni.adapters.payments import NotSignedError, PaymentError, Payments
 from imboni.core.billing import Invoice, InvoiceSummary, Quote, SubscriptionEvent
 from imboni.core.context import WorkspaceContext, WorkspaceSession, require, session
 from imboni.core.errors import AppError
@@ -87,7 +87,16 @@ async def withdraw(invoice_id: UUID, ctx: Manages) -> Invoice:
 async def pay(
     invoice_id: UUID, session: ManagesSession, payments: UsesPayments, request: Request
 ) -> PayUrl:
-    return await service.pay(session, payments, invoice_id, request.app.state.settings.web_origin)
+    state = request.app.state
+    return await service.pay(session, payments, invoice_id, state.settings.web_origin, state.pool)
+
+
+@router.post("/billing/invoices/{invoice_id}/check", operation_id="checkPayment")
+async def check_payment(
+    invoice_id: UUID, session: ManagesSession, payments: UsesPayments, request: Request
+) -> Invoice:
+    """Asks the payment service itself, in case its message is late or got lost."""
+    return await service.check_payment(session, payments, invoice_id, request.app.state.pool)
 
 
 @router.get("/support-access", operation_id="listSupportAccess")
@@ -100,14 +109,15 @@ async def decide_support(access_id: UUID, body: DecideSupport, ctx: Manages) -> 
     return await service.decide_support(ctx, access_id, body)
 
 
-@payments_router.post("/stripe", status_code=204, include_in_schema=False)
-async def receive_stripe(
+# Flutterwave sends a message again unless the answer is exactly 200.
+@payments_router.post("/flutterwave", status_code=200, include_in_schema=False)
+async def receive_flutterwave(
     request: Request,
     payments: UsesPayments,
-    stripe_signature: Annotated[str, Header()] = "",
+    verif_hash: Annotated[str, Header()] = "",
 ) -> None:
-    """Only a message with Stripe's signature gets any further than this function."""
-    if payments is None or payments.name != "stripe":
+    """Only a message with the agreed word gets any further than this function."""
+    if payments is None or payments.name != "flutterwave":
         raise AppError(404, "not_found", "Not found.")
     content = b""
     async for chunk in request.stream():
@@ -115,8 +125,10 @@ async def receive_stripe(
         if len(content) > _LONGEST_MESSAGE:
             raise AppError(413, "too_large", "This message is too large.")
     try:
-        report = payments.read(content, stripe_signature)
+        report = await payments.read(content, verif_hash)
+    except NotSignedError as exc:
+        raise AppError(401, "bad_signature", "This message isn't from the provider.") from exc
     except PaymentError as exc:
-        raise AppError(400, "bad_signature", "This message isn't from the provider.") from exc
+        raise AppError(503, "payment_unavailable", "Not checked yet. Send it again.") from exc
     if report:
         await service.receive(request.app.state.pool, payments.name, report)

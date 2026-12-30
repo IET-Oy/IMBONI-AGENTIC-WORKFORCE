@@ -11,7 +11,7 @@ Non-goals: working out which tax applies, collecting debts, and support by ticke
 
 ## Approaches considered
 
-**Who keeps the subscription.** (a) Stripe Billing: less to build, but the product then depends on
+**Who keeps the subscription.** (a) A provider's own subscriptions: less to build, but the product then depends on
 one provider, and customers who pay by bank transfer don't fit. (b) *Chosen:* Imboni keeps plans,
 periods and invoices; a provider only collects one invoice at a time. The cost: no automatic card
 charging yet.
@@ -32,7 +32,7 @@ a limited time, and only names and errors of failed work are shown.
 
 - The database works out every amount. The browser sends a plan and an interval, never a price.
 - An invoice never changes after it is written. It holds copies of the seller, customer and tax.
-- Each message from a payment service is checked by signature and counted once.
+- A message from the payment service is only a hint. The payment is checked with the service itself, and counted once.
 - A wrong amount, a wrong currency or a second payment is listed, never applied.
 - An open renewal invoice is paid or cancelled before another order.
 - A subscription without a period is managed by hand and gets no invoices, such as IET Oy's own.
@@ -41,4 +41,6 @@ a limited time, and only names and errors of failed work are shown.
 
 ## Still open
 
-Real prices and tax rates, a Stripe account, automatic card charging, credit notes and invoice emails.
+Real prices and tax rates, a Flutterwave account, automatic card charging, credit notes and invoice emails.
+
+The provider was Stripe at first. The product owner chose Flutterwave on 30 December 2026.

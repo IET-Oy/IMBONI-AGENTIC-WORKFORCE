@@ -357,10 +357,17 @@ function History() {
 
 export function InvoicePage({ id }: { id: string }) {
   const { workspace, can } = useWorkspace();
-  const back = useUrlState().get("payment");
+  // Flutterwave adds these to the address when someone comes back from paying.
+  const url = useUrlState();
+  const cameBack = url.get("tx_ref") !== "" && url.get("status") !== "cancelled";
   const allowed = can("billing.manage");
   // After paying online, the message from the payment service can take a moment.
-  const invoice = useQuery({ ...invoiceQuery(workspace.id, id), enabled: allowed, refetchInterval: (query) => (back === "sent" && query.state.data?.status === "open" ? 2_000 : false) });
+  const invoice = useQuery({ ...invoiceQuery(workspace.id, id), enabled: allowed, refetchInterval: (query) => (cameBack && query.state.data?.status === "open" ? 2_000 : false) });
+  // It can also get lost, so the payment service is asked too.
+  useQuery({
+    queryKey: [...workspaceKey(workspace.id), "payment-check", id], enabled: allowed && cameBack && invoice.data?.status === "open", refetchInterval: 15_000, retry: false,
+    queryFn: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/billing/invoices/{invoice_id}/check", { params: { path: { workspace_id: workspace.id, invoice_id: id } } })),
+  });
   const billing = useQuery({ ...billingQuery(workspace.id), enabled: allowed });
   const usable = useBillable(billing.data);
   const pay = useSave({
@@ -381,8 +388,8 @@ export function InvoicePage({ id }: { id: string }) {
           <div className="max-w-3xl">
             <PageHeader title={data.status === "paid" ? `Receipt ${data.number}` : `Invoice ${data.number}`} action={<Button variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer aria-hidden className="size-4" /> Print</Button>} />
             <div className="mb-4 space-y-3 print:hidden">
-              {back === "sent" && data.status === "open" && <Notice>Waiting for the payment service to confirm. This can take a few days for some ways to pay.</Notice>}
-              {back === "sent" && data.status === "paid" && <Notice>Thank you. Your payment has arrived.</Notice>}
+              {cameBack && data.status === "open" && !data.payment_problem && <Notice>Waiting for Flutterwave to confirm. This can take a while for some ways to pay.</Notice>}
+              {cameBack && data.status === "paid" && <Notice>Thank you. Your payment has arrived.</Notice>}
               {data.status === "open" && data.payment_problem && <Notice tone="error">{data.payment_problem}</Notice>}
               {(pay.error ?? withdraw.error) && <Notice tone="error">{(pay.error ?? withdraw.error)!.message}</Notice>}
             </div>
@@ -390,6 +397,7 @@ export function InvoicePage({ id }: { id: string }) {
             {data.status === "open" && usable && (
               <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
                 {online && <Button busy={pay.isPending} onClick={() => pay.mutate()}>Pay online</Button>}
+                {online && <em className="text-muted text-sm">with Flutterwave</em>}
                 {data.kind !== "renewal" && <Button variant="danger" busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Cancel this order</Button>}
                 {online && online !== "live" && <Badge tone="warn">{online === "test" ? "Test mode: no real money" : "Simulated: no real payment"}</Badge>}
                 {billing.data && !online && <p className="text-muted text-sm italic">Paying online isn&apos;t set up yet. Your payment by transfer shows here once Imboni has recorded it.</p>}
