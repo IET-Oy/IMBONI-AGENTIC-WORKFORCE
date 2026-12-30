@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first six migrations, with the same version numbers as the files here. `20261231090000_knowledge_and_integrations.sql` **still has to be applied** before this version of the backend runs against it. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all eight migrations, with the same version numbers as the files here (compared with a local database on 30 December 2026: identical). It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
