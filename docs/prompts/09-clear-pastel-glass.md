@@ -1,5 +1,8 @@
 # Prompt 9: clear pastel glass
 
+> **Added on 30 December 2026:** "Remove the whiteish": the light colours are part of the transparent glass itself, and the
+> contents float on that glass. So in the day look no layer is white: each is mixed from the tint of the page.
+
 GLOBAL UI REFINEMENT — CLEAR FLOATING LIQUID GLASS
 Refine the existing Imboni AI Workforce interface with the following design changes. Apply them globally across every page and module.
 1. Remove Imboni Lounge Background

@@ -107,7 +107,8 @@ Both apps are one sheet of clear, lightly tinted glass that floats in soft light
 - `look.tsx` holds the choice between Day (the default), Evening and the device's own setting. It is kept in the browser.
 - `tint.tsx` holds which page has which tint. It sets `data-tint` on the page, `glass.css` turns that into one colour
   (`--tint`), and every layer of glass is mixed from it. **A new page:** add its address to `TINTS`, or it stays pink.
-- Behind the glass there is only soft light, made in `glass.css`. There is no picture.
+- Behind the glass there is only soft light in the same tint, made in `glass.css`. There is no picture, and in the day look
+  no layer is white.
 
 From 41rem wide, which includes an unfolded phone, the navigation is a side column. Below that it floats at the bottom. The dock
 appears from 80rem. When the device asks for less transparency or more contrast, the glass becomes solid.

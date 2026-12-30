@@ -2,7 +2,7 @@
  * The glass design system. Everything that makes Imboni look like one sheet of glass
  * floating in soft light is here: change a value and every page follows.
  *
- * environment    the light behind everything: almost white, no picture.
+ * environment    the light behind everything, in the tint of the page. No picture and no white.
  * glass-canvas   the one large sheet. Only one on a page.
  * glass-card     the cards that float on the sheet. Tinted and see-through, but they never blur.
  * glass-float    things above the sheet: dialogs, tooltips, toasts, the phone's navigation.
@@ -25,23 +25,23 @@
 
 :root {
   /* Transparency: how much of its own colour each layer has. */
-  --air: light-dark(color-mix(in oklab, var(--tint) 7%, #fcfcfe), color-mix(in oklab, var(--tint) 9%, #11141b));
+  --air: light-dark(color-mix(in oklab, var(--tint) 38%, #fff), color-mix(in oklab, var(--tint) 9%, #11141b));
   --pane: light-dark(color-mix(in oklab, var(--tint) 16%, transparent), color-mix(in oklab, var(--tint) 9%, transparent));
-  --side: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.04));
+  --side: light-dark(color-mix(in oklab, var(--tint) 12%, transparent), rgb(255 255 255 / 0.04));
   --well: light-dark(rgb(50 50 80 / 0.07), rgb(3 6 12 / 0.4));
-  --selected: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.18));
-  --float: light-dark(color-mix(in oklab, var(--tint) 10%, rgb(255 255 255 / 0.94)), color-mix(in oklab, var(--tint) 7%, rgb(24 28 38 / 0.94)));
-  --glass-control: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.07));
-  --glass-control-hover: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.16));
+  --selected: light-dark(color-mix(in oklab, var(--tint) 62%, transparent), rgb(255 255 255 / 0.18));
+  --float: light-dark(color-mix(in oklab, color-mix(in oklab, var(--tint) 48%, #fff) 95%, transparent), color-mix(in oklab, var(--tint) 7%, rgb(24 28 38 / 0.94)));
+  --glass-control: light-dark(color-mix(in oklab, var(--tint) 14%, transparent), rgb(255 255 255 / 0.07));
+  --glass-control-hover: light-dark(color-mix(in oklab, var(--tint) 50%, transparent), rgb(255 255 255 / 0.16));
   --scrim: light-dark(rgb(50 48 66 / 0.28), rgb(3 5 10 / 0.6));
   /* Backdrop blur. */
   --pane-blur: blur(18px) saturate(120%);
   --float-blur: blur(24px) saturate(140%);
   /* Lit edges and reflections. */
-  --edge-lit: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.5));
-  --edge-dim: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.13));
-  --sheen: light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.03));
-  --rim: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.14));
+  --edge-lit: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.5));
+  --edge-dim: light-dark(color-mix(in oklab, var(--tint) 80%, transparent), rgb(255 255 255 / 0.13));
+  --sheen: light-dark(transparent, rgb(255 255 255 / 0.03));
+  --rim: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.14));
   /* Shadows and elevation. */
   --hair: light-dark(rgb(74 66 98 / 0.07), transparent);
   --shade: light-dark(rgb(74 66 98 / 0.26), rgb(0 0 0 / 0.6));
@@ -69,8 +69,8 @@ body::before {
   pointer-events: none;
   /* Only the colour changes between pages. The soft reflections stay where they are. */
   background:
-    radial-gradient(55vmax 42vmax at 8% -6%, light-dark(#fff, rgb(255 255 255 / 0.07)), transparent),
-    radial-gradient(48vmax 40vmax at 100% 100%, light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.04)), transparent),
+    radial-gradient(55vmax 42vmax at 8% -6%, light-dark(transparent, rgb(255 255 255 / 0.07)), transparent),
+    radial-gradient(48vmax 40vmax at 100% 100%, light-dark(color-mix(in oklab, var(--tint) 18%, transparent), rgb(255 255 255 / 0.04)), transparent),
     var(--air);
   transition: var(--tint-ease);
 }
@@ -148,9 +148,9 @@ body::before {
 /* People who ask their device for less transparency or more contrast get solid glass. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --pane: light-dark(color-mix(in oklab, var(--tint) 22%, #fff), #1b1f29);
-    --float: light-dark(#fff, #161a23);
-    --surface: light-dark(#fff, #252a36);
+    --pane: light-dark(color-mix(in oklab, var(--tint) 42%, #fff), #1b1f29);
+    --float: light-dark(color-mix(in oklab, var(--tint) 24%, #fff), #161a23);
+    --surface: light-dark(color-mix(in oklab, var(--tint) 30%, #fff), #252a36);
     --pane-blur: none;
     --float-blur: none;
   }
