@@ -187,11 +187,16 @@ def session(permission: Permission) -> Callable[..., Awaitable[WorkspaceSession]
     return check
 
 
+# `no key` keeps two of these apart, but lets rows that only refer to the company in. A plain
+# `for update` would block those too, and end in a deadlock with whoever is adding them.
+LOCK_COMPANY = "select 1 from app.tenants where id = %s for no key update"
+
+
 async def lock_workspace(
     ctx: WorkspaceContext, permission: Permission | None = None
 ) -> WorkspaceContext:
     """Serialise changes that depend on limits or authority, and recheck on current data."""
-    await ctx.conn.execute("select 1 from app.tenants where id = %s for update", (ctx.tenant_id,))
+    await ctx.conn.execute(LOCK_COMPANY, (ctx.tenant_id,))
     current = await load_context(ctx.conn, ctx.tenant_id, ctx.user_id)
     current = replace(current, agent=ctx.agent, workflow=ctx.workflow)
     if permission:

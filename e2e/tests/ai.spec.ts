@@ -55,8 +55,9 @@ test("an AI employee does a task, waits for approval and shows what it really di
   await expect(page.getByText("Simulated", { exact: true }).first()).toBeVisible();
   await healthy(page);
   const run = page.url();
-  await page.getByRole("link", { name: "Open approvals" }).click();
+  await page.getByRole("link", { name: "Open the approval" }).click();
   await expect(page.getByText("Simulated update: Spring campaign budget")).toBeVisible();
+  await expect(page.getByText("Imboni hasn't checked it").or(page.getByText("It gave no reason."))).toBeVisible();
   await healthy(page);
   await page.getByRole("button", { name: /^Approve/ }).click();
   await healthy(page);

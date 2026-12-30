@@ -103,7 +103,7 @@ test("a workflow is built, checked, activated, run, paused, approved and recover
   await expect(page.getByText("No new step starts until someone resumes it", { exact: false })).toBeVisible();
 
   // The approval counts, but nothing goes out while it is paused.
-  await page.getByRole("link", { name: "Open approvals" }).click();
+  await page.getByRole("link", { name: "Open the approval" }).click();
   await expect(page.getByRole("heading", { name: "Take on this customer?" })).toBeVisible();
   await healthy(page);
   await page.getByRole("button", { name: /^Approve/ }).click();

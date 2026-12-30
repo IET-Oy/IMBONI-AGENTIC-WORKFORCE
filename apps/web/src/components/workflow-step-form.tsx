@@ -7,6 +7,7 @@ import { Button } from "@ui/button";
 import { Notice } from "@ui/feedback";
 import { Checkbox, SelectField, TextArea, TextField } from "@ui/field";
 import type { Graph, GraphNode, Problem } from "@/lib/api/client";
+import { ACTION_TYPE_OPTIONS } from "@/lib/governance";
 import { connectionsQuery } from "@/lib/api/queries";
 import { WEEKDAYS, words } from "@/lib/labels";
 import { useAgentOptions, useDepartmentOptions, usePeopleOptions, useProjectOptions } from "@/lib/options";
@@ -251,6 +252,7 @@ function Settings({ node, set, values }: { node: GraphNode; set: (changes: objec
         <>
           <Template label="Question to decide" value={node.title} max={200} values={values} onChange={(title) => set({ title })} />
           <Template label="Details" long value={node.details} max={5000} values={values} onChange={(details) => set({ details })} />
+          <SelectField label="Kind" options={ACTION_TYPE_OPTIONS} value={node.action_type} onChange={(e) => set({ action_type: e.target.value as typeof node.action_type })} hint="Your company's rules for this kind say who may decide" />
           <SelectField label="Department" placeholder="Whole company" options={departments} value={node.department_id ?? ""} onChange={choose("department_id")} hint="That department's manager can decide, as well as company-wide approvers" />
           <Checkbox label="Someone else has to decide" checked={node.someone_else} onChange={(e) => set({ someone_else: e.target.checked })} hint="Not the person the run works for" />
           <TextField label="Hours to wait (optional)" type="number" min={1} max={2160} value={node.wait_hours ?? ""} onChange={(e) => set({ wait_hours: e.target.value === "" ? null : Number(e.target.value) })} hint="No answer by then counts as not approved" />

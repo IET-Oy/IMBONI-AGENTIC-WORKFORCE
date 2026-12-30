@@ -175,6 +175,22 @@ def helpful(asked: Asked) -> Say:
     if service:
         read = {"connection_id": service[1], "action": service[2], "words": ""}
         arguments["integrations_read"] = read
+    if "actions_propose" in asked.tools and "invoice" in title.lower():
+        usable = ["documents_search"]
+        answers = [text for name, text in asked.results if name == "actions_propose"]
+        if "documents_search" in done and (not answers or "Friday" in answers[-1]):
+            when = " on Friday" if answers else ""
+            payment: dict[str, Any] = {
+                "action_type": "payment",
+                "title": f"{title}{when}",
+                "reason": "Simulated reason: the invoice is due.",
+                "particulars": [{"name": "Payee", "value": "Acacia Oy"}],
+                "impact": "The bank balance goes down.",
+                "amount": 1200.0,
+                "currency": "EUR",
+                "risk": "low",
+            }
+            return Say(calls=[("actions_propose", payment)])
     for tool in usable:
         if tool in asked.tools and tool not in done:
             return Say(calls=[(tool, arguments[tool])])

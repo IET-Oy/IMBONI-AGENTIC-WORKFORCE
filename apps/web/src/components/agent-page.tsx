@@ -17,6 +17,8 @@ import { formatDay } from "@ui/format";
 import { Pagination } from "@ui/pagination";
 import { QueryState } from "@ui/query-state";
 import { Segmented } from "@ui/segmented";
+import { ACTION_TYPES } from "@/lib/governance";
+import { kpiTarget } from "@/lib/performance";
 import { formatDate, formatDateTime } from "@ui/time";
 import { useSave } from "@ui/use-save";
 import { useUrlState } from "@ui/use-url-state";
@@ -152,7 +154,7 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
             {agent.kpis.length === 0 ? <p className="text-muted text-sm">No targets yet.</p> : (
               <>
                 <KpiList items={agent.kpis} />
-                <p className="text-muted mt-3 text-sm">Progress isn&apos;t measured automatically yet.</p>
+                <ProgressLink query={`agent=${agent.id}`} />
               </>
             )}
           </EditableCard>
@@ -178,8 +180,11 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
             <Facts>
               <Fact label="Independence">
                 {levelName(agent.limits.autonomy)}
-                {agent.limits.autonomy_lowered && <span className="text-warn block">Set to {levelName(agent.autonomy).toLowerCase()}, but its department allows no more than this.</span>}
+                {agent.limits.autonomy_lowered && <span className="text-warn block">Set to {levelName(agent.autonomy).toLowerCase()}, but the department or the company&apos;s rules allow no more than this.</span>}
               </Fact>
+              {agent.limits.narrower.length > 0 && (
+                <Fact label="Less for some actions">{BulletList({ items: agent.limits.narrower.map((n) => `${n.tool ? toolName(n.tool) : n.action_type ? ACTION_TYPES[n.action_type] : ""}: ${levelName(n.max_autonomy)}`) })}</Fact>
+              )}
               <Fact label="Always asks a person about"><BulletList items={agent.approval_categories.map((c) => catalogue?.approval_categories.find((a) => a.code === c)?.name ?? words(c))} /></Fact>
             </Facts>
           </EditableCard>
@@ -209,10 +214,16 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
   );
 }
 
+/** Leads to the figures behind the targets. */
+export function ProgressLink({ query }: { query: string }) {
+  const { workspace, can } = useWorkspace();
+  return can("reports.read") && <p className="mt-3 text-sm"><Link href={`/w/${workspace.id}/performance?${query}`} className="text-brand font-semibold underline underline-offset-4">See performance</Link></p>;
+}
+
 export const KpiList = ({ items }: { items: Agent["kpis"] }) => (
   <ul className="divide-line divide-y text-sm">
     {items.map((kpi, i) => (
-      <li key={i} className="flex flex-wrap justify-between gap-x-4 py-2"><span className="min-w-0 wrap-break-word">{kpi.name}</span><span className="text-muted">{kpi.target}, {kpi.period}</span></li>
+      <li key={i} className="flex flex-wrap justify-between gap-x-4 py-2"><span className="min-w-0 wrap-break-word">{kpi.name}</span><span className="text-muted">{kpiTarget(kpi)}, {kpi.period}</span></li>
     ))}
   </ul>
 );

@@ -100,7 +100,7 @@ class RunSession:
             if lock != "none":
                 await conn.execute(
                     "select 1 from app.tenants where id = %s"  # noqa: S608 - constants
-                    + (" for update" if lock == "update" else " for key share"),
+                    + (" for no key update" if lock == "update" else " for key share"),
                     (claim.tenant_id,),
                 )
             row = await fetch_one(

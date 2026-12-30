@@ -4,6 +4,8 @@ The AI employees' answers come from a scripted stand-in, never from a real AI se
 
 import pytest
 
+from imboni.modules.execution.tools import REGISTRY
+from imboni.modules.workforce.catalogue import ACTS
 from tests.stand_in import result
 from tests.test_engine import decide, give, hire, look, messages, start, steps, use
 from tests.test_workforce import edit
@@ -337,11 +339,20 @@ def test_people_can_revise_their_own_request(owner, join):
     assert (first["risk"], first["currency"], first["needs_person"]) == ("high", "EUR", True)
     path = f"/approvals/{first['id']}/decision"
     owner.ws("POST", path, json={"decision": "changes_requested", "note": "Cheaper"})
+    page = f"/approvals/{first['id']}"
+    assert asker.ws("GET", page).json()["can_revise"]
+    assert not owner.ws("GET", page).json()["can_revise"]
     second = asker.add("/approvals", **body, revises_id=first["id"])
+    assert not asker.ws("GET", page).json()["can_revise"]
     assert second["revises_id"] == first["id"]
     other = owner.ws("POST", "/approvals", json={**body, "revises_id": first["id"]})
     assert code(other) == (422, "invalid_reference")
     assert asker.ws("POST", "/approvals", json={**body, "amount": "5"}).status_code == 422
+
+
+def test_every_tool_that_acts_is_known_to_the_rules():
+    """Otherwise a new tool would act without a level of independence for it."""
+    assert set(ACTS) == {code for code, tool in REGISTRY.items() if tool.kind == "act"}
 
 
 def test_requests_can_be_filtered(owner, join):

@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-30, after Prompt 6 (knowledge, memory and integrations).
+Updated 2026-12-30, after Prompt 7 (governance, approvals and performance).
 
 ## Company app
 
@@ -18,11 +18,11 @@ Updated 2026-12-30, after Prompt 6 (knowledge, memory and integrations).
 | Pictures: upload, crop, replace, remove | Implemented |
 | Generating pictures with AI | **Unavailable**: no image provider is connected |
 | AI writing help and test conversations | **Awaiting credentials** (see AI engine) |
-| KPI targets | Recorded. Progress **isn't measured** |
+| KPI targets | Implemented, see Governance and performance |
 | Tasks and workflows | Implemented, see below |
 | Messages in channels | Implemented, between people. AI employees can post as part of their work, but don't answer in chat. The page checks for new ones every five seconds |
 | Documents | Implemented, see below |
-| Approvals | Implemented. An approved action of an AI employee is carried out once, exactly as shown. A request made by a person is only a recorded decision |
+| Approvals | Implemented, see Governance and performance |
 | Reports | Implemented: one kind, company activity, created on request |
 | Dashboard and audit log | Implemented, from live records |
 | Integrations | See below. Outgoing connections send values to an https address, such as an n8n webhook. A built-in n8n is **unavailable** |
@@ -47,6 +47,22 @@ Updated 2026-12-30, after Prompt 6 (knowledge, memory and integrations).
 | Budgets for a run, AI employee, department, company and plan | Implemented and checked before each request |
 | Costs | **Estimates** from published list prices, not invoices |
 | Traces, request log, provider health, notifications | Implemented |
+
+## Governance and performance
+
+| Feature | Status |
+|---|---|
+| Four levels of independence, by company, department, AI employee, tool and kind of action | Implemented. The strictest rule wins, and a rule can only lower |
+| Approval centre: exact action, reason, evidence, risk, impact, history; approve, reject or ask for changes | Implemented. The reason and impact are the AI employee's own words and are labelled so |
+| Who approves what: anyone with the right, company-wide approvers or an owner; one or two people; how long a request lasts | Implemented |
+| Approving routine actions beforehand, with a daily limit and an end date | Implemented, for actions inside Imboni only |
+| Payments, contracts, personnel decisions, security, account and production changes | An AI employee can **propose** them. After approval **a person does it** in the real system and records it. Imboni can't carry them out |
+| Checking an approval again at the moment of use | Implemented |
+| Audit log: messages, AI plans and results, tools, approvals, data, settings, administrators | Implemented. It says that a message was sent, not what it said |
+| Showing whether the log was changed | Implemented as a chain of seals with a check code. Someone with full control of the database could rebuild the whole chain, so keep a code outside Imboni |
+| KPIs that Imboni counts itself, and KPIs whose results people record with their source | Implemented |
+| Performance of the company, a department or an AI employee: dates, comparison, charts, records behind each figure, alerts | Implemented, from real records only. Without data there is no figure |
+| Alerts by email, and figures from outside systems such as revenue | **Unavailable**. People can record such figures as KPI results |
 
 ## Knowledge
 
@@ -122,7 +138,7 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Administrators and platform audit log | Implemented |
 | Payment, invoices, end of trial | **Unavailable**. Nothing happens when a trial ends |
 
-Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 5 and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 5 and no data. The tables of prompts 6 and 7 are not there yet. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
 
 ## Known limits
 

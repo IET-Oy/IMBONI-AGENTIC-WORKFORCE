@@ -139,6 +139,8 @@ class ApprovalDetail(Approval):
     problem: str | None
     can_carry_out: bool
     revised_by_id: UUID | None
+    # Their own request, after someone asked for changes.
+    can_revise: bool
 
 
 _POLICY = """left join app.approval_policies p on p.tenant_id = a.tenant_id
@@ -309,6 +311,12 @@ async def get(ctx: WorkspaceContext, approval_id: UUID) -> ApprovalDetail:
             "votes": votes,
             "history": history,
             "revised_by_id": later and later["id"],
+            "can_revise": row["status"] == "changes_requested"
+            and row["requested_by"] == ctx.user_id
+            and row["agent_id"] is None
+            and row["task_id"] is None
+            and later is None
+            and ctx.can(Permission.APPROVALS_REQUEST),
             "problem": problem,
             "can_carry_out": open_work and problem is None and _may_carry_out(ctx, row),
         }

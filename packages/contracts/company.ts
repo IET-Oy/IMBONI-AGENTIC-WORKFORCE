@@ -3249,6 +3249,8 @@ export interface components {
             can_carry_out: boolean;
             /** Revised By Id */
             revised_by_id: string | null;
+            /** Can Revise */
+            can_revise: boolean;
         };
         /**
          * ApprovalEvidence

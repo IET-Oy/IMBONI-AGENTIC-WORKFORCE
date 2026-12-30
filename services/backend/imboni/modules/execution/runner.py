@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 from imboni.ai.types import Reply, Request, ToolSpec, Turn
 from imboni.ai.types import Result as ToolResult
-from imboni.core.context import WorkspaceContext
+from imboni.core.context import LOCK_COMPANY, WorkspaceContext
 from imboni.core.db import Pool, fetch_all
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
@@ -427,9 +427,7 @@ async def _close(session: RunSession, change: Any) -> None:
     """Works even if the person who asked has left the company."""
     claim = session.claim
     async with session.settle() as scope:
-        await scope.conn.execute(
-            "select 1 from app.tenants where id = %s for update", (scope.tenant_id,)
-        )
+        await scope.conn.execute(LOCK_COMPANY, (scope.tenant_id,))
         held = await scope.conn.execute(
             "select 1 from app.executions where id = %s and lease_token = %s for update",
             (claim.execution_id, claim.lease_token),

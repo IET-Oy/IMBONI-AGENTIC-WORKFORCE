@@ -6,9 +6,11 @@ import io
 from datetime import date, timedelta
 
 import openpyxl
+import psycopg
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
+from imboni.core.context import LOCK_COMPANY
 from tests.stand_in import result
 from tests.test_engine import give, hire, look, start, steps, use
 from tests.test_workspace import code
@@ -456,3 +458,29 @@ def test_things_end_when_the_company_said(owner, stand_in, engine, admin_db):
     assert [m["content"] for m in owner.ws("GET", path).json()] == ["Likes tea"]
     log = owner.ws("GET", "/audit-log", params={"q": "old.txt"}).json()["items"]
     assert log[0]["action"] == "document.expired"
+
+
+def test_reading_a_file_and_changing_its_access_at_the_same_time(owner, api_db_url):
+    """Both touch the file and the company. In opposite orders that used to be a deadlock."""
+    document = put_in(owner, "plan.txt", b"The plan is simple.")
+    of = (owner.workspace, document["id"])
+    with psycopg.connect(api_db_url) as saving, psycopg.connect(api_db_url) as reading:
+        for conn in (saving, reading):
+            conn.execute("select set_config('app.user_id', %s, true)", (owner.id,))
+            conn.execute("select set_config('app.tenant_id', %s, true)", (owner.workspace,))
+        # Someone has the company locked, as every change of access has.
+        saving.execute(LOCK_COMPANY, (owner.workspace,))
+        reading.execute("set local lock_timeout = '2s'")
+        # The engine has the file, and adds a passage that refers to the company.
+        reading.execute(
+            "update app.documents set text_error = null where tenant_id = %s and id = %s", of
+        )
+        added = reading.execute(
+            "insert into app.document_chunks (tenant_id, document_id, position, place, content)"
+            " values (%s, %s, 1, '', 'The plan') returning position",
+            of,
+        )
+        assert added.fetchone()
+        # Two changes that need the company to themselves still wait for each other.
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            reading.execute(LOCK_COMPANY, (owner.workspace,))

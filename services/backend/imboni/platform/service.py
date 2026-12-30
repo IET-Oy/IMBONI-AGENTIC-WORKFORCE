@@ -5,6 +5,7 @@ from uuid import UUID
 from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
+from imboni.core.context import LOCK_COMPANY
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.core.fields import text
@@ -225,7 +226,7 @@ async def get_company(staff: StaffContext, company_id: UUID) -> CompanyDetail:
 async def set_company_status(
     staff: StaffContext, company_id: UUID, body: SetCompanyStatus
 ) -> CompanyDetail:
-    await staff.conn.execute("select 1 from app.tenants where id = %s for update", (company_id,))
+    await staff.conn.execute(LOCK_COMPANY, (company_id,))
     before = await get_company(staff, company_id)
     if before.status == body.status:
         return before
@@ -252,7 +253,7 @@ async def set_company_status(
 async def set_subscription(
     staff: StaffContext, company_id: UUID, body: SetSubscription
 ) -> CompanyDetail:
-    await staff.conn.execute("select 1 from app.tenants where id = %s for update", (company_id,))
+    await staff.conn.execute(LOCK_COMPANY, (company_id,))
     before = await get_company(staff, company_id)
     if body.status == "trialing" and body.trial_ends_at is None:
         raise AppError(422, "invalid_request", "A trial needs an end date.")

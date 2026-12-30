@@ -4,7 +4,9 @@ import { cleanProfile, cropOf, EMPTY_PROFILE, splitMentions, suggestHashtag } fr
 import { scale } from "@/components/trend-chart";
 import { money, toMicros } from "./ai";
 import { ApiError, unwrap, type AuditEntry, type Department } from "./api/client";
-import { changes, describe, describeValue } from "./labels";
+import { ACTIONS, changes, describe, describeValue } from "./labels";
+import { amountOf, duration } from "./governance";
+import { figure, kpiTarget, movement } from "./performance";
 import { formatBytes, formatDay } from "@ui/format";
 import { safePath } from "@ui/safe-path";
 import { startOfDay } from "@ui/time";
@@ -97,7 +99,7 @@ group("AI employee profiles", () => {
     expect(splitMentions("plain", [])).toEqual(["plain"]);
   });
   test("empty lines and rows are left out when saving", () => {
-    const saved = cleanProfile({ ...EMPTY_PROFILE, hashtag: "#Nia", skills: ["Maths", " ", ""], kpis: [{ name: "", target: "", period: "monthly" }] });
+    const saved = cleanProfile({ ...EMPTY_PROFILE, hashtag: "#Nia", skills: ["Maths", " ", ""], kpis: [{ name: "", target: "", period: "monthly", direction: "at_least", unit: "" }] });
     expect([saved.hashtag, saved.skills, saved.kpis]).toEqual(["Nia", ["Maths"], []]);
   });
   test("history shows lists and targets in words", () => {
@@ -124,5 +126,39 @@ group("AI costs and charts", () => {
     expect(found).toBe(top);
     expect(ticks.length).toBeLessThanOrEqual(5);
     expect(ticks.at(-1)).toBe(0);
+  });
+});
+
+group("performance figures", () => {
+  test.each([
+    [null, "%", "–"], [0, "", "0"], [66.666, "%", "66.7%"], [0.5, "hours", "30 min"], [1.25, "hours", "1.3 h"], [72, "hours", "3 days"],
+    [0.0123, "USD", "$0.0123"], [12, "visits", "12 visits"],
+  ])("%s %s reads as %s", (value, unit, text) => expect(figure(value, unit)).toBe(text));
+  const measure = { code: "failure_rate", unit: "%", better: "lower", value: 10, before: 20 } as const;
+  test("a movement says whether it is better, except for spending", () => {
+    expect(movement(measure)).toEqual({ text: "Down from 20%, better", tone: "good" });
+    expect(movement({ ...measure, better: "higher" })?.tone).toBe("bad");
+    expect(movement({ ...measure, code: "ai_cost", unit: "USD" })).toEqual({ text: "Down from $20.00", tone: "neutral" });
+    expect(movement({ ...measure, value: 20 })?.text).toBe("No change");
+    expect(movement({ ...measure, value: null })?.text).toBe("Was 20%");
+    expect(movement({ ...measure, before: null })).toBeUndefined();
+  });
+  test("a target is a number with its unit, or words", () => {
+    const kpi = { name: "Speed", target: "Happy people", period: "monthly", direction: "at_most", unit: "" } as const;
+    expect(kpiTarget(kpi)).toBe("Happy people");
+    expect(kpiTarget({ ...kpi, goal: 2, measure: "response_hours" })).toBe("At most 2 hours");
+    expect(kpiTarget({ ...kpi, goal: 95, direction: "at_least", unit: "%" })).toBe("At least 95%");
+  });
+  test("the axis works for cents too", () => expect(scale(0.03).ticks.map((t) => Number(t.toFixed(4)))).toEqual([0.03, 0.02, 0.01, 0]));
+});
+
+group("governance", () => {
+  test("amounts and lengths of time", () => {
+    expect(amountOf({ amount: "1200.00", currency: "EUR" })?.replaceAll(/\s/g, " ")).toBe("EUR 1,200.00");
+    expect(amountOf({ amount: null, currency: null })).toBeUndefined();
+    expect([duration(72), duration(1), duration(30)]).toEqual(["3 days", "1 hour", "30 hours"]);
+  });
+  test("every new action has words", () => {
+    for (const action of ["message.sent", "tool.refused", "run.planned", "approval.changes_requested", "autonomy_rule.saved", "kpi_result.recorded"]) expect(ACTIONS[action]).toBeTruthy();
   });
 });

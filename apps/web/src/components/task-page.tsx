@@ -70,7 +70,7 @@ function TaskView({ task }: { task: TaskDetail }) {
       <div className="mb-6 space-y-3 empty:hidden">
         {status.error && <Notice tone="error">{status.error.message}</Notice>}
         {task.status === "in_review" && task.approval_id && (
-          <Notice tone="warn">Waiting for someone to approve the result. {can("approvals.read") && <Link href={`/w/${workspace.id}/approvals`} className="font-semibold underline underline-offset-4">Open approvals</Link>}</Notice>
+          <Notice tone="warn">Waiting for someone to approve the result. {can("approvals.read") && <Link href={`/w/${workspace.id}/approvals/${task.approval_id}`} className="font-semibold underline underline-offset-4">Open the approval</Link>}</Notice>
         )}
         {task.escalated_at && !finished && <Notice tone="warn">This is late and was passed on to the manager on {formatDateTime(task.escalated_at, workspace.timezone)}.</Notice>}
         {task.workflow_run_id && <Notice>This is a step of a workflow. <Link href={`/w/${workspace.id}/workflows/runs/${task.workflow_run_id}`} className="font-semibold underline underline-offset-4">See the run</Link></Notice>}

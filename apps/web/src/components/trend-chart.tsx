@@ -5,17 +5,17 @@ import type { Dashboard } from "@/lib/api/client";
 
 type Series<Row> = { label: string; fill: string; value: (row: Row) => number };
 
-/** Whole steps of 1, 2 or 5 times a power of ten, at most four of them. */
+/** Steps of 1, 2 or 5 times a power of ten, at most four of them. Whole ones unless all is below one. */
 export function scale(highest: number) {
-  let step = 1;
-  for (let power = 1; step * 4 < highest; power *= 10) step = [1, 2, 5, 10].map((n) => n * power).find((n) => n * 4 >= highest) ?? power * 10;
+  let step = highest > 0 && highest < 1 ? 1e-6 : 1;
+  for (let power = step; step * 4 < highest; power *= 10) step = [1, 2, 5, 10].map((n) => n * power).find((n) => n * 4 >= highest) ?? power * 10;
   const top = step * Math.max(1, Math.ceil(highest / step));
   return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => top - i * step) };
 }
 
-/** Bars for each day, with exact values on hover or focus, and as a table. */
-export function DayChart<Row extends { day: string }>({ days, series, caption, format = String }: {
-  days: Row[]; series: readonly Series<Row>[]; caption: string; format?: (value: number) => string;
+/** Bars for each day or week, with exact values on hover or focus, and as a table. */
+export function DayChart<Row extends { day: string }>({ days, series, caption, format = String, first = "Day" }: {
+  days: Row[]; series: readonly Series<Row>[]; caption: string; format?: (value: number) => string; first?: string;
 }) {
   const [active, setActive] = useState<number>();
   const [table, setTable] = useState(false);
@@ -39,7 +39,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
         <table className="mt-2 w-full text-sm tabular-nums">
           <caption className="sr-only">{caption}</caption>
           <thead className="border-line border-b text-left">
-            <tr><th scope="col" className="py-2">Day</th>{series.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr>
+            <tr><th scope="col" className="py-2">{first}</th>{series.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr>
           </thead>
           <tbody className="divide-line divide-y">
             {days.map((day) => (
@@ -60,7 +60,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
               {days.map((day, index) => (
                 <button
                   key={day.day} type="button"
-                  aria-label={`${formatDay(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
+                  aria-label={`${first === "Day" ? "" : `${first} `}${formatDay(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
                   onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}
                   className={`flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-px sm:px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
                 >
@@ -76,7 +76,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
                 className="border-line bg-surface pointer-events-none absolute -top-2 z-10 rounded-lg border px-3 py-2 text-sm shadow-lg"
                 style={active! < days.length / 2 ? { left: `${((active! + 1) / days.length) * 100}%` } : { right: `${(1 - active! / days.length) * 100}%` }}
               >
-                <p className="text-muted text-xs whitespace-nowrap">{formatDay(shown.day)}</p>
+                <p className="text-muted text-xs whitespace-nowrap">{first === "Day" ? "" : `${first} `}{formatDay(shown.day)}</p>
                 {series.map(({ label, fill, value }) => (
                   <p key={label} className="flex items-center gap-2 whitespace-nowrap">
                     <span className={`${fill} h-0.5 w-3`} /><strong className="tabular-nums">{format(value(shown))}</strong> {label.toLowerCase()}

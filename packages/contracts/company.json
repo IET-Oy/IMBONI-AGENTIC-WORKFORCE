@@ -15821,6 +15821,10 @@
               }
             ],
             "title": "Revised By Id"
+          },
+          "can_revise": {
+            "type": "boolean",
+            "title": "Can Revise"
           }
         },
         "type": "object",
@@ -15861,7 +15865,8 @@
           "decider",
           "problem",
           "can_carry_out",
-          "revised_by_id"
+          "revised_by_id",
+          "can_revise"
         ],
         "title": "ApprovalDetail"
       },

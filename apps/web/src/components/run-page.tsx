@@ -64,7 +64,7 @@ function RunView({ run }: { run: RunDetail }) {
         {waiting && (
           <Notice tone="warn">
             It asked for approval and does nothing more until someone decides.{" "}
-            <Link href={`/w/${workspace.id}/approvals`} className="font-semibold underline underline-offset-4">Open approvals</Link>
+            <Link href={`/w/${workspace.id}/approvals/${waiting?.approval_id ?? ""}`} className="font-semibold underline underline-offset-4">Open the approval</Link>
           </Notice>
         )}
       </div>

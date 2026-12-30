@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { DocumentChoices, Group, KpiFields, Lines, StatusBadge, useCatalogue } from "@/components/agent-fields";
-import { BulletList, EditableCard, Fact, Facts, KpiList } from "@/components/agent-page";
+import { BulletList, EditableCard, Fact, Facts, KpiList, ProgressLink } from "@/components/agent-page";
 import { Portrait } from "@/components/portrait";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button, buttonClass } from "@ui/button";
@@ -48,6 +48,7 @@ function DepartmentView({ department }: { department: DepartmentDetail }) {
               <Fact label="Objectives">{BulletList({ items: department.objectives })}</Fact>
               <Fact label="KPIs">{department.kpis.length > 0 && <KpiList items={department.kpis} />}</Fact>
             </Facts>
+            <ProgressLink query={`department=${department.id}`} />
           </EditableCard>
           <EditableCard title={SECTIONS.procedures} onEdit={edit("procedures")}>
             {department.procedures.length === 0 ? <p className="text-muted text-sm">No procedures yet.</p> : department.procedures.map((procedure, i) => (

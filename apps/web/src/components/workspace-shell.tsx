@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, KeyRound, LayoutDashboard, ListTodo, MessagesSquare, Network, Plug, Plus,
+  Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, MessagesSquare, Network, Plug, Plus,
   ScrollText, Settings, ShieldCheck, SlidersHorizontal, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,6 +29,7 @@ const NAV: { label: string; items: Item[] }[] = [
       { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
       { path: "/messages", label: "Messages", icon: MessagesSquare, needs: "messages.read", primary: true },
       { path: "/documents", label: "Documents", icon: FileText, needs: "documents.read" },
+      { path: "/performance", label: "Performance", icon: Gauge, needs: "reports.read" },
       { path: "/reports", label: "Reports", icon: ChartNoAxesColumn, needs: "reports.read" },
     ],
   },
@@ -44,6 +45,7 @@ const NAV: { label: string; items: Item[] }[] = [
     label: "Company",
     items: [
       { path: "/roles", label: "Roles", icon: KeyRound },
+      { path: "/governance", label: "Governance", icon: Scale, needs: "agents.read" },
       { path: "/ai", label: "AI settings", icon: SlidersHorizontal, needs: "ai.manage" },
       { path: "/integrations", label: "Integrations", icon: Plug },
       { path: "/audit", label: "Audit log", icon: ScrollText, needs: "audit.read" },

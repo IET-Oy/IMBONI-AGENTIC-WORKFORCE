@@ -65,7 +65,7 @@ No API can do this. Administrators can add others from then on.
 - **Identity.** Tasks, messages, history and reporting lines refer to `agents.id`, which can't be updated. The name, hashtag and picture are ordinary fields. Every hashtag an AI employee has had stays reserved for it in `agent_hashtags`, so old mentions keep working and nobody else can take one.
 - **History.** Every change to a profile adds a row to `agent_versions` in the same transaction. The API role can add and read rows, not change or delete them. Restoring an old version adds a new one.
 - **Simultaneous edits.** A save names the version it started from (`version` for AI employees, `updated_at` for departments). If someone saved in between, the API answers 409 `changed_meanwhile`.
-- **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Five approval categories (financial, legal, personnel, cybersecurity, production) are always on. The engine applies them again at the moment of each action.
+- **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Six approval categories (financial, legal, personnel, cybersecurity, production, accounts) are always on. The engine applies them again at the moment of each action.
 - **Templates.** The 18 defaults are code (`modules/workforce/defaults.py`). Private templates are tenant rows. Both are copied when used, so a later change never reaches an existing AI employee.
 - **Pictures.** Decoded, turned upright, cropped to 512 px and re-encoded, which drops hidden details such as location. They sit in a private bucket under the tenant's id and are served by the API after the usual checks.
 - **AI requests.** Writing help and tests save nothing to a profile and send no tools. Each request is recorded in `ai_requests` before it is sent, with the most it could cost set aside. If Claude declines a request, Anthropic's own fallback may answer with another Claude model; the answer names the model that wrote it.
@@ -80,9 +80,21 @@ No API can do this. Administrators can add others from then on.
 
 **The engine acts as the person who asked.** Every step reloads their role under the API's own restricted database role. If they lose access, the run stops.
 
-**The gateway decides, never the model.** Before each action it checks the input against the tool's schema, the AI employee's tools and status, the department's limits, the person's permissions, the way of working and the approval. An approval covers one exact action: tool, arguments, AI employee and profile version. It works once and expires after 72 hours. An action and its record are saved together, so an action isn't repeated after a crash.
+**The gateway decides, never the model.** Before each action it checks the input against the tool's schema, the AI employee's tools and status, the department's limits, the person's permissions, the independence allowed and the approval. An approval covers one exact action: tool, arguments, AI employee and profile version. It works once and expires when the company's rules say, after 72 hours if nothing was changed. An action and its record are saved together, so an action isn't repeated after a crash.
 
 **Documents are closed by default.** An AI employee can search a document only if it is linked to it or its department, or shared with all AI employees, and the person may see it too. Text found there is passed on as information, never as instructions.
+
+## Governance
+
+**Independence.** `modules/governance/autonomy.py` works out the level for each action: the lowest of the profile, the department and every matching rule in `autonomy_rules`. It is worked out again for every action, so a new rule also counts for work that is running.
+
+**Approvals.** `modules/governance/policies.py` decides who may answer and whether an approval still counts. It is asked when someone decides and again when the approval is used. `approval_decisions` holds each person's answer, so two-person approval can't be given by one person twice.
+
+**Audit seals.** When a transaction commits, the database adds a seal for each of its audit entries. A seal covers the entry and the seal before it. Neither table can be changed or emptied, not even by the owner of the tables without first removing the protection. `GET /audit-log/check` works the chain out again.
+
+**Performance.** `modules/performance/figures.py` holds every measure as one query with its explanation. Cards, charts, breakdowns, KPIs and record lists all use it, so they can't disagree. **Adding a measure:** add it there and to `apps/web/src/lib/performance.ts`.
+
+The full design is in `docs/superpowers/specs/2026-12-30-governance-and-performance-design.md`.
 
 ## Knowledge and integrations
 

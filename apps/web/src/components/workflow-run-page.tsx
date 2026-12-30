@@ -137,7 +137,7 @@ function Step({ step, chosen }: { step: WorkflowStep; chosen: boolean }) {
       <div className="flex flex-wrap gap-x-4">
         {step.task_id && can("tasks.read") && <Link className={link} href={`/w/${workspace.id}/tasks/${step.task_id}`}>See the task</Link>}
         {step.execution_id && can("executions.read") && <Link className={link} href={`/w/${workspace.id}/work/${step.execution_id}`}>See the AI work</Link>}
-        {step.approval_id && step.status === "waiting" && can("approvals.read") && <Link className={link} href={`/w/${workspace.id}/approvals`}>Open approvals</Link>}
+        {step.approval_id && step.status === "waiting" && can("approvals.read") && <Link className={link} href={`/w/${workspace.id}/approvals/${step.approval_id}`}>Open the approval</Link>}
       </div>
       {(step.input || step.output) && (
         <details open={chosen || undefined}>

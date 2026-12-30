@@ -16,7 +16,7 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 
 from imboni.adapters.webhooks import TIMEOUT, Delivery, Target, Webhooks
-from imboni.core.context import WorkspaceContext, load_context
+from imboni.core.context import LOCK_COMPANY, WorkspaceContext, load_context
 from imboni.core.db import Pool, fetch_all, fetch_one, set_tenant, user_transaction
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
@@ -97,9 +97,7 @@ async def as_requester(scope: SystemScope, user_id: UUID, workflow: str) -> Work
 
 async def _lock_run(scope: SystemScope, run_id: UUID) -> dict[str, Any]:
     """The company first and then the run, the same order as everywhere else."""
-    await scope.conn.execute(
-        "select 1 from app.tenants where id = %s for update", (scope.tenant_id,)
-    )
+    await scope.conn.execute(LOCK_COMPANY, (scope.tenant_id,))
     row = await fetch_one(
         scope.conn,
         "select r.*, w.name as workflow_name, v.graph from app.workflow_runs r"

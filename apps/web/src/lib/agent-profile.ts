@@ -14,7 +14,7 @@ export function toProfile(agent: Agent): AgentProfile {
 }
 
 const filled = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
-const filledKpis = (kpis: Kpi[]) => kpis.filter((kpi) => kpi.name.trim() || kpi.target.trim());
+const filledKpis = (kpis: Kpi[]) => kpis.filter((kpi) => kpi.name.trim() || kpi.target?.trim() || kpi.measure);
 
 /** Lists are edited as text, one item per line. Empty lines go just before saving. */
 export const cleanProfile = (profile: AgentProfile): AgentProfile => ({

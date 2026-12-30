@@ -56,6 +56,24 @@ export const approvalsQuery = (id: string, query: QueryOf<"listApprovals">) =>
   list(id, "approvals", query, () =>
     unwrap(api.GET("/v1/workspaces/{workspace_id}/approvals", { params: { path: at(id), query } })));
 
+export const approvalQuery = (id: string, approval_id: string) => ({
+  ...list(id, "approval", { approval_id }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/approvals/{approval_id}", { params: { path: { ...at(id), approval_id } } }))),
+  refetchInterval: 30_000,
+});
+
+export const governanceQuery = (id: string) =>
+  list(id, "governance", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/governance", { params: { path: at(id) } })));
+
+export const performanceQuery = (id: string, query: QueryOf<"getPerformance">) =>
+  list(id, "performance", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/performance", { params: { path: at(id), query } })));
+
+export const performanceRecordsQuery = (id: string, query: QueryOf<"listPerformanceRecords">) =>
+  list(id, "performance-records", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/performance/records", { params: { path: at(id), query } })));
+
+export const kpiResultsQuery = (id: string, query: QueryOf<"listKpiResults">) =>
+  list(id, "kpi-results", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/performance/kpi-results", { params: { path: at(id), query } })));
+
 export const reportsQuery = (id: string, query: QueryOf<"listReports">) =>
   list(id, "reports", query, () =>
     unwrap(api.GET("/v1/workspaces/{workspace_id}/reports", { params: { path: at(id), query } })));

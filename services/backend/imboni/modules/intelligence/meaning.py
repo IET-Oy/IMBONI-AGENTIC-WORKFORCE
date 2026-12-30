@@ -14,7 +14,7 @@ from imboni.ai.embedding import (
     estimated_tokens,
 )
 from imboni.ai.types import Problem, ProviderError
-from imboni.core.context import Scope
+from imboni.core.context import LOCK_COMPANY, Scope
 from imboni.core.db import fetch_one
 from imboni.core.errors import AppError
 from imboni.modules.intelligence.connections import AI, connections, key_of
@@ -44,9 +44,7 @@ async def _reserve(
     most: int,
 ) -> tuple[UUID, str]:
     async with session.open() as scope:
-        await scope.conn.execute(
-            "select 1 from app.tenants where id = %s for update", (scope.tenant_id,)
-        )
+        await scope.conn.execute(LOCK_COMPANY, (scope.tenant_id,))
         await require_not_paused(scope)
         connection = (await connections(scope, ai.providers))[provider]
         if not connection.usable:

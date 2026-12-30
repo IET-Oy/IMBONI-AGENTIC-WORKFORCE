@@ -11,6 +11,7 @@ import { suggestHashtag } from "@/lib/agent-profile";
 import { api, unwrap, type Agent, type AgentProfile, type Kpi } from "@/lib/api/client";
 import { catalogueQuery, documentsQuery } from "@/lib/api/queries";
 import { words } from "@/lib/labels";
+import { LOWER_IS_BETTER, MEASURE_UNITS, MEASURES } from "@/lib/performance";
 import { useAgentOptions, useDepartmentOptions, usePeopleOptions } from "@/lib/options";
 
 /** The same fields serve the wizard and the profile page. `agent` is set when it already exists. */
@@ -79,21 +80,43 @@ export function DocumentChoices({ value, onChange, current, hint }: { value: str
   );
 }
 
+const KPI_KINDS = [...Object.entries(MEASURES).map(([value, label]) => ({ value, label: `Imboni counts: ${label.toLowerCase().replace(/^ai/, "AI")}` })), { value: "number", label: "People record a number" }, { value: "words", label: "People judge it, target in words" }];
+
 export function KpiFields({ value, onChange }: { value: Kpi[]; onChange: (value: Kpi[]) => void }) {
   const set = (index: number, change: Partial<Kpi>) => onChange(value.map((kpi, i) => (i === index ? { ...kpi, ...change } : kpi)));
+  const choose = (index: number, kind: string) => {
+    const measure = kind in MEASURES ? (kind as Kpi["measure"]) : null;
+    const goal = kind === "words" ? null : value[index]?.goal ?? 0;
+    set(index, { measure, goal, unit: "", target: "", ...(measure && { direction: LOWER_IS_BETTER.has(measure) ? "at_most" : "at_least", name: value[index]?.name || MEASURES[measure] }) });
+  };
   return (
-    <Group legend="KPIs and targets" hint="Targets you set. Progress isn't measured automatically yet.">
+    <Group legend="KPIs and targets" hint="Imboni counts some from its own records. For the rest, someone records the results under Performance.">
       <ul className="space-y-3">
-        {value.map((kpi, index) => (
-          <li key={index} className="border-line grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><TextField label={`KPI ${index + 1}`} value={kpi.name} onChange={(e) => set(index, { name: e.target.value })} minLength={2} maxLength={120} required /></div>
-            <TextField label="Target" value={kpi.target} onChange={(e) => set(index, { target: e.target.value })} maxLength={120} required />
-            <SelectField label="Measured" options={choices(PERIODS)} value={kpi.period} onChange={(e) => set(index, { period: e.target.value as Kpi["period"] })} />
-            <Button variant="quiet" className="justify-self-start sm:col-span-2" aria-label={`Remove KPI ${index + 1}`} onClick={() => onChange(value.filter((_, i) => i !== index))}><Trash2 aria-hidden className="size-4" /> Remove</Button>
-          </li>
-        ))}
+        {value.map((kpi, index) => {
+          const kind = kpi.measure ?? (kpi.goal === null || kpi.goal === undefined ? "words" : "number");
+          return (
+            <li key={kpi.id ?? index} className="border-line grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
+              <div className="sm:col-span-2"><TextField label={`KPI ${index + 1}`} value={kpi.name} onChange={(e) => set(index, { name: e.target.value })} minLength={2} maxLength={120} required /></div>
+              <SelectField label="How it's measured" options={KPI_KINDS} value={kind} onChange={(e) => choose(index, e.target.value)} />
+              <SelectField label="Period" options={choices(PERIODS)} value={kpi.period} onChange={(e) => set(index, { period: e.target.value as Kpi["period"] })} />
+              {kind === "words" ? (
+                <div className="sm:col-span-2"><TextField label="Target" value={kpi.target} onChange={(e) => set(index, { target: e.target.value })} maxLength={120} required /></div>
+              ) : (
+                <>
+                  <SelectField label="Target" options={[{ value: "at_least", label: "At least" }, { value: "at_most", label: "At most" }]} value={kpi.direction} onChange={(e) => set(index, { direction: e.target.value as Kpi["direction"] })} />
+                  <TextField
+                    label={kpi.measure && MEASURE_UNITS[kpi.measure] ? `Goal (${MEASURE_UNITS[kpi.measure]})` : "Goal"} type="number" min={0} step="any" required defaultValue={kpi.goal ?? undefined}
+                    onChange={(e) => Number.isFinite(e.target.valueAsNumber) && set(index, { goal: e.target.valueAsNumber })}
+                  />
+                  {!kpi.measure && <TextField label="Unit (optional)" value={kpi.unit} onChange={(e) => set(index, { unit: e.target.value })} maxLength={20} hint="For example visits, % or EUR" />}
+                </>
+              )}
+              <Button variant="quiet" className="justify-self-start sm:col-span-2" aria-label={`Remove KPI ${index + 1}`} onClick={() => onChange(value.filter((_, i) => i !== index))}><Trash2 aria-hidden className="size-4" /> Remove</Button>
+            </li>
+          );
+        })}
       </ul>
-      {value.length < 15 && <Button variant="secondary" className="mt-3" onClick={() => onChange([...value, { name: "", target: "", period: "monthly" }])}><Plus aria-hidden className="size-4" /> Add a KPI</Button>}
+      {value.length < 15 && <Button variant="secondary" className="mt-3" onClick={() => onChange([...value, { id: crypto.randomUUID(), name: "", target: "", period: "monthly", measure: null, goal: null, direction: "at_least", unit: "" }])}><Plus aria-hidden className="size-4" /> Add a KPI</Button>}
     </Group>
   );
 }

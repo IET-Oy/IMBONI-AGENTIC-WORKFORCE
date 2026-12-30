@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from imboni.core.context import WorkspaceContext
+from imboni.core.context import LOCK_COMPANY, WorkspaceContext
 from imboni.core.db import Pool, fetch_one, set_tenant, user_transaction
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
@@ -29,7 +29,7 @@ async def begin(pool: Pool, claim: StartClaim) -> None:
         # The company comes from the database's own claim function, never from outside.
         await set_tenant(conn, claim.tenant_id)
         scope = SystemScope(conn, claim.tenant_id)
-        await conn.execute("select 1 from app.tenants where id = %s for update", (claim.tenant_id,))
+        await conn.execute(LOCK_COMPANY, (claim.tenant_id,))
         row = await fetch_one(
             conn,
             "select s.*, w.name, w.active_version_id, w.budget_micros, w.run_hours, w.event_kind,"

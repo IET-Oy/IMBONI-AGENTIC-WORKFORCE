@@ -55,7 +55,7 @@ const EMPTY: { [K in Kind]: () => Omit<NodeOf<K>, "id" | "name" | "x" | "y" | "t
   transform: () => ({ steps: [] }),
   notification: () => ({ to: "requester", member_id: null, department_id: null, message: "" }),
   condition: () => ({ match: "all", rules: [{ value: "", operator: "equals", compare: "" }] }),
-  approval: () => ({ title: "", details: "", department_id: null, someone_else: false, wait_hours: null }),
+  approval: () => ({ title: "", details: "", action_type: "other", department_id: null, someone_else: false, wait_hours: null }),
   delay: () => ({ amount: 1, unit: "hours" }),
   end: () => ({ outcome: "success", message: "" }),
 };
