@@ -320,7 +320,7 @@ def test_the_default_team(owner):
             [agent["biography"], agent["job_description"], agent["system_instructions"]]
         )
         assert agent["display_name"] not in written
-        assert (agent["status"], agent["missing"], agent["autonomy"]) == ("draft", [], "advisory")
+        assert (agent["status"], agent["missing"], agent["autonomy"]) == ("draft", [], "assisted")
 
 
 def test_templates_are_copies(owner):

@@ -1,6 +1,7 @@
 """One company must never reach another company's data, at the API or in the database."""
 
 import uuid
+from datetime import date, timedelta
 
 import httpx
 import psycopg
@@ -119,6 +120,7 @@ def fill(account, admin_db):
     ids |= fill_workflow(account, admin_db, ids)
     ids |= fill_integration(account, admin_db, ids)
     ids |= fill_billing(account, admin_db)
+    ids |= fill_records(account, admin_db, ids)
     account.add(
         f"/channels/{channel}/messages", body="Secret message for #ada", document_ids=[document]
     )
@@ -129,6 +131,38 @@ def fill(account, admin_db):
     )
     admin_db.execute("select app.worker_record_usage()")
     return ids
+
+
+def fill_records(account, admin_db, ids):
+    """A record, a document that an AI employee waits for, and a system that may be checked."""
+    register = account.add(
+        "/registers",
+        name="Secret register",
+        department_id=ids["department_id"],
+        fields=[{"key": "price", "name": "Price", "kind": "number"}],
+    )["id"]
+    record = account.add(
+        f"/registers/{register}/records", title="Secret record", values={"price": 5}
+    )["id"]
+    systems = account.add(
+        "/governance/systems",
+        name="Secret system",
+        kind="server",
+        scope="Read its logs",
+        valid_until=str(date.today() + timedelta(days=5)),
+        confirmed=True,
+    )
+    request = admin_db.execute(
+        "insert into app.document_requests (tenant_id, execution_id, task_id, agent_id,"
+        " requested_from, title) values (%s, %s, %s, %s, %s, 'Secret receipt') returning id",
+        (account.workspace, ids["execution_id"], ids["task_id"], ids["agent_id"], account.id),
+    ).fetchone()["id"]
+    return {
+        "register_id": register,
+        "record_id": record,
+        "system_id": systems[0]["id"],
+        "request_id": request,
+    }
 
 
 def fill_billing(account, admin_db):
@@ -457,6 +491,16 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/initiatives/{initiative_id}/reports/{executive_report_id}/review": {
             "decision": "accepted"
         },
+        "/tasks/{task_id}/ask": {"message": "Taken"},
+        "/agents/{agent_id}/conversations": {"message": "Taken"},
+        "/document-requests/{request_id}/answer": {"note": "Taken"},
+        "/registers/{register_id}": {
+            "name": "Taken",
+            "department_id": ids["department_id"],
+            "fields": [{"key": "a", "name": "A"}],
+        },
+        "/registers/{register_id}/records": {"title": "Taken"},
+        "/registers/{register_id}/records/{record_id}": {"title": "Taken", "version": 1},
         "/tasks/{task_id}/progress": {"progress": 50},
         "/tasks/{task_id}/comments": {"body": "Taken"},
         "/tasks/{task_id}/documents": {"document_id": ids["document_id"], "kind": "attachment"},
@@ -515,6 +559,7 @@ def test_records_cannot_be_linked_to_another_company(owner, sign_up, admin_db):
         ("POST", "/tasks", {"title": "Task", "depends_on": [ids["task_id"]]}),
         ("POST", "/projects", {"name": "Project", **foreign}),
         ("POST", "/workflows", {"name": "Workflow", **foreign}),
+        ("POST", "/registers", {"name": "List", "fields": [{"key": "a", "name": "A"}], **foreign}),
         ("POST", "/departments", {"name": "Ops", "parent_id": ids["department_id"]}),
         ("POST", "/departments", {"name": "Ops", "document_ids": [ids["document_id"]]}),
         ("POST", "/departments", {"name": "Ops", "manager_member_id": ids["member_id"]}),

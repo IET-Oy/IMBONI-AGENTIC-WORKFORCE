@@ -111,6 +111,12 @@ class AgentProfile(BaseModel):
     # What it has to know, whether or not a document says it yet.
     knowledge_needs: Lines = []
     system_instructions: Annotated[str, text(10000)] = ""
+    # The reports people expect from it, and how often.
+    reports_due: Lines = []
+    # When it stops and brings in a person.
+    escalate_when: Lines = []
+    # Imboni adds this to every result, draft and answer it writes.
+    notice: Annotated[str, text(500)] = ""
     tone: Tone = "professional"
     detail: Detail = "balanced"
     language: Annotated[str, text(60)] = ""
@@ -151,6 +157,9 @@ CONFIG = (
     "knowledge_notes",
     "knowledge_needs",
     "system_instructions",
+    "reports_due",
+    "escalate_when",
+    "notice",
     "tone",
     "detail",
     "language",
@@ -169,7 +178,11 @@ FROM_TEMPLATE = (
     "job_description",
     "responsibilities",
     "skills",
+    "knowledge_needs",
     "system_instructions",
+    "reports_due",
+    "escalate_when",
+    "notice",
     "tone",
     "detail",
     "tools",

@@ -102,7 +102,7 @@ No API can do this. Administrators can add others from then on.
 - **History.** Every change to a profile adds a row to `agent_versions` in the same transaction. The API role can add and read rows, not change or delete them. Restoring an old version adds a new one.
 - **Simultaneous edits.** A save names the version it started from (`version` for AI employees, `updated_at` for departments). If someone saved in between, the API answers 409 `changed_meanwhile`.
 - **Limits.** The effective limits are the stricter of the profile and its department, worked out by the server. Six approval categories (financial, legal, personnel, cybersecurity, production, accounts) are always on. The engine applies them again at the moment of each action.
-- **Templates.** The 18 defaults are code (`modules/workforce/defaults.py`). Private templates are tenant rows. Both are copied when used, so a later change never reaches an existing AI employee.
+- **Templates.** The 18 defaults are code (`modules/workforce/default_agents.py`). Private templates are tenant rows. Both are copied when used, so a later change never reaches an existing AI employee.
 - **Pictures.** Decoded, turned upright, cropped to 512 px and re-encoded, which drops hidden details such as location. They sit in a private bucket under the tenant's id and are served by the API after the usual checks.
 - **The assistant** (`modules/workforce/generator.py`) gets short codes for the company's departments, tools, files and managers, never ids or people's names. The server maps the codes back, drops what doesn't exist and says so. It can't propose more freedom than "assisted" or remove an approval that people chose. Every answer is kept in `agent_proposals`.
 - **Review.** Nothing the assistant wrote works before a person has reviewed it. `agents.py` refuses with 409 `review_needed`, a review counts only for the version that was shown, and the constraint `agents_reviewed` refuses it in the database too. Copies and templates carry the proposal along, so each needs its own review.
@@ -124,7 +124,15 @@ No API can do this. Administrators can add others from then on.
 
 **Documents are closed by default.** An AI employee can search a document only if it is linked to it or its department, or shared with all AI employees, and the person may see it too. Text found there is passed on as information, never as instructions.
 
+**Conversations** are tasks. `POST /agents/{id}/conversations` makes one and starts a run; `POST /tasks/{id}/ask` writes a comment and starts another. The answer is a comment by the AI employee.
+
+**Waiting for a file.** `documents.request` saves a request and parks the run, like an approval. Answering it links the file to the task, and the run goes on once the file has been read. If a person says there is none, the run is told so.
+
+**Records** (`modules/records`) are lists with typed fields. Values are checked in `fields.py` against the list. A list is visible to its department or to everyone who may read records, in the API and in RLS. The gateway hides what a run read there from people who may not see that list.
+
 ## Governance
+
+**Authorised systems.** Security tools and security proposals name an entry of `authorised_systems`. It is checked when the action is proposed and again when an approval is used, so withdrawing one also stops what was approved. `adapters/site_check.py` opens only public https addresses, and only the first page.
 
 **Independence.** `modules/governance/autonomy.py` works out the level for each action: the lowest of the profile, the department and every matching rule in `autonomy_rules`. It is worked out again for every action, so a new rule also counts for work that is running.
 

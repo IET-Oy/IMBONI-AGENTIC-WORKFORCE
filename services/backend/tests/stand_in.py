@@ -200,6 +200,25 @@ def drawing() -> str:
     return base64.b64encode(out.getvalue()).decode()
 
 
+def expenses(asked: Asked, done: list[str]) -> Say:
+    """Asks for a missing receipt, reads it and writes the claim into the department's records."""
+    if "documents_request" not in done:
+        wanted = {"title": "Receipt of the train ticket", "reason": "The claim has no receipt."}
+        return Say(calls=[("documents_request", wanted)])
+    if "documents_search" not in done:
+        return Say(calls=[("documents_search", {"query": "receipt"})])
+    if "records_read" not in done:
+        return Say(calls=[("records_read", {"register_id": None, "words": None})])
+    if "records_save" not in done:
+        listed = json.loads(dict(asked.results)["records_read"])["registers"]
+        register = next(r for r in listed if r["name"] == "Expenses")
+        claim = {"register_id": register["id"], "record_id": None, "version": None}
+        claim |= {"title": "Train to Mombasa", "why": "Simulated reason: it is a new claim."}
+        values = [{"field": "amount", "value": "41"}, {"field": "claimed_by", "value": "Baraka"}]
+        return Say(calls=[("records_save", claim | {"values": values})])
+    return result("Simulated result: the claim matches its receipt.", refs(asked)[:2])
+
+
 def helpful(asked: Asked) -> Say:
     """The script for browser tests: search, draft, post if there is a channel to post in."""
     time.sleep(0.2)
@@ -223,6 +242,9 @@ def helpful(asked: Asked) -> Say:
     )
     if service is None:
         usable.remove("integrations_read")
+    # A post waits for a person, so only the test about posting makes one.
+    if not re.search(r"Task: .*campaign", asked.prompt):
+        usable.remove("messages_post")
     if asked.planning:
         named = asked.prompt.rsplit("Tools you can plan with:", 1)[1]
         return plan(*[t for t in usable if t in named])
@@ -257,8 +279,11 @@ def helpful(asked: Asked) -> Say:
                 "amount": 1200.0,
                 "currency": "EUR",
                 "risk": "low",
+                "system_id": None,
             }
             return Say(calls=[("actions_propose", payment)])
+    if "records_save" in asked.tools and "expenses" in title.lower():
+        return expenses(asked, done)
     for tool in usable:
         if tool in asked.tools and tool not in done:
             return Say(calls=[(tool, arguments[tool])])

@@ -45,13 +45,14 @@ async def insert(
     category: str,
     complexity: str,
     parent: dict[str, Any] | None = None,
+    comment_id: UUID | None = None,
 ) -> UUID:
     """Call with the company locked and the plan's limit checked."""
     execution_id = uuid4()
     await ctx.conn.execute(
         "insert into app.executions (id, tenant_id, task_id, agent_id, department_id, parent_id,"
-        " root_id, depth, requested_by, instruction, category, complexity)"
-        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " root_id, depth, requested_by, instruction, category, complexity, comment_id)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             execution_id,
             ctx.tenant_id,
@@ -65,6 +66,7 @@ async def insert(
             instruction,
             category,
             complexity,
+            comment_id,
         ),
     )
     return execution_id
@@ -113,6 +115,11 @@ async def _close_open_parts(scope: Scope, execution_id: UUID) -> None:
     """Withdraws questions nobody needs to answer now, and stops work passed to colleagues."""
     await scope.conn.execute(
         "update app.approvals set status = 'withdrawn', decided_at = now()"
+        " where tenant_id = %s and execution_id = %s and status = 'pending'",
+        (scope.tenant_id, execution_id),
+    )
+    await scope.conn.execute(
+        "update app.document_requests set status = 'withdrawn', answered_at = now()"
         " where tenant_id = %s and execution_id = %s and status = 'pending'",
         (scope.tenant_id, execution_id),
     )
@@ -249,7 +256,14 @@ async def wait(scope: Scope, execution_id: UUID) -> None:
         scope.conn,
         "select exists (select from app.tool_calls c join app.approvals a on a.id = c.approval_id"  # noqa: S608
         " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
-        " and c.status = 'waiting_approval' and a.status = 'pending') as person,"
+        " and c.status = 'waiting_approval' and a.status = 'pending') or"
+        " exists (select from app.tool_calls c"
+        " join app.document_requests q on q.id = c.document_request_id"
+        " left join app.documents f on f.id = q.document_id"
+        " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
+        " and c.status = 'waiting_approval'"
+        # A file that was given can only be used once it has been checked and read.
+        " and (q.status = 'pending' or f.text_status = 'pending')) as person,"
         " exists (select from app.tool_calls c join app.executions e on e.id = c.child_execution_id"
         " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
         f" and c.status = 'waiting_colleague' and e.status in {LIVE}) as colleague",

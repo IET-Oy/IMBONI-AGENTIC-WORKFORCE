@@ -14,7 +14,7 @@ import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { useUrlState } from "@ui/use-url-state";
 import { money } from "@/lib/ai";
-import { api, unwrap, type Run, type RunDetail, type Task } from "@/lib/api/client";
+import { api, unwrap, type Agent, type Run, type RunDetail, type Task } from "@/lib/api/client";
 import { runsQuery, workspaceKey } from "@/lib/api/queries";
 import { useAgentOptions } from "@/lib/options";
 
@@ -94,6 +94,24 @@ export function StartWork({ task, onClose }: { task: Task; onClose: () => void }
         <SelectField label="Difficulty" name="complexity" options={COMPLEXITY} defaultValue="auto" hint="Only matters if its profile leaves the model open" />
       </div>
       <p className="text-muted text-sm">It works with your rights, and never more than its own profile allows. You can stop it at any time.</p>
+    </FormDialog>
+  );
+}
+
+/** Starts a conversation. It lives on as a task, so everything about it stays in one place. */
+export function TalkDialog({ agent, onClose }: { agent: Agent; onClose: () => void }) {
+  const { workspace } = useWorkspace();
+  const router = useRouter();
+  const save = useSave({
+    save: (values: FormValues) => unwrap(api.POST("/v1/workspaces/{workspace_id}/agents/{agent_id}/conversations", {
+      params: { path: { workspace_id: workspace.id, agent_id: agent.id } }, body: { message: values.text("message") },
+    })),
+    message: `${agent.display_name} is working on an answer`, refresh: workspaceKey(workspace.id),
+    onDone: (run: RunDetail) => { onClose(); router.push(`/w/${workspace.id}/tasks/${run.task_id}`); },
+  });
+  return (
+    <FormDialog title={`Talk to ${agent.display_name}`} submit="Send" saving={save} onSubmit={(values) => save.mutate(values)} onClose={onClose}>
+      <TextArea label="Your message" name="message" maxLength={5000} required hint="It answers in the conversation of a new task, with your rights and never more than its own." />
     </FormDialog>
   );
 }

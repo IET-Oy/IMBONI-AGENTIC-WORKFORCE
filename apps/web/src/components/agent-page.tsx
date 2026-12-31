@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ActionDialog, SectionDialog, type AgentAction, type Section } from "@/components/agent-actions";
@@ -9,7 +10,7 @@ import { ImproveDialog } from "@/components/agent-assistant";
 import { AgentStudio } from "@/components/agent-studio";
 import { MessageBody } from "@/components/messages";
 import { PictureDialog, Portrait } from "@/components/portrait";
-import { RunRow } from "@/components/runs";
+import { RunRow, TalkDialog } from "@/components/runs";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button, buttonClass } from "@ui/button";
 import { Badge, Card, EmptyState, Notice } from "@ui/feedback";
@@ -44,7 +45,7 @@ export function AgentPage({ agentId }: { agentId: string }) {
 function AgentView({ agent }: { agent: Agent }) {
   const { workspace, can, open } = useWorkspace();
   const url = useUrlState();
-  const [action, setAction] = useState<AgentAction | "picture" | "improve">();
+  const [action, setAction] = useState<AgentAction | "picture" | "improve" | "talk">();
   const manage = can("agents.manage") && open;
   const views = VIEWS.filter(([key]) => key !== "test" || manage);
   const view = views.find(([key]) => key === url.get("view"))?.[0] ?? "profile";
@@ -62,6 +63,7 @@ function AgentView({ agent }: { agent: Agent }) {
           </p>
           <StatusBadge status={agent.status} />
         </div>
+        {agent.status === "active" && can("executions.start") && open && <Button onClick={() => setAction("talk")}><MessageCircle aria-hidden className="size-4" /> Talk to {agent.display_name}</Button>}
       </header>
       {manage && (
         <div className="glass-plate mb-4 flex flex-wrap gap-2 rounded-xl p-3">
@@ -89,7 +91,8 @@ function AgentView({ agent }: { agent: Agent }) {
       {view === "history" && <History agent={agent} manage={manage} />}
       {action === "picture" && <PictureDialog agent={agent} onClose={() => setAction(undefined)} />}
       {action === "improve" && <ImproveDialog agent={agent} onClose={() => setAction(undefined)} />}
-      {action && action !== "picture" && action !== "improve" && <ActionDialog agent={agent} action={action} onClose={() => setAction(undefined)} />}
+      {action === "talk" && <TalkDialog agent={agent} onClose={() => setAction(undefined)} />}
+      {action && action !== "picture" && action !== "improve" && action !== "talk" && <ActionDialog agent={agent} action={action} onClose={() => setAction(undefined)} />}
     </>
   );
 }
@@ -147,6 +150,7 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
               <Fact label="Job description">{agent.job_description}</Fact>
               <Fact label="Responsibilities">{BulletList({ items: agent.responsibilities })}</Fact>
               <Fact label="Skills">{agent.skills.length > 0 && <span className="flex flex-wrap gap-2">{agent.skills.map((s) => <Badge key={s}>{s}</Badge>)}</span>}</Fact>
+              <Fact label="Reports it delivers">{BulletList({ items: agent.reports_due })}</Fact>
             </Facts>
           </EditableCard>
           <EditableCard title="Knowledge and instructions" onEdit={edit("knowledge")}>
@@ -195,6 +199,8 @@ function Profile({ agent, manage }: { agent: Agent; manage: boolean }) {
                 <Fact label="Less for some actions">{BulletList({ items: agent.limits.narrower.map((n) => `${n.tool ? toolName(n.tool) : n.action_type ? ACTION_TYPES[n.action_type] : ""}: ${levelName(n.max_autonomy)}`) })}</Fact>
               )}
               <Fact label="Always asks a person about"><BulletList items={agent.approval_categories.map((c) => catalogue?.approval_categories.find((a) => a.code === c)?.name ?? words(c))} /></Fact>
+              <Fact label="Turns to a person when">{BulletList({ items: agent.escalate_when })}</Fact>
+              {agent.notice && <Fact label="Note under its work">{agent.notice}</Fact>}
             </Facts>
           </EditableCard>
           <EditableCard title="Tools" onEdit={edit("tools")}>
@@ -297,7 +303,7 @@ function AgentTasks({ agent }: { agent: Agent }) {
             <ul className="divide-line divide-y text-sm">
               {data.items.map((task) => (
                 <li key={task.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
-                  <span className="min-w-0 font-medium wrap-break-word">{task.title}</span>
+                  <Link href={`/w/${workspace.id}/tasks/${task.id}`} className="min-w-0 py-1 font-medium wrap-break-word underline-offset-4 hover:underline">{task.title}</Link>
                   <span className="text-muted flex items-center gap-3">{task.due_on && `Due ${formatDay(task.due_on)}`} <Badge tone={task.is_overdue ? "bad" : "neutral"}>{task.is_overdue ? "Overdue" : words(task.status)}</Badge></span>
                 </li>
               ))}

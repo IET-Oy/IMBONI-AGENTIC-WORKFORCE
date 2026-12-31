@@ -2565,6 +2565,349 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/tasks/{task_id}/ask": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Ask On Task",
+        "operationId": "askOnTask",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/conversations": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Talk To Agent",
+        "operationId": "talkToAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/document-requests": {
+      "get": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "List Document Requests",
+        "operationId": "listDocumentRequests",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "waiting",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Waiting"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentRequest_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/document-requests/{request_id}/answer": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Answer Document Request",
+        "operationId": "answerDocumentRequest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRequest"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/executions": {
       "get": {
         "tags": [
@@ -6980,6 +7323,671 @@
                 }
               }
             }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/registers": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "List Registers",
+        "operationId": "listRegisters",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Register"
+                  },
+                  "title": "Response Listregisters"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Create Register",
+        "operationId": "createRegister",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRegister"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Register"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/registers/defaults": {
+      "post": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Add Defaults",
+        "operationId": "addDefaultRegisters",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/registers/{register_id}": {
+      "put": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Update Register",
+        "operationId": "updateRegister",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "register_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRegister"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Register"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Delete Register",
+        "operationId": "deleteRegister",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "register_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/registers/{register_id}/records": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "List Records",
+        "operationId": "listRecords",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "register_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Record_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Create Record",
+        "operationId": "createRecord",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "register_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/registers/{register_id}/records/{record_id}": {
+      "put": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Update Record",
+        "operationId": "updateRecord",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "register_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Delete Record",
+        "operationId": "deleteRecord",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "register_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "4XX": {
             "content": {
@@ -12421,6 +13429,210 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/governance/systems": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "List Systems",
+        "operationId": "listAuthorisedSystems",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthorisedSystem"
+                  },
+                  "title": "Response Listauthorisedsystems"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "Authorise System",
+        "operationId": "authoriseSystem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthoriseSystem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthorisedSystem"
+                  },
+                  "title": "Response Authorisesystem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/governance/systems/{system_id}/withdraw": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "summary": "Withdraw System",
+        "operationId": "withdrawAuthorisedSystem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "System Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthorisedSystem"
+                  },
+                  "title": "Response Withdrawauthorisedsystem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/dashboard": {
       "get": {
         "tags": [
@@ -15320,6 +16532,35 @@
             "title": "System Instructions",
             "default": ""
           },
+          "reports_due": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reports Due",
+            "default": []
+          },
+          "escalate_when": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Escalate When",
+            "default": []
+          },
+          "notice": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Notice",
+            "default": ""
+          },
           "tone": {
             "type": "string",
             "enum": [
@@ -15405,6 +16646,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -15940,6 +17184,35 @@
             "title": "System Instructions",
             "default": ""
           },
+          "reports_due": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reports Due",
+            "default": []
+          },
+          "escalate_when": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Escalate When",
+            "default": []
+          },
+          "notice": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Notice",
+            "default": ""
+          },
           "tone": {
             "type": "string",
             "enum": [
@@ -16025,6 +17298,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -16357,6 +17633,31 @@
           "rule"
         ],
         "title": "AllowedAgent"
+      },
+      "AnswerRequest": {
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "AnswerRequest"
       },
       "Approval": {
         "properties": {
@@ -17448,6 +18749,21 @@
         ],
         "title": "ApprovalVote"
       },
+      "Ask": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "Ask"
+      },
       "Attachment": {
         "properties": {
           "id": {
@@ -17624,6 +18940,131 @@
         ],
         "title": "AuditEntry"
       },
+      "AuthoriseSystem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "website",
+              "application",
+              "server",
+              "network",
+              "cloud",
+              "devices",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Address",
+            "default": ""
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Scope"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "scope",
+          "valid_until",
+          "confirmed"
+        ],
+        "title": "AuthoriseSystem"
+      },
+      "AuthorisedSystem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "website",
+              "application",
+              "server",
+              "network",
+              "cloud",
+              "devices",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "expired",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "authorised_by_name": {
+            "type": "string",
+            "title": "Authorised By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "address",
+          "scope",
+          "valid_until",
+          "status",
+          "authorised_by_name",
+          "created_at"
+        ],
+        "title": "AuthorisedSystem"
+      },
       "AutonomyRule": {
         "properties": {
           "department_id": {
@@ -17656,6 +19097,9 @@
                 "type": "string",
                 "enum": [
                   "documents.search",
+                  "documents.request",
+                  "records.read",
+                  "records.save",
                   "integrations.read",
                   "tasks.read",
                   "tasks.create",
@@ -18171,6 +19615,9 @@
                 "type": "string",
                 "enum": [
                   "documents.search",
+                  "documents.request",
+                  "records.read",
+                  "records.save",
                   "integrations.read",
                   "tasks.read",
                   "tasks.create",
@@ -18239,6 +19686,45 @@
         ],
         "title": "Ceiling"
       },
+      "ChangeRecord": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Values",
+            "default": {}
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "version"
+        ],
+        "title": "ChangeRecord"
+      },
       "Channel": {
         "properties": {
           "id": {
@@ -18287,6 +19773,9 @@
             "type": "string",
             "enum": [
               "documents.search",
+              "documents.request",
+              "records.read",
+              "records.save",
               "integrations.read",
               "tasks.read",
               "tasks.create",
@@ -19386,6 +20875,35 @@
             "title": "System Instructions",
             "default": ""
           },
+          "reports_due": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reports Due",
+            "default": []
+          },
+          "escalate_when": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Escalate When",
+            "default": []
+          },
+          "notice": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Notice",
+            "default": ""
+          },
           "tone": {
             "type": "string",
             "enum": [
@@ -19471,6 +20989,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -20300,6 +21821,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -20972,6 +22496,145 @@
         ],
         "title": "DocumentDetail"
       },
+      "DocumentRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "execution_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Execution Id"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "task_title": {
+            "type": "string",
+            "title": "Task Title"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "requested_from_name": {
+            "type": "string",
+            "title": "Requested From Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "received",
+              "not_available",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "reading": {
+            "type": "boolean",
+            "title": "Reading"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "answered_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered By Name"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "execution_id",
+          "task_id",
+          "task_title",
+          "agent_id",
+          "agent_name",
+          "requested_from_name",
+          "title",
+          "reason",
+          "status",
+          "document_id",
+          "document_name",
+          "reading",
+          "note",
+          "answered_by_name",
+          "answered_at",
+          "created_at",
+          "can_answer"
+        ],
+        "title": "DocumentRequest"
+      },
       "Draft": {
         "properties": {
           "id": {
@@ -21429,6 +23092,54 @@
         ],
         "title": "FailingStep"
       },
+      "Field": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "choice"
+            ],
+            "title": "Kind",
+            "default": "text"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "options": {
+            "items": {
+              "type": "string",
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Options",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "Field"
+      },
       "FieldInfo": {
         "properties": {
           "code": {
@@ -21580,6 +23291,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -21622,6 +23336,9 @@
             "type": "string",
             "enum": [
               "documents.search",
+              "documents.request",
+              "records.read",
+              "records.save",
               "integrations.read",
               "tasks.read",
               "tasks.create",
@@ -23662,6 +25379,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -23692,6 +25412,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -25046,6 +26769,37 @@
         ],
         "title": "Page[CollaborationMessage]"
       },
+      "Page_DocumentRequest_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRequest"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[DocumentRequest]"
+      },
       "Page_Document_": {
         "properties": {
           "items": {
@@ -25355,6 +27109,37 @@
           "page_size"
         ],
         "title": "Page[Project]"
+      },
+      "Page_Record_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Record]"
       },
       "Page_ReportSummary_": {
         "properties": {
@@ -26009,6 +27794,9 @@
           "workflows.read",
           "workflows.run",
           "workflows.manage",
+          "records.read",
+          "records.write",
+          "records.manage",
           "messages.read",
           "messages.send",
           "channels.manage",
@@ -26979,6 +28767,73 @@
         "title": "Reasons",
         "description": "Why, in one short sentence each."
       },
+      "Record": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "register_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Register Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          },
+          "updated_by_name": {
+            "type": "string",
+            "title": "Updated By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "register_id",
+          "title",
+          "values",
+          "version",
+          "created_by_name",
+          "updated_by_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Record"
+      },
       "RecordKpiResult": {
         "properties": {
           "department_id": {
@@ -27051,7 +28906,9 @@
               "run",
               "issue",
               "workflow",
-              "integration"
+              "integration",
+              "record",
+              "system"
             ],
             "title": "Type"
           },
@@ -27081,6 +28938,79 @@
           "did"
         ],
         "title": "RecordedAction"
+      },
+      "Register": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Department Id"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "department",
+              "company"
+            ],
+            "title": "Visibility",
+            "default": "department"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Fields"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "department_id",
+          "fields",
+          "id",
+          "department_name",
+          "records",
+          "can_write",
+          "can_manage"
+        ],
+        "title": "Register"
       },
       "RegisteredTool": {
         "properties": {
@@ -27126,7 +29056,8 @@
                   "ask",
                   "delegate",
                   "consult",
-                  "note"
+                  "note",
+                  "request"
                 ]
               },
               {
@@ -28327,6 +30258,13 @@
             "type": "array",
             "title": "Drafts"
           },
+          "document_requests": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRequest"
+            },
+            "type": "array",
+            "title": "Document Requests"
+          },
           "colleagues": {
             "items": {
               "$ref": "#/components/schemas/Run"
@@ -28368,6 +30306,7 @@
           "tool_calls",
           "model_calls",
           "drafts",
+          "document_requests",
           "colleagues"
         ],
         "title": "RunDetail"
@@ -28455,6 +30394,11 @@
             },
             "type": "array",
             "title": "Evidence"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": ""
           }
         },
         "type": "object",
@@ -28598,6 +30542,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -28997,6 +30944,87 @@
         ],
         "title": "SaveProject"
       },
+      "SaveRecord": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Values",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "SaveRecord"
+      },
+      "SaveRegister": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Department Id"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "department",
+              "company"
+            ],
+            "title": "Visibility",
+            "default": "department"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "department_id",
+          "fields"
+        ],
+        "title": "SaveRegister"
+      },
       "SaveRole": {
         "properties": {
           "name": {
@@ -29064,6 +31092,9 @@
                 "type": "string",
                 "enum": [
                   "documents.search",
+                  "documents.request",
+                  "records.read",
+                  "records.save",
                   "integrations.read",
                   "tasks.read",
                   "tasks.create",
@@ -29808,6 +31839,9 @@
             "type": "string",
             "enum": [
               "documents.search",
+              "documents.request",
+              "records.read",
+              "records.save",
               "integrations.read",
               "tasks.read",
               "tasks.create",
@@ -31516,6 +33550,9 @@
             "type": "string",
             "enum": [
               "documents.search",
+              "documents.request",
+              "records.read",
+              "records.save",
               "integrations.read",
               "tasks.read",
               "tasks.create",
@@ -31644,6 +33681,18 @@
             ],
             "title": "Child Execution Id"
           },
+          "document_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Request Id"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -31673,6 +33722,7 @@
           "output_hidden",
           "approval_id",
           "child_execution_id",
+          "document_request_id",
           "created_at",
           "finished_at"
         ],
@@ -31863,6 +33913,35 @@
             "title": "System Instructions",
             "default": ""
           },
+          "reports_due": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reports Due",
+            "default": []
+          },
+          "escalate_when": {
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Escalate When",
+            "default": []
+          },
+          "notice": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Notice",
+            "default": ""
+          },
           "tone": {
             "type": "string",
             "enum": [
@@ -31948,6 +34027,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",
@@ -32137,6 +34219,9 @@
               "type": "string",
               "enum": [
                 "documents.search",
+                "documents.request",
+                "records.read",
+                "records.save",
                 "integrations.read",
                 "tasks.read",
                 "tasks.create",

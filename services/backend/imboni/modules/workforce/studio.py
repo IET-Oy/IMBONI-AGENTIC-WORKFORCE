@@ -101,6 +101,11 @@ def compile_instructions(place: Place, profile: AgentProfile, limits: agents.Lim
         profile.knowledge_needs
         and "Your work needs this knowledge. Look it up, and say so if it is missing:\n"
         + lines(profile.knowledge_needs),
+        profile.reports_due and "Reports people expect from you:\n" + lines(profile.reports_due),
+        profile.escalate_when
+        and "Stop and bring in a person when:\n" + lines(profile.escalate_when),
+        profile.notice
+        and f"This is added to everything you write, so don't contradict it: {profile.notice}",
         profile.kpis
         and "Your targets:\n" + lines([f"{k.name}: {k.target} ({k.period})" for k in profile.kpis]),
         " ".join(part for part in style if part),

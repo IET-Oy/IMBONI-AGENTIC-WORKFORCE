@@ -16,6 +16,9 @@ AUTONOMY_ORDER: tuple[Autonomy, ...] = get_args(Autonomy)
 
 ToolCode = Literal[
     "documents.search",
+    "documents.request",
+    "records.read",
+    "records.save",
     "integrations.read",
     "tasks.read",
     "tasks.create",
@@ -105,6 +108,7 @@ ACTS: dict[ToolCode, Act] = {
     "tasks.create": Act(1, "internal_work"),
     "workflows.run": Act(1, "internal_work"),
     "messages.post": Act(1, "internal_message"),
+    "records.save": Act(1, "internal_work"),
 }
 
 
@@ -174,6 +178,10 @@ class Catalogue(BaseModel):
 IMPLEMENTED: frozenset[ToolCode] = frozenset(
     {
         "documents.search",
+        "documents.request",
+        "records.read",
+        "records.save",
+        "systems.monitor",
         "integrations.read",
         "tasks.read",
         "tasks.create",
@@ -188,6 +196,14 @@ IMPLEMENTED: frozenset[ToolCode] = frozenset(
 )
 _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
     ("documents.search", "Search documents", "Find facts in its knowledge sources", False),
+    (
+        "documents.request",
+        "Ask for documents",
+        "Ask a person for a missing file, wait for it and go on with it",
+        False,
+    ),
+    ("records.read", "Read records", "See its department's records and shared ones", False),
+    ("records.save", "Save records", "Add and change its department's records", False),
     (
         "integrations.read",
         "Read outside services",
@@ -223,7 +239,12 @@ _TOOLS: tuple[tuple[ToolCode, str, str, bool], ...] = (
     ("crm.update", "Update the CRM", "Read and change customer records", True),
     ("accounting.read", "Read the accounts", "See invoices, bills and balances", True),
     ("workflows.run", "Run workflows", "Start one of the company's active workflows", False),
-    ("systems.monitor", "Monitor systems", "Watch systems the company has authorised", True),
+    (
+        "systems.monitor",
+        "Check authorised systems",
+        "List the systems your company authorised, and look at its websites from outside",
+        True,
+    ),
 )
 TOOLS = [
     Tool(

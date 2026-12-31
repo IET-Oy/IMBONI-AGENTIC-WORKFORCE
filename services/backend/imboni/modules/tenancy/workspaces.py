@@ -8,6 +8,7 @@ from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
+from imboni.modules.records import service as records
 from imboni.modules.tenancy.schemas import (
     CreateWorkspace,
     SignInRules,
@@ -30,7 +31,9 @@ async def create(conn: Connection, user_id: UUID, body: CreateWorkspace) -> UUID
     workspace_id = UUID(str(row["id"]))
     # The person just became this company's owner.
     await set_tenant(conn, workspace_id)
-    await departments.add_defaults(await load_context(conn, workspace_id, user_id))
+    ctx = await load_context(conn, workspace_id, user_id)
+    await departments.add_defaults(ctx)
+    await records.add_defaults(ctx)
     return workspace_id
 
 

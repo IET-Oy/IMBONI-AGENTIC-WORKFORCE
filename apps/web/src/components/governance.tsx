@@ -4,9 +4,11 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useCatalogue } from "@/components/agent-fields";
 import { useToolName } from "@/components/ai-bits";
+import { AuthorisedSystems } from "@/components/authorised-systems";
+import { GovernanceSection as Section } from "@/components/governance-section";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
-import { Badge, Card, Notice, PageHeader } from "@ui/feedback";
+import { Badge, Notice, PageHeader } from "@ui/feedback";
 import { SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { QueryState } from "@ui/query-state";
@@ -27,21 +29,9 @@ export function Governance() {
     <>
       <PageHeader title="Governance" description="How independent AI employees may be, and who approves what they ask for." />
       <QueryState query={governance}>
-        {(data) => <div className="space-y-6"><Rules rules={data.rules} /><Policies policies={data.policies} /><Standing data={data} /></div>}
+        {(data) => <div className="space-y-6"><Rules rules={data.rules} /><Policies policies={data.policies} /><Standing data={data} /><AuthorisedSystems /></div>}
       </QueryState>
     </>
-  );
-}
-
-function Section({ title, about, action, children }: { title: string; about: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Card>
-      <div className="border-line flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
-        <div className="max-w-2xl min-w-0"><h2 className="font-semibold">{title}</h2><p className="text-muted mt-1 text-sm">{about}</p></div>
-        {action}
-      </div>
-      {children}
-    </Card>
   );
 }
 

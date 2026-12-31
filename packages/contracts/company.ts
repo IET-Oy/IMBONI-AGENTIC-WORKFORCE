@@ -508,6 +508,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/tasks/{task_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask On Task */
+        post: operations["askOnTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Talk To Agent */
+        post: operations["talkToAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/document-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Document Requests */
+        get: operations["listDocumentRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/document-requests/{request_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Document Request */
+        post: operations["answerDocumentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/executions": {
         parameters: {
             query?: never;
@@ -1379,6 +1447,95 @@ export interface paths {
         /** Draw Portrait */
         post: operations["drawPortrait"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Registers */
+        get: operations["listRegisters"];
+        put?: never;
+        /** Create Register */
+        post: operations["createRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/registers/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Defaults */
+        post: operations["addDefaultRegisters"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/registers/{register_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Register */
+        put: operations["updateRegister"];
+        post?: never;
+        /** Delete Register */
+        delete: operations["deleteRegister"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/registers/{register_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Records */
+        get: operations["listRecords"];
+        put?: never;
+        /** Create Record */
+        post: operations["createRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/registers/{register_id}/records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Record */
+        put: operations["updateRecord"];
+        post?: never;
+        /** Delete Record */
+        delete: operations["deleteRecord"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2300,6 +2457,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/governance/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Systems */
+        get: operations["listAuthorisedSystems"];
+        put?: never;
+        /** Authorise System */
+        post: operations["authoriseSystem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/governance/systems/{system_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw System */
+        post: operations["withdrawAuthorisedSystem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/dashboard": {
         parameters: {
             query?: never;
@@ -2964,6 +3156,21 @@ export interface components {
              */
             system_instructions: string;
             /**
+             * Reports Due
+             * @default []
+             */
+            reports_due: string[];
+            /**
+             * Escalate When
+             * @default []
+             */
+            escalate_when: string[];
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
              * Tone
              * @default professional
              * @enum {string}
@@ -2995,7 +3202,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -3201,6 +3408,21 @@ export interface components {
              */
             system_instructions: string;
             /**
+             * Reports Due
+             * @default []
+             */
+            reports_due: string[];
+            /**
+             * Escalate When
+             * @default []
+             */
+            escalate_when: string[];
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
              * Tone
              * @default professional
              * @enum {string}
@@ -3232,7 +3454,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -3355,6 +3577,16 @@ export interface components {
              * @enum {string}
              */
             rule: "allowed" | "needs_approval" | "not_allowed";
+        };
+        /** AnswerRequest */
+        AnswerRequest: {
+            /** Document Id */
+            document_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Approval */
         Approval: {
@@ -3706,6 +3938,11 @@ export interface components {
              */
             created_at: string;
         };
+        /** Ask */
+        Ask: {
+            /** Message */
+            message: string;
+        };
         /** Attachment */
         Attachment: {
             /**
@@ -3769,6 +4006,69 @@ export interface components {
              */
             created_at: string;
         };
+        /** AuthoriseSystem */
+        AuthoriseSystem: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "website" | "application" | "server" | "network" | "cloud" | "devices" | "other";
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /** Scope */
+            scope: string;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /**
+             * Confirmed
+             * @constant
+             */
+            confirmed: true;
+        };
+        /** AuthorisedSystem */
+        AuthorisedSystem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "website" | "application" | "server" | "network" | "cloud" | "devices" | "other";
+            /** Address */
+            address: string;
+            /** Scope */
+            scope: string;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "valid" | "expired" | "withdrawn";
+            /** Authorised By Name */
+            authorised_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AutonomyRule */
         AutonomyRule: {
             /** Department Id */
@@ -3776,7 +4076,7 @@ export interface components {
             /** Agent Id */
             agent_id?: string | null;
             /** Tool */
-            tool?: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
+            tool?: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
             /** Action Type */
             action_type?: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
             /**
@@ -3945,7 +4245,7 @@ export interface components {
         /** Ceiling */
         Ceiling: {
             /** Tool */
-            tool: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
+            tool: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
             /** Action Type */
             action_type: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
             /**
@@ -3953,6 +4253,20 @@ export interface components {
              * @enum {string}
              */
             max_autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
+        };
+        /** ChangeRecord */
+        ChangeRecord: {
+            /** Title */
+            title: string;
+            /**
+             * Values
+             * @default {}
+             */
+            values: {
+                [key: string]: string | number | null;
+            };
+            /** Version */
+            version: number;
         };
         /** Channel */
         Channel: {
@@ -3979,7 +4293,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            code: "documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
             /** Name */
             name: string;
             /** Rule */
@@ -4378,6 +4692,21 @@ export interface components {
              */
             system_instructions: string;
             /**
+             * Reports Due
+             * @default []
+             */
+            reports_due: string[];
+            /**
+             * Escalate When
+             * @default []
+             */
+            escalate_when: string[];
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
              * Tone
              * @default professional
              * @enum {string}
@@ -4409,7 +4738,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -4772,7 +5101,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -4999,6 +5328,63 @@ export interface components {
             /** Passage Count */
             passage_count: number;
         };
+        /** DocumentRequest */
+        DocumentRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Execution Id
+             * Format: uuid
+             */
+            execution_id: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Task Title */
+            task_title: string;
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Agent Name */
+            agent_name: string;
+            /** Requested From Name */
+            requested_from_name: string;
+            /** Title */
+            title: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "received" | "not_available" | "withdrawn";
+            /** Document Id */
+            document_id: string | null;
+            /** Document Name */
+            document_name: string | null;
+            /** Reading */
+            reading: boolean;
+            /** Note */
+            note: string;
+            /** Answered By Name */
+            answered_by_name: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Can Answer */
+            can_answer: boolean;
+        };
         /** Draft */
         Draft: {
             /**
@@ -5207,6 +5593,29 @@ export interface components {
             /** Last Error */
             last_error: string;
         };
+        /** Field */
+        Field: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @default text
+             * @enum {string}
+             */
+            kind: "text" | "number" | "date" | "choice";
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
+        };
         /** FieldInfo */
         FieldInfo: {
             /** Code */
@@ -5256,7 +5665,7 @@ export interface components {
             /** Standing Approvals */
             standing_approvals: components["schemas"]["StandingApproval"][];
             /** Routine Tools */
-            routine_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            routine_tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
         };
         /** GrantStanding */
         GrantStanding: {
@@ -5269,7 +5678,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            tool: "documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
             /**
              * Max Per Day
              * @default 10
@@ -6006,11 +6415,11 @@ export interface components {
              */
             autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
             /** Tools */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /** Autonomy Lowered */
             autonomy_lowered: boolean;
             /** Blocked Tools */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Narrower
              * @default []
@@ -6521,6 +6930,17 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[DocumentRequest] */
+        Page_DocumentRequest_: {
+            /** Items */
+            items: components["schemas"]["DocumentRequest"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[Document] */
         Page_Document_: {
             /** Items */
@@ -6624,6 +7044,17 @@ export interface components {
         Page_Project_: {
             /** Items */
             items: components["schemas"]["Project"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[Record] */
+        Page_Record_: {
+            /** Items */
+            items: components["schemas"]["Record"][];
             /** Total */
             total: number;
             /** Page */
@@ -6870,7 +7301,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "workspace.update" | "workspace.deactivate" | "billing.manage" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "governance.manage" | "reports.read" | "reports.create";
+        Permission: "workspace.update" | "workspace.deactivate" | "billing.manage" | "audit.read" | "integrations.manage" | "ai.manage" | "members.read" | "members.manage" | "roles.manage" | "departments.manage" | "agents.read" | "agents.manage" | "executions.start" | "executions.read" | "tasks.read" | "tasks.create" | "tasks.manage" | "workflows.read" | "workflows.run" | "workflows.manage" | "records.read" | "records.write" | "records.manage" | "messages.read" | "messages.send" | "channels.manage" | "documents.read" | "documents.upload" | "documents.manage" | "approvals.read" | "approvals.request" | "approvals.decide" | "governance.manage" | "reports.read" | "reports.create";
         /** PermissionInfo */
         PermissionInfo: {
             code: components["schemas"]["Permission"];
@@ -7264,6 +7695,41 @@ export interface components {
             /** Manager */
             manager: string;
         };
+        /** Record */
+        Record: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Register Id
+             * Format: uuid
+             */
+            register_id: string;
+            /** Title */
+            title: string;
+            /** Values */
+            values: {
+                [key: string]: string | number;
+            };
+            /** Version */
+            version: number;
+            /** Created By Name */
+            created_by_name: string;
+            /** Updated By Name */
+            updated_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** RecordKpiResult */
         RecordKpiResult: {
             /** Department Id */
@@ -7291,7 +7757,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue" | "workflow" | "integration";
+            type: "document" | "task" | "message" | "draft" | "note" | "approval" | "run" | "issue" | "workflow" | "integration" | "record" | "system";
             /** Id */
             id: string;
             /** Label */
@@ -7301,6 +7767,42 @@ export interface components {
              * @enum {string}
              */
             did: "read" | "created" | "answered";
+        };
+        /** Register */
+        Register: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /**
+             * Visibility
+             * @default department
+             * @enum {string}
+             */
+            visibility: "department" | "company";
+            /** Fields */
+            fields: components["schemas"]["Field"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Department Name */
+            department_name: string;
+            /** Records */
+            records: number;
+            /** Can Write */
+            can_write: boolean;
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** RegisteredTool */
         RegisteredTool: {
@@ -7318,7 +7820,7 @@ export interface components {
             /** Version */
             version?: number | null;
             /** Kind */
-            kind?: ("read" | "draft" | "act" | "ask" | "delegate" | "consult" | "note") | null;
+            kind?: ("read" | "draft" | "act" | "ask" | "delegate" | "consult" | "note" | "request") | null;
             /** Risk */
             risk?: ("low" | "medium" | "high") | null;
             /** Action Type */
@@ -7768,6 +8270,8 @@ export interface components {
             model_calls: components["schemas"]["ModelCall"][];
             /** Drafts */
             drafts: components["schemas"]["Draft"][];
+            /** Document Requests */
+            document_requests: components["schemas"]["DocumentRequest"][];
             /** Colleagues */
             colleagues: components["schemas"]["Run"][];
         };
@@ -7811,6 +8315,11 @@ export interface components {
             sources: components["schemas"]["Source"][];
             /** Evidence */
             evidence: components["schemas"]["RecordedAction"][];
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
         };
         /** SaveChiefSettings */
         SaveChiefSettings: {
@@ -7868,7 +8377,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -7995,6 +8504,41 @@ export interface components {
              */
             status: "active" | "completed" | "archived";
         };
+        /** SaveRecord */
+        SaveRecord: {
+            /** Title */
+            title: string;
+            /**
+             * Values
+             * @default {}
+             */
+            values: {
+                [key: string]: string | number | null;
+            };
+        };
+        /** SaveRegister */
+        SaveRegister: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /**
+             * Visibility
+             * @default department
+             * @enum {string}
+             */
+            visibility: "department" | "company";
+            /** Fields */
+            fields: components["schemas"]["Field"][];
+        };
         /** SaveRole */
         SaveRole: {
             /** Name */
@@ -8022,7 +8566,7 @@ export interface components {
             /** Agent Id */
             agent_id?: string | null;
             /** Tool */
-            tool?: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
+            tool?: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor") | null;
             /** Action Type */
             action_type?: ("payment" | "financial_commitment" | "legal_agreement" | "hr_decision" | "security_remediation" | "account_change" | "production_operation" | "internal_work" | "internal_message" | "external_message" | "data_deletion" | "other") | null;
             /**
@@ -8318,7 +8862,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            tool: "documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
             /** Max Per Day */
             max_per_day: number;
             /** Used Today */
@@ -8932,7 +9476,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
+            code: "documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor";
             /** Name */
             name: string;
             /** Description */
@@ -8979,6 +9523,8 @@ export interface components {
             approval_id: string | null;
             /** Child Execution Id */
             child_execution_id: string | null;
+            /** Document Request Id */
+            document_request_id: string | null;
             /**
              * Created At
              * Format: date-time
@@ -9078,6 +9624,21 @@ export interface components {
              */
             system_instructions: string;
             /**
+             * Reports Due
+             * @default []
+             */
+            reports_due: string[];
+            /**
+             * Escalate When
+             * @default []
+             */
+            escalate_when: string[];
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
              * Tone
              * @default professional
              * @enum {string}
@@ -9109,7 +9670,7 @@ export interface components {
              * Tools
              * @default []
              */
-            tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Autonomy
              * @default advisory
@@ -9178,7 +9739,7 @@ export interface components {
              * Blocked Tools
              * @default []
              */
-            blocked_tools: ("documents.search" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
+            blocked_tools: ("documents.search" | "documents.request" | "records.read" | "records.save" | "integrations.read" | "tasks.read" | "tasks.create" | "messages.post" | "approvals.request" | "actions.propose" | "reports.draft" | "email.draft" | "work.delegate" | "email.send" | "calendar.manage" | "web.research" | "crm.update" | "accounting.read" | "workflows.run" | "systems.monitor")[];
             /**
              * Max Autonomy
              * @default controlled_autonomous
@@ -11524,6 +12085,186 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    askOnTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ask"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    talkToAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ask"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listDocumentRequests: {
+        parameters: {
+            query?: {
+                waiting?: boolean;
+                task_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DocumentRequest_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answerDocumentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
                 };
             };
             /** @description Client Error */
@@ -14089,6 +14830,390 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DrawnPortrait"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listRegisters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Register"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Register"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addDefaultRegisters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Added"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                register_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Register"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                register_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listRecords: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                register_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Record_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                register_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                register_id: string;
+                record_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                register_id: string;
+                record_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {
@@ -17032,6 +18157,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StandingApproval"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listAuthorisedSystems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorisedSystem"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    authoriseSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthoriseSystem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorisedSystem"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdrawAuthorisedSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                system_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorisedSystem"][];
                 };
             };
             /** @description Client Error */

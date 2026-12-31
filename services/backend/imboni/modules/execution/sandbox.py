@@ -103,7 +103,7 @@ def _checked(ctx: WorkspaceContext, tool: Tool[Any], holder: Rights) -> tuple[Ru
         )
     if tool.kind == "act":
         return rule, "It does this by itself, within its limits"
-    if tool.kind in ("draft", "ask", "note"):
+    if tool.kind in ("draft", "ask", "note", "request"):
         return rule, "It only prepares something for a person"
     if tool.kind == "delegate":
         return rule, "Only to those it works with, who keep their own limits"

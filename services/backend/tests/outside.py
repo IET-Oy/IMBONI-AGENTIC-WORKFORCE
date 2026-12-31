@@ -61,6 +61,8 @@ class Outsiders:
             if not body["client_secret"].startswith("good-"):
                 return 401, {"error": "account secret"}
             return 200, self._new(refresh=False)
+        if host == "shop.example.com":  # a public website, which asks nobody to sign in
+            return 200, {"page": "home"}
         if path == "/revoke":
             self.revoked.append(body["token"])
             return 200, {}

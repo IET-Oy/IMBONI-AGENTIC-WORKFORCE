@@ -148,10 +148,15 @@ _POLICY = """left join app.approval_policies p on p.tenant_id = a.tenant_id
 _VALID_YES = f"""(select count(*) from app.approval_decisions v
         where v.approval_id = a.id and v.decision = 'approved'
           and {authority("v.user_id", "a.department_id", "p")})"""  # noqa: S608 - constants
+# Row level security leaves out the lists that the reader may not see. Nobody can approve a
+# change that they can't read.
+_SEEN = """(a.tool is distinct from 'records.save' or exists (select from app.registers l
+        where l.id::text = a.arguments ->> 'register_id'))"""
 _SELECT = f"""
     select a.id, a.title, a.details, a.department_id, a.status, a.decision_note, a.decided_at,
       a.created_at, d.name as department_name, a.agent_id, g.display_name as agent_name,
-      a.execution_id, a.tool, a.arguments, a.expires_at, a.used_at,
+      a.execution_id, a.tool, case when {_SEEN} then a.arguments end as arguments,
+      a.expires_at, a.used_at,
       a.task_id, a.workflow_run_id, a.action_type, a.risk, a.reason, a.impact, a.amount, a.currency,
       a.revises_id, a.needs_person, a.carried_out_at, a.carried_out_note, a.requested_by,
       jsonb_array_length(a.evidence) as evidence_count,
@@ -164,7 +169,7 @@ _SELECT = f"""
         then coalesce(nullif(c.full_name, ''), c.email, 'Former member') end as carried_out_by_name,
       a.status = 'pending' and (a.requested_by <> %(user)s or a.agent_id is not null
           or a.requester_may_decide)
-        and coalesce(a.expires_at > now(), true) and %(decide)s
+        and coalesce(a.expires_at > now(), true) and %(decide)s and {_SEEN}
         and (not %(scoped)s
           or (a.department_id is not null and a.department_id = %(my_department)s)) is true
         and case coalesce(p.decider, 'anyone') when 'owner' then %(owner)s
@@ -265,6 +270,7 @@ async def _evidence(ctx: WorkspaceContext, approval_id: UUID) -> list[ApprovalEv
         "draft": Permission.EXECUTIONS_READ,
         "note": Permission.EXECUTIONS_READ,
         "workflow": Permission.WORKFLOWS_READ,
+        "record": Permission.RECORDS_READ,
     }
     found = []
     for row in rows:

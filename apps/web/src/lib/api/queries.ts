@@ -314,3 +314,19 @@ export const companyUsageQuery = (id: string, query: QueryOf<"listUsage">) =>
   list(id, "usage", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/usage", { params: { path: at(id), query } })));
 export const supportQuery = (id: string) =>
   queryOptions({ queryKey: [...workspaceKey(id), "support-access"], queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/support-access", { params: { path: at(id) } })) });
+
+export const registersQuery = (id: string) =>
+  list(id, "registers", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/registers", { params: { path: at(id) } })));
+
+export const recordsQuery = (id: string, registerId: string, query: QueryOf<"listRecords">) =>
+  list(id, "records", { registerId, ...query }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/registers/{register_id}/records", { params: { path: { ...at(id), register_id: registerId }, query } })));
+
+export const documentRequestsQuery = (id: string, query: QueryOf<"listDocumentRequests">) => ({
+  ...list(id, "document-requests", query, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/document-requests", { params: { path: at(id), query } }))),
+  refetchInterval: 15_000,
+});
+
+export const authorisedSystemsQuery = (id: string) =>
+  list(id, "authorised-systems", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/governance/systems", { params: { path: at(id) } })));

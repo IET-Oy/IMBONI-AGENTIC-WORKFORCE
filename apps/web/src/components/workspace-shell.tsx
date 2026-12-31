@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Plug, Plus,
+  BookOpenText, Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Plug, Plus,
   ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, ClipboardCheck, FileSearch, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +30,7 @@ const NAV: { label: string; items: Item[] }[] = [
       { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
       { path: "/messages", label: "Messages", icon: MessagesSquare, needs: "messages.read", primary: true },
       { path: "/documents", label: "Documents", icon: FileText, needs: "documents.read" },
+      { path: "/records", label: "Records", icon: BookOpenText, needs: "records.read" },
       { path: "/performance", label: "Performance", icon: Gauge, needs: "reports.read" },
       { path: "/reports", label: "Reports", icon: ChartNoAxesColumn, needs: "reports.read" },
     ],

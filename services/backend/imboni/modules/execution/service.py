@@ -14,10 +14,12 @@ from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.execution import lifecycle
+from imboni.modules.execution import lifecycle, requests
+from imboni.modules.execution.requests import DocumentRequest
 from imboni.modules.intelligence import metering
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.routing import Category, Complexity, judge_complexity
+from imboni.modules.tasks import details
 from imboni.modules.tasks import service as tasks
 from imboni.modules.workforce import agents
 
@@ -111,6 +113,8 @@ class RecordedAction(BaseModel):
         "issue",
         "workflow",
         "integration",
+        "record",
+        "system",
     ]
     id: str
     label: str
@@ -127,6 +131,8 @@ class RunResult(BaseModel):
     sources: list[Source]
     # From the platform's own records.
     evidence: list[RecordedAction]
+    # What its profile says must be with everything it writes. Added by Imboni, not by a model.
+    notice: str = ""
 
 
 class RunEvent(BaseModel):
@@ -149,6 +155,7 @@ class ToolCall(BaseModel):
     output_hidden: bool
     approval_id: UUID | None
     child_execution_id: UUID | None
+    document_request_id: UUID | None
     created_at: datetime
     finished_at: datetime | None
 
@@ -186,6 +193,7 @@ class RunDetail(Run):
     tool_calls: list[ToolCall]
     model_calls: list[ModelCall]
     drafts: list[Draft]
+    document_requests: list[DocumentRequest]
     colleagues: list[Run]
 
 
@@ -275,6 +283,8 @@ async def _is_hidden(ctx: WorkspaceContext, run: dict[str, Any], call: dict[str,
     """What was found is only for people who could have found it themselves."""
     if call["tool"] == "integrations.read":
         return bool(run["requested_by"] != ctx.user_id)
+    if call["tool"] in ("records.read", "records.save"):
+        return not await _sees_records(ctx, call)
     if call["tool"] != "documents.search" or not call["output"]:
         return False
     if not ctx.can(Permission.DOCUMENTS_READ):
@@ -287,6 +297,19 @@ async def _is_hidden(ctx: WorkspaceContext, run: dict[str, Any], call: dict[str,
         (ctx.tenant_id, list(used)),
     )
     return seen is None or seen["n"] != len(used)
+
+
+async def _sees_records(ctx: WorkspaceContext, call: dict[str, Any]) -> bool:
+    if not ctx.can(Permission.RECORDS_READ):
+        return False
+    asked = call["arguments"].get("register_id")
+    used = {asked} if asked else {r["id"] for r in (call["output"] or {}).get("registers", [])}
+    seen = await fetch_one(
+        ctx.conn,
+        "select count(*) as n from app.registers where tenant_id = %s and id::text = any(%s)",
+        (ctx.tenant_id, list(used)),
+    )
+    return seen is not None and seen["n"] == len(used)
 
 
 async def get(ctx: WorkspaceContext, execution_id: UUID) -> RunDetail:
@@ -309,6 +332,8 @@ async def get(ctx: WorkspaceContext, execution_id: UUID) -> RunDetail:
         call["output_hidden"] = await _is_hidden(ctx, row, call)
         if call["output_hidden"]:
             call["output"] = None
+            if call["tool"] == "records.save":
+                call["arguments"] = {}
     children = await fetch_all(
         ctx.conn,
         _SELECT + " and e.parent_id = %(id)s order by e.created_at",
@@ -321,12 +346,55 @@ async def get(ctx: WorkspaceContext, execution_id: UUID) -> RunDetail:
             "tool_calls": calls,
             "model_calls": await of("ai_requests", "created_at, id"),
             "drafts": await of("drafts", "created_at, id"),
+            "document_requests": [
+                r
+                for r in (
+                    await requests.search(
+                        ctx, PageParams(page=1, page_size=50), execution_id=execution_id
+                    )
+                ).items
+            ],
             "colleagues": children,
         }
     )
 
 
-async def start(ctx: WorkspaceContext, ai: AI, task_id: UUID, body: StartRun) -> RunDetail:
+class Ask(BaseModel):
+    message: Annotated[str, text(5000, 1)]
+
+
+async def ask(ctx: WorkspaceContext, ai: AI, task_id: UUID, body: Ask) -> RunDetail:
+    """A message in a task's conversation that its AI employee answers there."""
+    ctx = await lock_workspace(ctx, Permission.EXECUTIONS_START)
+    task = await tasks.get(ctx, task_id)
+    if task.initiative_id:
+        raise AppError(409, "ask_the_chief", "Write to the Chief of Staff about this instead.")
+    if task.status in ("done", "cancelled") and task.can_set_status:
+        await tasks.set_status(ctx, task_id, "open")
+    comment_id = await details.comment(ctx, task_id, details.AddComment(body=body.message))
+    return await start(ctx, ai, task_id, StartRun(instruction=body.message), comment_id)
+
+
+async def talk(ctx: WorkspaceContext, ai: AI, agent_id: UUID, body: Ask) -> RunDetail:
+    """A new conversation. It is a task like any other, so files, records and approvals work."""
+    ctx = await lock_workspace(ctx, Permission.EXECUTIONS_START)
+    await agents.get(ctx, agent_id)
+    agent = await agents.get_active(ctx, agent_id)
+    first = body.message.splitlines()[0]
+    task = await tasks.create(
+        ctx,
+        tasks.SaveTask(
+            title=f"Conversation: {first[:77]}{'…' if len(first) > 77 else ''}",
+            assignee_agent_id=agent.id,
+            department_id=agent.department_id,
+        ),
+    )
+    return await ask(ctx, ai, task.id, body)
+
+
+async def start(
+    ctx: WorkspaceContext, ai: AI, task_id: UUID, body: StartRun, comment_id: UUID | None = None
+) -> RunDetail:
     """Saves the request. The engine picks it up, checks everything again and does the work."""
     ctx = await lock_workspace(ctx, Permission.EXECUTIONS_START)
     task = await tasks.get(ctx, task_id)
@@ -356,6 +424,7 @@ async def start(ctx: WorkspaceContext, ai: AI, task_id: UUID, body: StartRun) ->
         instruction=body.instruction,
         category=body.category,
         complexity=complexity,
+        comment_id=comment_id,
     )
     await lifecycle.event(ctx, execution_id, "requested", "Asked to start", origin="person")
     await tasks.set_status(ctx, task_id, "in_progress")

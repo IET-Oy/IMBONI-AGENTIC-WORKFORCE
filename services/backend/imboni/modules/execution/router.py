@@ -6,11 +6,12 @@ from fastapi import APIRouter, Depends
 from imboni.core.context import Workspace, WorkspaceContext, WorkspaceSession, require, session
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
-from imboni.modules.execution import memory, registry, sandbox, service
+from imboni.modules.execution import memory, registry, requests, sandbox, service
 from imboni.modules.execution.memory import KeepMemory, Memory, SaveMemory
 from imboni.modules.execution.registry import RegisteredTool
+from imboni.modules.execution.requests import AnswerRequest, DocumentRequest
 from imboni.modules.execution.sandbox import Check, SearchRequest, TestAnswer, TestRequest
-from imboni.modules.execution.service import Run, RunDetail, RunView, StartRun
+from imboni.modules.execution.service import Ask, Run, RunDetail, RunView, StartRun
 from imboni.modules.intelligence.router import UsesAI
 from imboni.modules.knowledge.finding import Found
 from imboni.modules.workforce.profile import AgentProfile
@@ -26,6 +27,31 @@ AgentSession = Annotated[WorkspaceSession, Depends(session(Permission.AGENTS_MAN
 @router.post("/tasks/{task_id}/executions", status_code=201, operation_id="startRun")
 async def start_run(task_id: UUID, body: StartRun, ctx: Starts, ai: UsesAI) -> RunDetail:
     return await service.start(ctx, ai, task_id, body)
+
+
+@router.post("/tasks/{task_id}/ask", status_code=201, operation_id="askOnTask")
+async def ask_on_task(task_id: UUID, body: Ask, ctx: Starts, ai: UsesAI) -> RunDetail:
+    return await service.ask(ctx, ai, task_id, body)
+
+
+@router.post("/agents/{agent_id}/conversations", status_code=201, operation_id="talkToAgent")
+async def talk_to_agent(agent_id: UUID, body: Ask, ctx: Starts, ai: UsesAI) -> RunDetail:
+    return await service.talk(ctx, ai, agent_id, body)
+
+
+# Everyone sees what they were asked for. The query decides about the rest.
+@router.get("/document-requests", operation_id="listDocumentRequests")
+async def list_document_requests(
+    ctx: Workspace, paging: Paging, waiting: bool = False, task_id: UUID | None = None
+) -> Page[DocumentRequest]:
+    return await requests.search(ctx, paging, waiting=waiting, task_id=task_id)
+
+
+@router.post("/document-requests/{request_id}/answer", operation_id="answerDocumentRequest")
+async def answer_document_request(
+    request_id: UUID, body: AnswerRequest, ctx: Workspace
+) -> DocumentRequest:
+    return await requests.answer(ctx, request_id, body)
 
 
 # Everyone may see the work they asked for. The query decides about the rest.

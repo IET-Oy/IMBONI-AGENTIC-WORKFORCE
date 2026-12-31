@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2026-12-30, after Prompt 9 (production readiness). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
+Updated 2026-12-31, after Prompt 11 (the complete AI workforce). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
 
 ## Company app
 
@@ -26,13 +26,30 @@ Updated 2026-12-30, after Prompt 9 (production readiness). **Imboni is not ready
 | AI writing help for single texts | **Awaiting credentials** (see AI engine) |
 | KPI targets | Implemented, see Governance and performance |
 | Tasks and workflows | Implemented, see below |
-| Messages in channels | Implemented, between people. AI employees can post as part of their work, but don't answer in chat. The page checks for new ones every five seconds |
+| Messages in channels | Implemented, between people. AI employees can post as part of their work, but don't answer in channels. Talk to them on their own page. The page checks for new ones every five seconds |
 | Documents | Implemented, see below |
 | Approvals | Implemented, see Governance and performance |
 | Reports | Implemented: one kind, company activity, created on request |
 | Dashboard and audit log | Implemented, from live records |
 | Integrations | See below. Outgoing connections send values to an https address, such as an n8n webhook. A built-in n8n is **unavailable** |
 | Plan limits | Implemented and enforced by the server, see Billing. The numbers are provisional |
+
+## The 18 AI employees
+
+All 16 department managers, CHIEF and CYRA are in every new company, as drafts that the company looks through and activates. Each has done realistic work of its department in a test, with the real tools, rights and approvals. **The AI in those tests was a script**, so they prove what each one can and can't do, not how well a real model writes.
+
+| Feature | Status |
+|---|---|
+| Job for each: responsibilities, skills, knowledge it needs, reports, tools, limits, KPIs, when it turns to a person. All of it can be changed | Implemented |
+| Talking to an AI employee, and asking it again on a task | Implemented. It answers in the task's conversation, not in channels |
+| Asking a person for a missing document and going on when it arrives | Implemented. A request doesn't end by itself; stopping the work withdraws it |
+| Records of each department, such as invoices, leave, leads, suppliers, assets | Implemented: 29 lists to start with, and a company can make its own. They aren't connected to accounting, payroll or other systems |
+| Systems for security work, with an end date | Implemented. For a website, CYRA sees whether it answers, its certificate and its protections. **Tried with a stand-in website only** |
+| Scanning for weaknesses, watching networks or devices, changing security settings | **Unavailable**. CYRA works from the reports and files it is given, and can propose changes that a person carries out |
+| Reports "every month" and similar | The profile says what is due. To get one by itself, the company sets up a workflow with a schedule |
+| Notice under JUSTUS's work that it isn't legal advice | Implemented by the server, and can be changed |
+
+A company that existed before gets the lists with *Add missing defaults* on the Records page. Its AI employees keep their profiles until someone chooses *Restore default*.
 
 ## Interface
 
@@ -176,7 +193,7 @@ Tested end to end with eight departments, but only against the stand-in. How wel
 | Opening and closing company registration, pausing AI for every company | Implemented |
 | Administrators and platform audit log | Implemented |
 
-Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 9 and two-step sign-in, and no data. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
+Nothing is deployed. A Supabase project for testing exists in Frankfurt with the database of prompts 1 to 10, and no data. The tables of prompt 11 are not there yet. The rest runs locally. The files and steps for a [test deployment](deployment.md) are ready and were tried locally: the image builds and reads a scan, and all four services started from the version of prompt 5.
 
 ## Protection and recovery
 

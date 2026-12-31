@@ -74,6 +74,7 @@ layers = [
   "imboni.modules.tasks",
   "imboni.modules.communication | imboni.modules.knowledge | imboni.modules.governance | imboni.modules.integrations | imboni.modules.billing",
   "imboni.modules.tenancy",
+  "imboni.modules.records",
   "imboni.modules.workforce | imboni.modules.identity",
   "imboni.modules.intelligence",
   "imboni.modules.roles | imboni.modules.entitlements",

@@ -22,7 +22,7 @@ from imboni.core.context import LOCK_COMPANY, WorkspaceContext
 from imboni.core.db import Pool, fetch_all
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
-from imboni.modules.execution import lifecycle
+from imboni.modules.execution import lifecycle, requests
 from imboni.modules.execution.checkpoints import Checkpoints
 from imboni.modules.execution.context import Plan, Result, brief
 from imboni.modules.execution.gateway import (
@@ -48,6 +48,7 @@ from imboni.modules.intelligence import metering, policy
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.metering import AIFailure, Answer, Purpose, Work
 from imboni.modules.intelligence.routing import Need
+from imboni.modules.tasks import details
 from imboni.modules.tasks import service as tasks
 
 log = logging.getLogger("imboni.engine")
@@ -280,6 +281,7 @@ class Runner:
                 " and status = 'succeeded' order by created_at",
                 (self.session.claim.execution_id, ctx.tenant_id),
             )
+            _, holder = await self._current(ctx)
         shown = {p["ref"]: p for r in rows for p in r["output"].get("passages", [])}
         unknown = [ref for ref in result.source_refs if ref not in shown]
         if unknown:
@@ -296,7 +298,12 @@ class Runner:
             for ref in dict.fromkeys(result.source_refs)
         ]
         value = result.model_dump(exclude={"source_refs"})
-        return value | {"sources": sources, "evidence": list(evidence.values())}, "Accepted."
+        checked = {
+            "sources": sources,
+            "evidence": list(evidence.values()),
+            "notice": holder.agent.notice,
+        }
+        return value | checked, "Accepted."
 
 
 def _is_plan(reply: Reply) -> bool:
@@ -334,6 +341,8 @@ async def _finish(session: RunSession, result: dict[str, Any]) -> None:
             if task.can_set_status and task.status in ("open", "in_progress", "blocked"):
                 if result["outcome"] == "needs_person":
                     await tasks.set_status(ctx, run.task_id, "blocked")
+                elif run.comment_id:
+                    pass  # an answer in a conversation doesn't end the task
                 elif (
                     holder.level("internal_work")
                     in ("approved_autonomous", "controlled_autonomous")
@@ -342,7 +351,30 @@ async def _finish(session: RunSession, result: dict[str, Any]) -> None:
                 ):
                     await tasks.set_status(ctx, run.task_id, "done")
                 # Otherwise it only prepares work, so a person marks the task as done.
+        if run.comment_id and ctx.can(Permission.TASKS_READ):
+            await _reply(ctx, run, result)
         await lifecycle.succeeded(ctx, run.id, result)
+
+
+async def _reply(ctx: WorkspaceContext, run: Run, result: dict[str, Any]) -> None:
+    """Puts the answer in the task's conversation. Everyone who sees the task can read that, so
+    an answer from restricted files or records stays in the work itself."""
+    questions = "\n".join(f"- {q}" for q in result["open_questions"])
+    parts = [result["answer"] or result["summary"], questions and f"Still open:\n{questions}"]
+    if await requests.is_private(ctx, run.id):
+        parts = [
+            "My answer uses files or records that not everyone here may see. You can read it in"
+            " the work itself, under AI work on this task."
+        ]
+    ending = f"\n\n{result['notice']}" if result.get("notice") else ""
+    text = "\n\n".join(part for part in parts if part)
+    room = 5000 - len(ending)
+    if len(text) > room:
+        cut = "… The rest is in the work itself."
+        text = text[: room - len(cut)] + cut
+    await details.comment(
+        ctx, run.task_id, details.AddComment(body=text + ending, reply_to_id=run.comment_id)
+    )
 
 
 async def _work(session: RunSession, ai: AI, services: Services) -> None:

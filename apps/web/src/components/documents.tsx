@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Download, Search, Settings2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { MissingDocuments } from "@/components/document-requests";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button } from "@ui/button";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
@@ -57,6 +58,7 @@ export function Documents() {
           </div>
         )}
       />
+      <MissingDocuments className="mb-6" />
       <SearchInside />
       <div className="glass-plate mb-4 rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SearchField label="Search by file name" value={url.get("q")} onSearch={(q) => url.set({ q })} />

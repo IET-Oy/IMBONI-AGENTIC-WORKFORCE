@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Fact, Facts } from "@/components/agent-page";
 import { RunStatus, Simulated, useToolName, Values } from "@/components/ai-bits";
+import { RequestList } from "@/components/document-requests";
 import { RunRow } from "@/components/runs";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button, buttonClass } from "@ui/button";
@@ -42,7 +43,7 @@ function RunView({ run }: { run: RunDetail }) {
     message: (saved) => (saved.status === "cancelled" ? "The work was stopped" : "It will stop in a moment"),
     refresh: workspaceKey(workspace.id), onDone: () => setStopping(false),
   });
-  const waiting = run.tool_calls.find((call) => call.status === "waiting_approval");
+  const waiting = run.tool_calls.find((call) => call.status === "waiting_approval" && call.approval_id);
   return (
     <>
       <PageHeader
@@ -64,12 +65,13 @@ function RunView({ run }: { run: RunDetail }) {
         {waiting && (
           <Notice tone="warn">
             It asked for approval and does nothing more until someone decides.{" "}
-            <Link href={`/w/${workspace.id}/approvals/${waiting?.approval_id ?? ""}`} className="font-semibold underline underline-offset-4">Open the approval</Link>
+            <Link href={`/w/${workspace.id}/approvals/${waiting.approval_id}`} className="font-semibold underline underline-offset-4">Open the approval</Link>
           </Notice>
         )}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="grid min-w-0 gap-4">
+          {run.document_requests.length > 0 && <RequestList items={run.document_requests} />}
           {run.result && <Result result={run.result} />}
           <Section title="Recorded actions" note="Written down by Imboni as each one happened, not by the AI.">
             {run.tool_calls.length === 0 ? <p className="text-muted text-sm">None{run.finished_at ? "." : " yet."}</p> : (
@@ -142,6 +144,7 @@ function Result({ result }: { result: NonNullable<RunDetail["result"]> }) {
         <div className="space-y-3 text-sm wrap-break-word whitespace-pre-wrap">
           <p className="font-medium">{result.summary}</p>
           {result.answer && <p>{result.answer}</p>}
+          {result.notice && <p className="border-line border-t pt-3 italic">{result.notice}</p>}
         </div>
         {result.open_questions.length > 0 && (
           <div className="mt-4 text-sm"><h3 className="font-medium">Open questions</h3><ul className="list-disc pl-5">{result.open_questions.map((q) => <li key={q}>{q}</li>)}</ul></div>
@@ -158,7 +161,7 @@ function Result({ result }: { result: NonNullable<RunDetail["result"]> }) {
 }
 
 const CALL = {
-  waiting_approval: { label: "Waiting for approval", tone: "warn" }, waiting_colleague: { label: "Waiting for a colleague", tone: "neutral" },
+  waiting_approval: { label: "Waiting for a person", tone: "warn" }, waiting_colleague: { label: "Waiting for a colleague", tone: "neutral" },
   succeeded: { label: "Done", tone: "good" }, failed: { label: "Failed", tone: "bad" }, refused: { label: "Refused", tone: "bad" },
 } as const;
 

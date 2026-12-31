@@ -34,6 +34,7 @@ from imboni.modules.knowledge.router import router as knowledge_router
 from imboni.modules.knowledge.router import settings_router as knowledge_settings_router
 from imboni.modules.notifications.router import router as notifications_router
 from imboni.modules.performance.router import router as performance_router
+from imboni.modules.records.router import router as records_router
 from imboni.modules.reporting.router import router as reporting_router
 from imboni.modules.roles.router import router as roles_router
 from imboni.modules.tasks.router import agent_router as agent_work_router
@@ -52,6 +53,7 @@ ROUTERS = (
     coordination_router,
     notifications_router,
     workforce_router,
+    records_router,
     tasks_router,
     agent_work_router,
     project_router,

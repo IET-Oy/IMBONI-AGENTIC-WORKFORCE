@@ -125,6 +125,16 @@ export const ACTIONS: Record<string, string> = {
   "initiative.closed": "closed",
   "initiative.stopped": "stopped",
   "chief_settings.updated": "changed the settings of the",
+  "register.created": "created the list of records",
+  "register.updated": "changed the list of records",
+  "register.deleted": "deleted the list of records",
+  "register.defaults_added": "added",
+  "record.created": "added the record",
+  "record.updated": "changed the record",
+  "record.deleted": "deleted the record",
+  "document_request.answered": "answered the request for",
+  "system.authorised": "authorised security work on",
+  "system.withdrawn": "withdrew security work on",
   "objective.created": "added the objective",
   "objective.updated": "changed the objective",
 };
@@ -157,6 +167,7 @@ const FIELDS: Record<string, string> = {
   cancel_at_period_end: "Ends with the period", paid_by: "Paid by", vat_id: "VAT number",
   written_by: "Written by", proposal: "Proposal ID", changed_by_people: "Changed by people", knowledge_needs: "Needs to know", system_instructions: "Instructions",
   job_title: "Job title", portrait: "Picture", kpis: "KPIs", trial_ends_at: "Trial ends",
+  reports_due: "Reports it delivers", escalate_when: "Turns to a person when", notice: "Note under its work", valid_until: "Until",
 };
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const words = (key: string) => {

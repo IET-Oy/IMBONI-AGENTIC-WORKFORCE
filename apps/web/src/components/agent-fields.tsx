@@ -152,6 +152,7 @@ export function RoleFields({ value, onChange }: FieldsProps) {
       <TextArea label="Job description" value={value.job_description} onChange={(e) => onChange({ job_description: e.target.value })} maxLength={5000} />
       <Lines label="Responsibilities" value={value.responsibilities} onChange={(responsibilities) => onChange({ responsibilities })} />
       <Lines label="Skills" value={value.skills} onChange={(skills) => onChange({ skills })} />
+      <Lines label="Reports it delivers" value={value.reports_due} onChange={(reports_due) => onChange({ reports_due })} hint="One per line, with how often. To get one by itself, set up a workflow with a schedule." />
     </>
   );
 }
@@ -274,6 +275,8 @@ export function LimitFields({ value, onChange }: FieldsProps) {
           );
         })}
       </Group>
+      <Lines label="Turn to a person when" value={value.escalate_when} onChange={(escalate_when) => onChange({ escalate_when })} hint="One per line. It then stops and says what a person has to decide." />
+      <TextField label="Note under everything it writes (optional)" value={value.notice} onChange={(e) => onChange({ notice: e.target.value })} maxLength={500} hint="Imboni adds it to answers and drafts, whatever the AI writes." />
     </>
   );
 }

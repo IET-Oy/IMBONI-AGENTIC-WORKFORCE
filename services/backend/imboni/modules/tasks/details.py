@@ -173,7 +173,7 @@ async def _record(ctx: WorkspaceContext, task: Task, action: str, document: str)
     )
 
 
-async def comment(ctx: WorkspaceContext, task_id: UUID, body: AddComment) -> None:
+async def comment(ctx: WorkspaceContext, task_id: UUID, body: AddComment) -> UUID:
     """Also for AI employees: ctx.agent says who writes, for the person in the context."""
     task = await service.get(ctx, task_id)
     if body.reply_to_id:
@@ -184,11 +184,12 @@ async def comment(ctx: WorkspaceContext, task_id: UUID, body: AddComment) -> Non
         )
         if found is None:
             raise AppError(422, "invalid_reference", "That comment is not on this task.")
-    await ctx.conn.execute(
+    saved = await fetch_one(
+        ctx.conn,
         "insert into app.task_comments (tenant_id, task_id, reply_to_id, author_user_id,"
         " author_agent_id, author_label, body) select %(tenant)s, %(task)s, %(reply)s, id,"
         " %(agent)s, coalesce(%(name)s::text || ' (AI)', nullif(full_name, ''), email), %(body)s"
-        " from app.users where id = %(user)s",
+        " from app.users where id = %(user)s returning id",
         {
             "tenant": ctx.tenant_id,
             "task": task_id,
@@ -202,8 +203,10 @@ async def comment(ctx: WorkspaceContext, task_id: UUID, body: AddComment) -> Non
     await audit.record(
         ctx, "task.commented", target_type="task", target_id=task_id, target_label=task.title
     )
+    assert saved is not None  # noqa: S101 - the person exists
+    comment_id = UUID(str(saved["id"]))
     if ctx.agent:
-        return  # the person hears that the work has ended
+        return comment_id  # the person hears that the work has ended
     people = await fetch_all(
         ctx.conn,
         "select m.user_id from app.memberships m where m.tenant_id = %(tenant)s"
@@ -222,6 +225,7 @@ async def comment(ctx: WorkspaceContext, task_id: UUID, body: AddComment) -> Non
         await notify(
             ctx, person["user_id"], "task_commented", f"New comment: {task.title}", task_id=task_id
         )
+    return comment_id
 
 
 async def recent_comments(ctx: WorkspaceContext, task_id: UUID) -> list[str]:

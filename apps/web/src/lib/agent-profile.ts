@@ -6,6 +6,7 @@ export const EMPTY_PROFILE: AgentProfile = {
   responsibilities: [], skills: [], document_ids: [], knowledge_needs: [], knowledge_notes: "", system_instructions: "",
   tone: "professional", detail: "balanced", language: "", model_provider: null, model: "", temperature: null, effort: null,
   tools: [], autonomy: "advisory", approval_categories: [], kpis: [], manager_agent_id: null, manager_member_id: null, collaborator_ids: [],
+  reports_due: [], escalate_when: [], notice: "",
 };
 
 /** Only the editable profile, without the id, status and other things the server decides. */
@@ -24,6 +25,8 @@ export const cleanProfile = (profile: AgentProfile): AgentProfile => ({
   responsibilities: filled(profile.responsibilities),
   skills: filled(profile.skills),
   knowledge_needs: filled(profile.knowledge_needs),
+  reports_due: filled(profile.reports_due),
+  escalate_when: filled(profile.escalate_when),
   kpis: filledKpis(profile.kpis),
 });
 export const cleanLines = filled;

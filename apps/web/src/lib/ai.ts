@@ -13,7 +13,7 @@ export const toMicros = (dollars: number) => Math.round(dollars * 1_000_000);
 export const RUN_STATUS: Record<Run["status"], { label: string; tone: "neutral" | "good" | "warn" | "bad" }> = {
   queued: { label: "Waiting to start", tone: "neutral" },
   running: { label: "Working", tone: "good" },
-  waiting_approval: { label: "Waiting for approval", tone: "warn" },
+  waiting_approval: { label: "Waiting for a person", tone: "warn" },
   waiting_colleague: { label: "Waiting for a colleague", tone: "neutral" },
   succeeded: { label: "Finished", tone: "good" },
   failed: { label: "Failed", tone: "bad" },

@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 const SCENES = {
   flock: ["", "reports", "billing"],
   gulls: ["login", "chief", "agents", "health"],
-  ferry: ["tasks", "members", "audit"],
+  ferry: ["tasks", "members", "audit", "records"],
   surf: ["workflows", "performance", "ai", "usage"],
   trawler: ["work", "governance", "companies"],
   lake: ["approvals", "departments", "settings"],

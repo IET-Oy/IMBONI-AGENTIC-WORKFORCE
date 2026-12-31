@@ -5,6 +5,7 @@ import { scale } from "@ui/day-chart";
 import { smooth } from "@ui/smooth";
 import { money, toMicros } from "./ai";
 import { ApiError, unwrap, type AuditEntry, type Department } from "./api/client";
+import { toDrafts, toFields } from "./records";
 import { ACTIONS, changes, describe, describeValue } from "./labels";
 import { amountOf, duration } from "./governance";
 import { figure, kpiTarget, movement } from "./performance";
@@ -195,5 +196,16 @@ group("smooth lines", () => {
   test("a peak is not drawn higher than it is", () => {
     const heights = [...smooth([[0, 0], [1, 9], [2, 0], [3, 1]]).matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]));
     expect([Math.min(...heights), Math.max(...heights)]).toEqual([0, 9]);
+  });
+});
+
+group("fields of a list of records", () => {
+  test("keeps the key of a field whose name changes, and gives new fields their own", () => {
+    const [price] = toDrafts([{ key: "price", name: "Price", kind: "number", required: true, options: [] }]);
+    const fresh = { id: "x", key: "", kind: "choice" as const, required: false, options: " Open \n\nPaid" };
+    const fields = toFields([{ ...price!, name: "Net price" }, { ...fresh, name: "Price" }, { ...fresh, name: "2. Über-Prüfung" }, { ...fresh, name: "数量" }]);
+    expect(fields.map((field) => field.key)).toEqual(["price", "price_2", "uber_prufung", "field"]);
+    expect(fields[0]!.name).toBe("Net price");
+    expect(fields[1]!.options).toEqual(["Open", "Paid"]);
   });
 });

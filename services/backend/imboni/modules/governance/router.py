@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from imboni.core.context import WorkspaceContext, require
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
-from imboni.modules.governance import autonomy, policies, service
+from imboni.modules.governance import autonomy, policies, service, systems
 from imboni.modules.governance.autonomy import (
     AutonomyRule,
     GrantStanding,
@@ -25,6 +25,7 @@ from imboni.modules.governance.service import (
     DecideApproval,
     RequestApproval,
 )
+from imboni.modules.governance.systems import AuthorisedSystem, AuthoriseSystem
 from imboni.modules.workforce.catalogue import ACTS, ActionType, Risk, ToolCode
 
 router = APIRouter(prefix="/v1/workspaces/{workspace_id}/approvals", tags=["governance"])
@@ -135,3 +136,18 @@ async def grant_standing_approval(body: GrantStanding, ctx: Decides) -> list[Sta
 @rules_router.post("/standing-approvals/{standing_id}/end", operation_id="endStandingApproval")
 async def end_standing_approval(standing_id: UUID, ctx: ReadsRules) -> list[StandingApproval]:
     return await autonomy.end(ctx, standing_id)
+
+
+@rules_router.get("/systems", operation_id="listAuthorisedSystems")
+async def list_systems(ctx: ReadsRules) -> list[AuthorisedSystem]:
+    return await systems.list_all(ctx)
+
+
+@rules_router.post("/systems", status_code=201, operation_id="authoriseSystem")
+async def authorise_system(body: AuthoriseSystem, ctx: ManagesRules) -> list[AuthorisedSystem]:
+    return await systems.authorise(ctx, body)
+
+
+@rules_router.post("/systems/{system_id}/withdraw", operation_id="withdrawAuthorisedSystem")
+async def withdraw_system(system_id: UUID, ctx: ManagesRules) -> list[AuthorisedSystem]:
+    return await systems.withdraw(ctx, system_id)

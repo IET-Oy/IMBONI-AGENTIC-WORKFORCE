@@ -18,8 +18,9 @@ from imboni.modules.workforce.catalogue import ActionType
 # read: looks at company data. draft: writes something only for a person to check.
 # act: changes something others see. ask: puts a question to a person.
 # delegate: passes work on. consult: asks a teammate about work that is already finished.
+# request: asks a person for a missing file.
 # note: remembers something, or proposes something that has no effect by itself.
-Kind = Literal["read", "draft", "act", "ask", "delegate", "consult", "note"]
+Kind = Literal["read", "draft", "act", "ask", "delegate", "consult", "note", "request"]
 # chief: the Chief of Staff leading an initiative. item: one piece of its work.
 # asked: a question or a part passed on from such work.
 Part = Literal["chief", "item", "asked"]
@@ -40,6 +41,8 @@ class Evidence(BaseModel):
         "issue",
         "workflow",
         "integration",
+        "record",
+        "system",
     ]
     id: str
     label: str
@@ -104,6 +107,10 @@ class Tool[I: BaseModel]:
     # first check of everyone's rights. They are checked again before run() uses the answer.
     # Only for tools that read, because it can happen more than once.
     prepare: Callable[[Before, I], Awaitable[Any]] | None = None
+    # Whether this exact input is allowed, on current data: when it is asked for and again when
+    # it is carried out. Raises an AppError if not. Returns what it is about, for the person who
+    # decides.
+    check: Callable[[WorkspaceContext, Agent, I], Awaitable[str]] | None = None
 
 
 class Created(Output):

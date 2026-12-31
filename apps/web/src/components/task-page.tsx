@@ -1,8 +1,10 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Pencil, Play, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { MissingDocuments } from "@/components/document-requests";
+import { RunStatus } from "@/components/ai-bits";
 import { Progress } from "@/components/projects";
 import { StartWork } from "@/components/runs";
 import { canStartWork, TaskDialog, TaskStatus, useTaskStatus } from "@/components/tasks";
@@ -16,7 +18,7 @@ import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
 import { api, unwrap, type AuditEntry, type TaskDetail, type TaskLink } from "@/lib/api/client";
-import { documentsQuery, taskQuery, workspaceKey } from "@/lib/api/queries";
+import { documentsQuery, isLive, runsQuery, taskQuery, workspaceKey } from "@/lib/api/queries";
 import { uploadDocument } from "@/lib/documents";
 import { changes, describe, words } from "@/lib/labels";
 
@@ -43,6 +45,7 @@ function TaskView({ task }: { task: TaskDetail }) {
   const [dialog, setDialog] = useState<"edit" | "subtask" | "start" | "file" | "progress">();
   const status = useTaskStatus(task.id);
   const close = () => setDialog(undefined);
+  const talked = task.comments.length > 0;
   const finished = task.status === "done" || task.status === "cancelled";
   const facts: [string, ReactNode][] = [
     ["Assigned to", <>{task.assignee_name ?? "Nobody yet"}{task.assignee_agent_id && " (AI)"}</>],
@@ -78,12 +81,16 @@ function TaskView({ task }: { task: TaskDetail }) {
       </div>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="min-w-0 space-y-6">
-          <Section title="Description">
-            <p className="text-sm wrap-break-word whitespace-pre-line">{task.description || <span className="text-muted">No description.</span>}</p>
-          </Section>
+          {(task.description || !talked) && (
+            <Section title="Description">
+              <p className="text-sm wrap-break-word whitespace-pre-line">{task.description || <span className="text-muted">No description.</span>}</p>
+            </Section>
+          )}
+          <MissingDocuments taskId={task.id} />
+          {talked && <Comments task={task} />}
           <Links task={task} onSubtask={task.can_edit && open && !finished ? () => setDialog("subtask") : undefined} />
           <Files task={task} onAdd={task.can_set_status && open && can("documents.read") ? () => setDialog("file") : undefined} />
-          <Comments task={task} />
+          {!talked && <Comments task={task} />}
         </div>
         <div className="min-w-0 space-y-6">
           <Section title="Progress" action={task.can_set_status && open && !finished && !task.subtasks && <Button variant="quiet" onClick={() => setDialog("progress")}>Change progress</Button>}>
@@ -211,8 +218,26 @@ function SetProgress({ task, onClose }: { task: TaskDetail; onClose: () => void 
   );
 }
 
+const asks = (event: Event) => event instanceof SubmitEvent && event.submitter instanceof HTMLButtonElement && event.submitter.value === "ask";
+
+/** The newest AI work on the task. When it ends, the task is read again, with the answer. */
+function useAgentRun(task: TaskDetail) {
+  const { workspace, can } = useWorkspace();
+  const client = useQueryClient();
+  const runs = useQuery({ ...runsQuery(workspace.id, { task_id: task.id, page_size: 1 }), enabled: Boolean(task.assignee_agent_id) && can("agents.read") });
+  const run = runs.data?.items[0];
+  const ended = run && !isLive(run.status) ? run.id : undefined;
+  useEffect(() => {
+    if (ended) void client.invalidateQueries({ queryKey: taskQuery(workspace.id, task.id).queryKey });
+  }, [client, ended, workspace.id, task.id]);
+  return run;
+}
+
 function Comments({ task }: { task: TaskDetail }) {
-  const { workspace, open } = useWorkspace();
+  const { workspace, can, open } = useWorkspace();
+  const run = useAgentRun(task);
+  const working = run && isLive(run.status);
+  const canAsk = Boolean(task.assignee_agent_id) && !task.initiative_id && !task.workflow_run_id && can("executions.start") && open;
   const [answering, setAnswering] = useState<TaskDetail["comments"][number]>();
   const [body, setBody] = useState("");
   const save = useSave({
@@ -221,17 +246,23 @@ function Comments({ task }: { task: TaskDetail }) {
     })),
     message: "Comment added", refresh: workspaceKey(workspace.id), onDone: () => { setBody(""); setAnswering(undefined); },
   });
+  const ask = useSave({
+    save: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/tasks/{task_id}/ask", {
+      params: { path: { workspace_id: workspace.id, task_id: task.id } }, body: { message: body },
+    })),
+    message: `${task.assignee_name} is working on an answer`, refresh: workspaceKey(workspace.id), onDone: () => { setBody(""); setAnswering(undefined); },
+  });
   const ids = new Set(task.comments.map((c) => c.id));
   const threads = task.comments.filter((c) => !c.reply_to_id || !ids.has(c.reply_to_id));
   const show = (comment: TaskDetail["comments"][number]) => (
     <>
-      <p className="text-muted">{comment.author_name}{comment.is_ai && " (AI)"}, {formatDateTime(comment.created_at, workspace.timezone)}</p>
+      <p className="text-muted">{comment.author_name}, {formatDateTime(comment.created_at, workspace.timezone)}</p>
       <p className="wrap-break-word whitespace-pre-line">{comment.body}</p>
     </>
   );
   return (
-    <Section title="Comments">
-      {task.comments.length === 0 && <p className="text-muted text-sm">No comments yet.</p>}
+    <Section title="Conversation">
+      {task.comments.length === 0 && <p className="text-muted text-sm">Nothing written yet.</p>}
       <ul className="space-y-4 text-sm">
         {threads.map((comment) => (
           <li key={comment.id}>
@@ -243,12 +274,18 @@ function Comments({ task }: { task: TaskDetail }) {
           </li>
         ))}
       </ul>
+      {working && (
+        <p role="status" className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <Link href={`/w/${workspace.id}/work/${run.id}`} className="inline-block min-h-6 underline underline-offset-4">{run.agent_name} is on it</Link> <RunStatus run={run} />
+        </p>
+      )}
       {task.can_comment && open && (
-        <form className="mt-4 space-y-3" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
-          {save.error && <Notice tone="error">{save.error.message}</Notice>}
-          <TextArea label={answering ? `Reply to ${answering.author_name}` : "New comment"} value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} required hint={task.assignee_agent_id ? "The AI employee reads the comments when it starts" : undefined} />
-          <div className="flex gap-2">
-            <Button type="submit" busy={save.isPending}>Add comment</Button>
+        <form className="mt-4 space-y-3" onSubmit={(event) => { event.preventDefault(); (asks(event.nativeEvent) ? ask : save).mutate(); }}>
+          {(save.error ?? ask.error) && <Notice tone="error">{(save.error ?? ask.error)?.message}</Notice>}
+          <TextArea label={answering ? `Reply to ${answering.author_name}` : "New comment"} value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} required hint={task.assignee_agent_id ? "The AI employee reads the comments when it starts, or answers here if you ask" : undefined} />
+          <div className="flex flex-wrap gap-2">
+            {canAsk && !answering && <Button type="submit" value="ask" busy={ask.isPending} disabled={working}>Ask {task.assignee_name}</Button>}
+            <Button type="submit" variant={canAsk && !answering ? "secondary" : "primary"} busy={save.isPending}>Add comment</Button>
             {answering && <Button variant="secondary" onClick={() => setAnswering(undefined)}>Don&apos;t reply</Button>}
           </div>
         </form>

@@ -1,6 +1,6 @@
 # Production readiness report
 
-30 December 2026, after Prompt 10, virus scanning and two-step sign-in for customers.
+31 December 2026, after Prompt 11, the complete AI workforce.
 
 ## Verdict: not ready for production
 
@@ -24,7 +24,7 @@ The code passes its checks. What stops a launch is that **Imboni has never run w
 - **Failed**: required, and not there or not working.
 - **Untested**: built, never tried where it counts.
 
-What ran: **559 backend tests, 127 browser tests** (one more is skipped on phones, where dragging isn't offered), **88 unit tests**, a load test, a backup check and a full restore. The same tests run on GitHub at every change.
+What ran: **589 backend tests, 139 browser tests** (one more is skipped on phones, where dragging isn't offered), **89 unit tests**, three tests with the real virus scanner (last on 30 December), a load test, a backup check and a full restore. The same tests run on GitHub at every change.
 
 ## Security
 
@@ -41,6 +41,8 @@ What ran: **559 backend tests, 127 browser tests** (one more is skipped on phone
 | Virus scanning | **Partial** | Files are checked before they are stored, tried with the real ClamAV. It doesn't run on any host yet, can't look into archives with a password, and doesn't check files again when its list grows |
 | Prompt injection | **Partial** | A document that gives orders gained no rights, even with a "model" that obeyed it. How well real models resist is unknown |
 | AI employees written by the assistant | **Passed** | None works before a person has reviewed exactly that version. The database refuses it too. Untested with a real model |
+| Department records | **Passed** | Another department's people and AI employees can't open them, not even through finished AI work |
+| Security work | **Partial** | Only on systems a person authorised, checked again at each step. Tried with a stand-in website, never with a real one |
 | Tool restrictions | **Passed** | An AI employee is offered only its tools, and the server refuses the rest |
 | Approvals | **Passed** | Tied to the exact action, checked again before use, expire, and can't be given by the one who asked |
 | Audit log | **Passed** | Can only be added to. Changed, removed and added entries are noticed. Someone with full control of the database could rebuild it, so keep a check code outside |

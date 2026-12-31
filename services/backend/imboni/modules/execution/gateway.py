@@ -23,7 +23,7 @@ from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
 from imboni.modules.coordination import messages
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.execution import lead, lifecycle
+from imboni.modules.execution import lead, lifecycle, requests
 from imboni.modules.execution.base import Before, Evidence, Job, Output, Part, Tool
 from imboni.modules.execution.session import RunSession, RunStopped
 from imboni.modules.execution.tools import (
@@ -33,6 +33,8 @@ from imboni.modules.execution.tools import (
     Decision,
     Delegate,
     Delegated,
+    DocumentAnswer,
+    RequestDocument,
 )
 from imboni.modules.governance import autonomy
 from imboni.modules.governance import service as governance
@@ -79,6 +81,8 @@ class Run:
     part: Part | None
     # The workflow waits for this task and closes it.
     is_step: bool
+    # The message in the task's conversation that it answers.
+    comment_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -110,7 +114,7 @@ async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
     row = await fetch_one(
         ctx.conn,
         "select e.id, e.tenant_id, e.task_id, e.root_id, e.parent_id, e.depth, e.requested_by,"
-        " e.instruction, e.category, e.complexity, i.id as initiative_id,"
+        " e.instruction, e.category, e.complexity, e.comment_id, i.id as initiative_id,"
         " case when i.id is null then null when e.parent_id is not null then 'asked'"
         " when i.lead_task_id <> e.task_id then 'item'"
         " when i.chief_agent_id = e.agent_id then 'chief' else 'asked' end as part,"
@@ -181,7 +185,7 @@ def rule_for(tool: Tool[Any], holder: Rights, depth: int = 0) -> Rule:
         return "not_allowed"
     if tool.kind in ("delegate", "consult") and depth >= MAX_DEPTH:
         return "not_allowed"
-    if tool.kind in ("read", "ask", "note", "consult"):
+    if tool.kind in ("read", "ask", "note", "consult", "request"):
         return "allowed"
     allowed = holder.level(tool.action_type, tool.code)
     if allowed == "advisory":
@@ -278,7 +282,13 @@ async def _check(ctx: WorkspaceContext, run: Run, tool: Tool[Any], arguments: An
         raise _Refused("You are not allowed to use this tool.")
     if tool.permission and not ctx.can(tool.permission):
         raise _Refused("The person you work for is not allowed to do this.")
-    return holder, tool.input.model_validate(arguments)
+    body = tool.input.model_validate(arguments)
+    if tool.check:
+        try:
+            await tool.check(ctx, holder.agent, body)
+        except AppError as exc:
+            raise _Refused(exc.message) from exc
+    return holder, body
 
 
 async def _prepare(
@@ -348,6 +358,8 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
                 raise prepared
             if tool.kind in ("delegate", "consult"):
                 return await _delegate(job, run, tool, call, earlier, body, arguments)
+            if tool.kind == "request":
+                return await _request(job, run, tool, call, earlier, body, arguments)
             message = ""
             standing: UUID | None = None
             asks = tool.kind == "ask" or rule_for(tool, holder, run.depth) == "needs_approval"
@@ -364,7 +376,7 @@ async def carry_out(session: RunSession, ai: AI, services: Services, call: Call)
                     arguments,
                 )
                 if earlier is None:
-                    return await _ask_first(job, run, tool, call, action, why)
+                    return await _ask_first(job, run, tool, call, action, why, body)
                 verdict = await governance.use(ctx, earlier["approval_id"], action.fingerprint)
                 if verdict.outcome == "waiting":
                     return Outcome("", waiting=True)
@@ -423,6 +435,7 @@ async def _save(
     approval_id: UUID | None = None,
     child_id: UUID | None = None,
     standing: UUID | None = None,
+    request_id: UUID | None = None,
 ) -> None:
     done = not status.startswith("waiting")
     if done:
@@ -446,7 +459,7 @@ async def _save(
     await ctx.conn.execute(
         "insert into app.tool_calls (tenant_id, execution_id, call_ref, tool, arguments, risk,"
         " status, output, approval_id, child_execution_id, standing_approval_id,"
-        " finished_at) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+        " document_request_id, finished_at) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
         " case when %s then now() end)",
         (
             ctx.tenant_id,
@@ -460,6 +473,7 @@ async def _save(
             approval_id,
             child_id,
             standing,
+            request_id,
             done,
         ),
     )
@@ -527,13 +541,14 @@ def _about(tool: Tool[Any], arguments: dict[str, Any], why: str) -> About:
 
 
 async def _ask_first(
-    job: Job, run: Run, tool: Tool[Any], call: Call, action: Action, why: str
+    job: Job, run: Run, tool: Tool[Any], call: Call, action: Action, why: str, body: Any
 ) -> Outcome:
     ctx, agent = job.ctx, job.agent
+    subject = await tool.check(ctx, agent, body) if tool.check else ""
     if tool.kind == "ask":
-        title, details = action.arguments["title"], action.arguments.get("details", "")
+        title, details = action.arguments["title"], action.arguments.get("details", "") or subject
     else:
-        about = action.arguments.get("title") or action.arguments.get("channel") or ""
+        about = subject or action.arguments.get("title") or action.arguments.get("channel") or ""
         title = f"{agent.display_name} wants to: {tool.name.lower()}"
         title += f" ({about})" if about else ""
         details = "This is carried out exactly as shown if you approve it."
@@ -557,6 +572,79 @@ async def _ask_first(
     for user_id in asked | {run.requested_by}:
         await notify(ctx, user_id, "run_waiting", f"Decision needed: {title}", run.id)
     return Outcome("", waiting=True)
+
+
+async def _request(
+    job: Job,
+    run: Run,
+    tool: Tool[Any],
+    call: Call,
+    earlier: Any,
+    body: RequestDocument,
+    arguments: dict[str, Any],
+) -> Outcome:
+    ctx = job.ctx
+    if earlier is None:
+        request_id = await requests.ask(
+            ctx,
+            execution_id=run.id,
+            task_id=run.task_id,
+            agent_id=job.agent.id,
+            title=body.title,
+            reason=body.reason,
+        )
+        await _save(
+            ctx, run, tool, call, None, "waiting_approval", None, arguments, request_id=request_id
+        )
+        await lifecycle.event(
+            ctx,
+            run.id,
+            "waiting_document",
+            f"Waiting for a document: {body.title}",
+            details={"document_request_id": str(request_id)},
+        )
+        await notify(ctx, run.requested_by, "run_waiting", f"Document needed: {body.title}", run.id)
+        return Outcome("", waiting=True)
+    request = await fetch_one(
+        ctx.conn,
+        # Row level security leaves out a file that the person it works for may not see.
+        "select q.status, q.note, q.document_id, f.name, f.text_status from app.document_requests q"
+        " left join app.documents f on f.id = q.document_id where q.id = %s and q.tenant_id = %s",
+        (earlier["document_request_id"], ctx.tenant_id),
+    )
+    assert request is not None  # noqa: S101 - a foreign key keeps it
+    if request["status"] == "pending" or request["text_status"] == "pending":
+        return Outcome("", waiting=True)
+    if request["status"] == "withdrawn":
+        raise _Refused("Nobody has to answer this any more.")
+    if request["status"] == "not_available":
+        answer = DocumentAnswer(
+            document=None, answer=f"There is no such document. {_note(request)}"
+        )
+        return await _succeed(ctx, run, tool, call, earlier, answer, arguments)
+    if request["name"] is None:
+        raise AppError(
+            409, "not_visible", "A file was given, but the person you work for can't see it."
+        )
+    if request["text_status"] != "ready":
+        raise AppError(409, "not_readable", f"{request['name']} was given, but can't be read.")
+    answer = DocumentAnswer(
+        document=request["name"],
+        answer=f"You have it now. Look in it with documents_search. {_note(request)}",
+        evidence=[
+            Evidence(
+                type="document",
+                id=str(request["document_id"]),
+                label=request["name"],
+                did="answered",
+            )
+        ],
+    )
+    return await _succeed(ctx, run, tool, call, earlier, answer, arguments)
+
+
+def _note(request: Any) -> str:
+    return f"They wrote: {request['note']}" if request["note"] else ""
 
 
 def _work(body: Delegate) -> str:

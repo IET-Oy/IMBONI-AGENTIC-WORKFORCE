@@ -19,7 +19,8 @@ from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.workforce import agents, portraits
 from imboni.modules.workforce.agents import Agent, CreateAgent
-from imboni.modules.workforce.defaults import AGENTS, BY_CODE, DefaultAgent, kpi
+from imboni.modules.workforce.default_agents import AGENTS, BY_CODE, DefaultAgent
+from imboni.modules.workforce.defaults import kpi
 from imboni.modules.workforce.departments import Added
 from imboni.modules.workforce.profile import FROM_TEMPLATE, AgentProfile
 
@@ -55,11 +56,16 @@ def _default_profile(default: DefaultAgent, hashtag: str) -> AgentProfile:
         responsibilities=list(default.responsibilities),
         skills=list(default.skills),
         system_instructions=default.instructions,
+        knowledge_needs=list(default.knowledge_needs),
+        reports_due=list(default.reports_due),
+        escalate_when=list(default.escalate_when),
+        notice=default.notice,
         tone=default.tone,
         model_provider="anthropic",
         model=DEFAULT_MODEL,
         effort="medium",
         tools=list(default.tools),
+        autonomy=default.autonomy,
         kpis=[kpi(goal) for goal in default.kpis],
     )
 
