@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first eleven migrations, up to two-step sign-in, checked against the files. Two newer ones, virus scanning and the employee generator, are **not applied there yet**. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all thirteen migrations, up to the employee generator, checked against the files. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
