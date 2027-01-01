@@ -119,9 +119,9 @@ async def save_settings(ctx: WorkspaceContext, body: SaveWeeklySettings) -> Week
 State = Literal[
     "waiting", "analysis", "agreed", "working", "overdue", "done", "stopped", "rejected"
 ]
-ENDED = ("done", "stopped", "rejected")
+ENDED: tuple[State, ...] = ("done", "stopped", "rejected")
 # From the records alone. Needs x, the recommendation.
-_FOLLOWED = """
+FOLLOWED = """
   left join app.tasks t on t.id = x.task_id
   left join app.projects p on p.id = x.project_id
   left join app.tasks n on n.id = x.analysis_task_id
@@ -151,7 +151,7 @@ async def followups(
           t.title as task, t.status as task_status, p.name as project, pt.tasks, pt.tasks_done,
           n.status as analysis_status, e.summary
         from app.report_recommendations x
-          join app.company_settings c on c.tenant_id = x.tenant_id {_FOLLOWED}
+          join app.company_settings c on c.tenant_id = x.tenant_id {FOLLOWED}
           left join lateral (select e.result ->> 'summary' as summary from app.executions e
             where e.tenant_id = x.tenant_id and e.parent_id is null and e.status = 'succeeded'
               and e.task_id = case x.status when 'analysis' then x.analysis_task_id
@@ -479,6 +479,8 @@ class Proposed(BaseModel):
     action: str
     reason: str
     refs: list[str]
+    # What the references stand for, as it was when the report was written.
+    evidence: list[Fact]
     assumptions: list[str]
     department_id: UUID | None
     department_name: str
@@ -556,16 +558,16 @@ _WEEK = f"""
     select r.id, r.report_date - 6 as starts_on, r.report_date, r.timezone, r.early, r.opens_at,
       r.cutoff_at, r.closes_at, r.deliver_at, r.delivered_at, r.closed_at, r.requested_for,
       r.cutoff_at < (r.report_date + 1)::timestamp at time zone r.timezone - interval '1 minute'
-        as incomplete_week, {reports._NAME.format("u")} as recipient_name, n.*
+        as incomplete_week, {reports.NAME.format("u")} as recipient_name, n.*
     from app.report_rounds r left join app.users u on u.id = r.requested_for
       cross join lateral (select count(*) as expected,
           count(*) filter (where d.status = 'submitted') as submitted,
           count(*) filter (where d.submitted_at > r.closes_at) as late,
           count(*) filter (where d.status = 'missing') as missing
         from app.daily_reports d
-        where d.round_id = r.id and d.kind = 'department' and {reports._SEEN}) n
-    where r.tenant_id = %(tenant)s and r.period = 'week' and {reports._MINE}
-"""  # noqa: S608, SLF001 - constants of this module
+        where d.round_id = r.id and d.kind = 'department' and {reports.SEEN}) n
+    where r.tenant_id = %(tenant)s and r.period = 'week' and {reports.MINE}
+"""  # noqa: S608 - constants
 _ORDER = "report_date desc, early, id"
 
 
@@ -574,7 +576,7 @@ async def weeks(ctx: WorkspaceContext, paging: PageParams) -> Page[Week]:
         ctx.conn,
         Week,
         _WEEK,
-        reports._params(ctx),  # noqa: SLF001 - same module
+        reports.params(ctx),
         order=_ORDER,
         paging=paging,
     )
@@ -582,7 +584,7 @@ async def weeks(ctx: WorkspaceContext, paging: PageParams) -> Page[Week]:
 
 async def week(ctx: WorkspaceContext, round_id: UUID | None) -> WeekView | None:
     """One week, or the newest. None if there is none yet."""
-    params = reports._params(ctx)  # noqa: SLF001 - same module
+    params = reports.params(ctx)
     row = await fetch_one(
         ctx.conn,
         f"{_WEEK} and (%(round)s::uuid is null or r.id = %(round)s) order by {_ORDER} limit 1",
@@ -717,34 +719,36 @@ async def _executive(
 _PROPOSED = f"""
     select x.id, x.report_id, r.id as round_id, r.report_date, x.position, x.body as action,
       x.reason, x.refs,
+      (select coalesce(jsonb_agg(f.fact), '[]') from jsonb_array_elements(d.facts -> 'items')
+        f (fact) where x.refs ? (f.fact ->> 'ref')) as evidence,
       x.details, x.department_id, x.department_name, x.status, x.note, x.decided_at, x.task_id,
       x.project_id, x.analysis_task_id, x.finished_note, st.state, du.due_on, pt.tasks,
       pt.tasks_done, coalesce(n.status = 'done', false) or exists (select from app.executions e
         where e.tenant_id = x.tenant_id and e.task_id = x.analysis_task_id
           and e.parent_id is null and e.status = 'succeeded') as analysis_done,
       r.report_date + (x.details ->> 'due_in_days')::int as suggested_due,
-      case when x.decided_by is not null then {reports._NAME.format("u")} end as decided_by_name,
+      case when x.decided_by is not null then {reports.NAME.format("u")} end as decided_by_name,
       g.id as agent_id, g.display_name as agent_name,
       (%(owner)s or r.requested_for = %(user)s) as can_decide
     from app.report_recommendations x
       join app.daily_reports d on d.id = x.report_id
       join app.report_rounds r on r.id = d.round_id
-      join app.company_settings c on c.tenant_id = x.tenant_id {_FOLLOWED}
+      join app.company_settings c on c.tenant_id = x.tenant_id {FOLLOWED}
       left join app.users u on u.id = x.decided_by
       left join lateral (
         -- Who leads the department: the one that reports for it.
         select a.id, a.display_name from app.daily_reports l join app.agents a on a.id = l.agent_id
         where l.tenant_id = x.tenant_id and l.round_id = d.round_id and l.kind = 'department'
           and l.department_id = x.department_id and a.status = 'active') g on true
-    where x.details is not null and {reports._SEEN}
-"""  # noqa: S608, SLF001 - constants of this module
+    where x.details is not null and {reports.SEEN}
+"""  # noqa: S608 - constants
 
 
 async def proposals(ctx: WorkspaceContext, condition: str, **more: Any) -> list[Proposed]:
     rows = await fetch_all(
         ctx.conn,
-        f"{_PROPOSED} and {condition} order by r.report_date desc, x.position",
-        {**reports._params(ctx), "owner": ctx.is_owner, **more},  # noqa: SLF001 - same module
+        f"{_PROPOSED} and {condition} order by r.report_date desc, x.position, x.id",
+        {**reports.params(ctx), "owner": ctx.is_owner, **more},
     )
     said = await _updates(ctx, "u.recommendation_id = any(%(on)s)", [row["id"] for row in rows])
     return [
@@ -767,25 +771,60 @@ async def _updates(ctx: WorkspaceContext, condition: str, on: UUID | list[UUID])
         " join app.report_recommendations x on x.id = u.recommendation_id"
         " join app.daily_reports d on d.id = u.report_id"
         " join app.report_rounds r on r.id = d.round_id"
-        f" where {reports._SEEN} and {condition} order by r.report_date desc, u.created_at",  # noqa: SLF001
-        {**reports._params(ctx), "on": on},  # noqa: SLF001 - same module
+        f" where {reports.SEEN} and {condition} order by r.report_date desc, u.created_at",
+        {**reports.params(ctx), "on": on},
     )
     return [Update.model_validate(row) for row in rows]
 
 
-class TrackedPage(BaseModel):
-    items: list[Proposed]
-    total: int
+Show = Literal["open", "waiting", "working", "ended", "all"]
+_SHOWN: dict[Show, tuple[State, ...]] = {
+    "open": ("waiting", "analysis", "agreed", "working", "overdue"),
+    "waiting": ("waiting", "analysis"),
+    "working": ("agreed", "working", "overdue"),
+    "ended": ENDED,
+}
 
 
-async def tracked(ctx: WorkspaceContext, show: Literal["open", "all"]) -> TrackedPage:
-    """The newest hundred decisions of all weeks."""
-    found = (
-        await proposals(ctx, "true")
-        if show == "all"
-        else await proposals(ctx, "st.state <> all(%(ended)s)", ended=list(ENDED))
+async def tracked(
+    ctx: WorkspaceContext,
+    paging: PageParams,
+    *,
+    show: Show = "open",
+    recommendation_id: UUID | None = None,
+    department_id: UUID | None = None,
+    priority: Priority | None = None,
+    query: str | None = None,
+) -> Page[Proposed]:
+    """The recommendations of all executive reports, newest week first."""
+    filtered = f"""{_PROPOSED} and (%(states)s::text[] is null or st.state = any(%(states)s))
+      and (%(one)s::uuid is null or x.id = %(one)s)
+      and (%(place)s::uuid is null or x.department_id = %(place)s)
+      and (%(priority)s::text is null or x.details ->> 'priority' = %(priority)s)
+      and (%(query)s::text is null or strpos(lower(concat_ws(' ', x.body, x.reason,
+        x.department_name, x.note)), lower(%(query)s)) > 0)"""
+    params = {
+        **reports.params(ctx),
+        "owner": ctx.is_owner,
+        "states": list(_SHOWN[show]) if show in _SHOWN else None,
+        "one": recommendation_id,
+        "place": department_id,
+        "priority": priority,
+        "query": query,
+    }
+    found = await paginate(
+        ctx.conn, _Key, filtered, params, order="report_date desc, position, id", paging=paging
     )
-    return TrackedPage(items=found[:100], total=len(found))
+    return Page[Proposed](
+        items=await proposals(ctx, "x.id = any(%(ids)s)", ids=[one.id for one in found.items]),
+        total=found.total,
+        page=found.page,
+        page_size=found.page_size,
+    )
+
+
+class _Key(BaseModel):
+    id: UUID
 
 
 # What the CEO does -------------------------------------------------------------------------------

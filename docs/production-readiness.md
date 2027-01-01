@@ -1,6 +1,6 @@
 # Production readiness report
 
-1 January 2027, after Prompt 14, the weekly reports.
+1 January 2027, after Prompt 15, the reporting centre.
 
 ## Verdict: not ready for production
 
@@ -24,7 +24,7 @@ The code passes its checks. What stops a launch is that **Imboni has never run w
 - **Failed**: required, and not there or not working.
 - **Untested**: built, never tried where it counts.
 
-What ran: **683 backend tests, 151 browser tests** (one more is skipped on phones, where dragging isn't offered), **95 unit tests**, three tests with the real virus scanner (last on 30 December), a load test, a backup check and a full restore. The same tests run on GitHub at every change.
+What ran: **692 backend tests, 154 browser tests** (one more is skipped on phones, where dragging isn't offered), **97 unit tests**, three tests with the real virus scanner (last on 30 December), a load test, a backup check and a full restore. The same tests run on GitHub at every change.
 
 ## Security
 

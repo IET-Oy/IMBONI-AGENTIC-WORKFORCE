@@ -221,3 +221,32 @@ async def search(
         order="created_at desc, id",
         paging=paging,
     )
+
+
+async def around(
+    ctx: WorkspaceContext,
+    task_ids: list[UUID],
+    agent_id: UUID | None,
+    since: datetime,
+    until: datetime,
+) -> list[CollaborationMessage]:
+    """What AI employees told each other about these tasks, and what this one said and was told in
+    that time. The newest fifty."""
+    rows = await fetch_all(
+        ctx.conn,
+        _SELECT + " and (%(read)s or m.requested_by = %(user)s) and m.sender_agent_id is not null"
+        " and m.recipient_agent_id is not null and m.created_at < %(until)s"
+        " and (m.task_id = any(%(tasks)s) or m.parent_task_id = any(%(tasks)s)"
+        " or (m.created_at >= %(since)s and %(agent)s::uuid in (m.sender_agent_id,"
+        " m.recipient_agent_id))) order by m.created_at desc, m.id limit 50",
+        {
+            "tenant": ctx.tenant_id,
+            "user": ctx.user_id,
+            "read": ctx.can(Permission.EXECUTIONS_READ),
+            "tasks": task_ids,
+            "agent": agent_id,
+            "since": since,
+            "until": until,
+        },
+    )
+    return [CollaborationMessage.model_validate(row) for row in rows]

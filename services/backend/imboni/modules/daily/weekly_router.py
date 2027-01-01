@@ -1,18 +1,19 @@
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from imboni.core.context import Workspace, WorkspaceContext, require
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
 from imboni.modules.daily import weeks
+from imboni.modules.daily.executive import Priority
 from imboni.modules.daily.weeks import (
     Assign,
     Finish,
     Proposed,
     SaveWeeklySettings,
-    TrackedPage,
+    Show,
     Week,
     WeeklySettings,
     WeekView,
@@ -51,9 +52,23 @@ async def get_week(report_round_id: UUID, ctx: Workspace) -> WeekView | None:
 
 @router.get("/recommendations", operation_id="listTrackedRecommendations")
 async def list_recommendations(
-    ctx: Workspace, show: Literal["open", "all"] = "open"
-) -> TrackedPage:
-    return await weeks.tracked(ctx, show)
+    ctx: Workspace,
+    paging: Paging,
+    show: Show = "open",
+    recommendation_id: UUID | None = None,
+    department_id: UUID | None = None,
+    priority: Priority | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+) -> Page[Proposed]:
+    return await weeks.tracked(
+        ctx,
+        paging,
+        show=show,
+        recommendation_id=recommendation_id,
+        department_id=department_id,
+        priority=priority,
+        query=q or None,
+    )
 
 
 @router.put("/recommendations/{recommendation_id}", operation_id="assignRecommendation")

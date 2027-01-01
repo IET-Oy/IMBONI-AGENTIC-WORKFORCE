@@ -271,6 +271,7 @@
 /* On paper there is no glass, and nothing scrolls. */
 @media print {
   :root { color-scheme: light !important; }
+  .evidence::details-content { content-visibility: visible; }
   .scene, .glass-canvas::before, .glass-canvas::after { display: none; }
   .glass-canvas, .glass-canvas * { height: auto !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; }
 }

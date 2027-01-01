@@ -1,4 +1,6 @@
-import type { Fact, Proposed, ReportLine } from "@/lib/api/client";
+import { formatDay } from "@ui/format";
+import type { ComparedFigure, Fact, Proposed, ReportLine } from "@/lib/api/client";
+import { figure } from "@/lib/performance";
 
 /** How sure a line or a fact is. Only "verified" was proven by Imboni's own records. */
 export const LABELS = {
@@ -18,13 +20,18 @@ export function stateOf(report: Pick<ReportLine, "status" | "late">) {
 export function placeOf(fact: Pick<Fact, "type" | "id">): string | undefined {
   const pages: Record<string, string> = {
     task: "tasks", approval: "approvals", run: "work", workflow: "workflows/runs", document: "documents", record: "records",
-    department: "departments", agent: "agents", daily_report: "daily", request: "requests",
+    department: "departments", agent: "agents", daily_report: "daily", weekly_report: "weekly", request: "requests",
+    daily_advice: "daily",
   };
   if (fact.type === "system") return "governance";
   if (fact.type === "objective") return "chief";
-  if (fact.type === "recommendation") return `weekly/decisions?show=all#decision-${fact.id}`;
+  if (fact.type === "recommendation") return `weekly/decisions?recommendation=${fact.id}`;
   return pages[fact.type] && `${pages[fact.type]}/${fact.id}`;
 }
+
+/** Where a report is read. The executive report stands on the page of its week. */
+export const reportPlace = (report: { id: string; kind: string; period: "day" | "week"; round_id: string; report_date: string }) =>
+  report.kind === "briefing" ? (report.period === "week" ? `weekly?week=${report.round_id}` : `daily?day=${report.report_date}`) : `${report.period === "week" ? "weekly" : "daily"}/${report.id}`;
 
 /** How far a decision is. Imboni works it out from the task or the project, never from what an AI employee says. */
 export const PROGRESS = {
@@ -35,3 +42,16 @@ export const PROGRESS = {
 export const PRIORITIES = { high: { text: "High priority", tone: "bad" }, medium: { text: "Medium priority", tone: "warn" }, low: { text: "Low priority", tone: "neutral" } } as const;
 
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export const periodOf = (report: { period: "day" | "week"; starts_on: string; report_date: string }) =>
+  report.period === "week" ? `${formatDay(report.starts_on)} to ${formatDay(report.report_date)}` : formatDay(report.report_date);
+
+/** How a figure differs from the one before. Nothing is said where one of the two is unknown. */
+export function compared({ now, before, unit, better }: Pick<ComparedFigure, "now" | "before" | "unit" | "better">): { text: string; tone: "good" | "bad" | "neutral" } {
+  if (now === null || before === null) return { text: "Can't be compared", tone: "neutral" };
+  if (now === before) return { text: "No change", tone: "neutral" };
+  const text = `${now > before ? "Up" : "Down"} by ${figure(Math.abs(now - before), unit === "%" ? "points" : unit ?? "")}`;
+  if (!better || better === "neither") return { text, tone: "neutral" };
+  const good = now > before === (better === "higher");
+  return { text: `${text}, ${good ? "better" : "worse"}`, tone: good ? "good" : "bad" };
+}

@@ -155,15 +155,15 @@ class TrendDay(BaseModel):
     high_concerns: int
 
 
-_NAME = "coalesce(nullif({0}.full_name, ''), {0}.email, 'Former member')"
-_MINE = "(r.requested_for = %(user)s or %(reads)s)"
-_SEEN = (
-    f"d.tenant_id = %(tenant)s and {_MINE}"
+NAME = "coalesce(nullif({0}.full_name, ''), {0}.email, 'Former member')"
+MINE = "(r.requested_for = %(user)s or %(reads)s)"
+SEEN = (
+    f"d.tenant_id = %(tenant)s and {MINE}"
     " and (not %(scoped)s or d.department_id = %(my_department)s)"
 )
 
 
-def _params(ctx: WorkspaceContext) -> dict[str, Any]:
+def params(ctx: WorkspaceContext) -> dict[str, Any]:
     return {
         "tenant": ctx.tenant_id,
         "user": ctx.user_id,
@@ -175,16 +175,16 @@ def _params(ctx: WorkspaceContext) -> dict[str, Any]:
 
 _DAY = f"""
     select r.id, r.report_date, r.timezone, r.opens_at, r.closes_at, r.closed_at,
-      {_NAME.format("u")} as recipient_name, n.*
+      {NAME.format("u")} as recipient_name, n.*
     from app.report_rounds r left join app.users u on u.id = r.requested_for
       cross join lateral (select count(*) as expected,
           count(*) filter (where d.status = 'submitted') as submitted,
           count(*) filter (where d.submitted_at > r.closes_at) as late,
           count(*) filter (where d.status = 'missing') as missing
-        from app.daily_reports d where d.round_id = r.id and d.kind = 'department' and {_SEEN}) n
-    where r.tenant_id = %(tenant)s and r.period = 'day' and {_MINE}
+        from app.daily_reports d where d.round_id = r.id and d.kind = 'department' and {SEEN}) n
+    where r.tenant_id = %(tenant)s and r.period = 'day' and {MINE}
 """  # noqa: S608 - constants of this file
-_LINE = f"""
+LINE = f"""
     select d.id, d.kind, d.department_id, d.department_name, d.agent_id, d.agent_name,
       a.portrait_id, d.status, coalesce(d.submitted_at > r.closes_at, false) as late, d.problem,
       coalesce(d.body ->> 'headline', '') as headline, d.submitted_at, d.reviewed_at,
@@ -199,7 +199,7 @@ _LINE = f"""
       r.period, r.report_date, r.timezone, r.opens_at, r.closes_at, r.requested_for
     from app.daily_reports d join app.report_rounds r on r.id = d.round_id
       left join app.agents a on a.id = d.agent_id
-    where {_SEEN}
+    where {SEEN}
 """  # noqa: S608
 _SIMULATED = (
     "select exists (select from app.ai_requests where tenant_id = %s and execution_id = %s"
@@ -208,9 +208,7 @@ _SIMULATED = (
 
 
 async def days(ctx: WorkspaceContext, paging: PageParams) -> Page[Day]:
-    return await paginate(
-        ctx.conn, Day, _DAY, _params(ctx), order="report_date desc", paging=paging
-    )
+    return await paginate(ctx.conn, Day, _DAY, params(ctx), order="report_date desc", paging=paging)
 
 
 async def day(ctx: WorkspaceContext, on: date | None) -> DayView | None:
@@ -219,7 +217,7 @@ async def day(ctx: WorkspaceContext, on: date | None) -> DayView | None:
         ctx.conn,
         _DAY + " and (%(on)s::date is null or r.report_date = %(on)s)"
         " order by r.report_date desc limit 1",
-        {**_params(ctx), "on": on},
+        {**params(ctx), "on": on},
     )
     if row is None:
         if on is not None:
@@ -262,8 +260,8 @@ async def of_round(ctx: WorkspaceContext, round_id: UUID) -> list[dict[str, Any]
     """What this person may see of a day or a week."""
     rows = await fetch_all(
         ctx.conn,
-        _LINE + " and d.round_id = %(round)s order by d.kind, lower(d.department_name)",
-        {**_params(ctx), "round": round_id},
+        LINE + " and d.round_id = %(round)s order by d.kind, lower(d.department_name)",
+        {**params(ctx), "round": round_id},
     )
     return [dict(row) for row in rows]
 
@@ -276,8 +274,8 @@ async def simulated(ctx: WorkspaceContext, execution_id: UUID | None) -> bool:
 async def _row(ctx: WorkspaceContext, report_id: UUID) -> dict[str, Any]:
     row = await fetch_one(
         ctx.conn,
-        _LINE + " and d.kind <> 'briefing' and d.id = %(id)s",
-        {**_params(ctx), "id": report_id},
+        LINE + " and d.kind <> 'briefing' and d.id = %(id)s",
+        {**params(ctx), "id": report_id},
     )
     if row is None:
         raise AppError(404, "report_not_found", "Report not found.")
@@ -293,8 +291,8 @@ async def get(ctx: WorkspaceContext, report_id: UUID) -> DailyReport:
     row = await _row(ctx, report_id)
     people = await fetch_one(
         ctx.conn,
-        f"select (select {_NAME.format('u')} from app.users u where u.id = %s) as reviewed_by_name,"  # noqa: S608
-        f" (select {_NAME.format('u')} from app.users u where u.id = %s) as recipient_name",
+        f"select (select {NAME.format('u')} from app.users u where u.id = %s) as reviewed_by_name,"  # noqa: S608
+        f" (select {NAME.format('u')} from app.users u where u.id = %s) as recipient_name",
         (row["reviewed_by"], row["requested_for"]),
     )
     around = await fetch_one(
@@ -302,7 +300,7 @@ async def get(ctx: WorkspaceContext, report_id: UUID) -> DailyReport:
         f"""
         with near as (select d.id, (r.report_date, not r.early) as place from app.daily_reports d
           join app.report_rounds r on r.id = d.round_id
-          where {_SEEN} and d.kind = %(kind)s and d.department_id = %(department)s
+          where {SEEN} and d.kind = %(kind)s and d.department_id = %(department)s
             and r.period = %(period)s),
         this as (select place from near where id = %(id)s)
         select (select id from near where place < (select place from this)
@@ -311,7 +309,7 @@ async def get(ctx: WorkspaceContext, report_id: UUID) -> DailyReport:
             order by place limit 1) as next_id
         """,  # noqa: S608
         {
-            **_params(ctx),
+            **params(ctx),
             "kind": row["kind"],
             "department": row["department_id"],
             "period": row["period"],
@@ -321,7 +319,7 @@ async def get(ctx: WorkspaceContext, report_id: UUID) -> DailyReport:
     recommendations = await fetch_all(
         ctx.conn,
         f"""select x.id, x.body as text, x.reason as why, x.refs, x.status, x.note, x.decided_at,
-              x.task_id, case when x.decided_by is not null then {_NAME.format("u")} end
+              x.task_id, case when x.decided_by is not null then {NAME.format("u")} end
               as decided_by_name
             from app.report_recommendations x left join app.users u on u.id = x.decided_by
             where x.tenant_id = %s and x.report_id = %s order by x.position""",  # noqa: S608
@@ -458,12 +456,12 @@ async def trend(ctx: WorkspaceContext, department_id: UUID | None, number: int) 
               coalesce(d.body -> 'problems', '[]') || coalesce(d.body -> 'risks', '[]')) c
               where c ->> 'severity' = 'high')), 0) as high_concerns
           from app.daily_reports d join app.report_rounds r on r.id = d.round_id
-          where {_SEEN} and d.kind = 'department' and r.period = 'day'
+          where {SEEN} and d.kind = 'department' and r.period = 'day'
             and (%(department)s::uuid is null or d.department_id = %(department)s)
           group by r.report_date order by r.report_date desc limit %(number)s) x
         order by day
         """,  # noqa: S608
-        {**_params(ctx), "department": department_id, "number": number},
+        {**params(ctx), "department": department_id, "number": number},
     )
     return [TrendDay.model_validate(row) for row in rows]
 
@@ -475,9 +473,9 @@ async def history(
     return await paginate(
         ctx.conn,
         PastReport,
-        _LINE + " and d.kind = 'department' and d.department_id = %(department)s"
+        LINE + " and d.kind = 'department' and d.department_id = %(department)s"
         " and r.period = %(period)s",
-        {**_params(ctx), "department": department_id, "period": period},
+        {**params(ctx), "department": department_id, "period": period},
         order="report_date desc",
         paging=paging,
     )

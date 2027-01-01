@@ -24,7 +24,7 @@ test("an AI employee asks for a missing document, keeps a record and reports", a
   await page.getByLabel("Assign to").selectOption({ label: "AI: FINN (AI Finance Officer)" });
   await page.getByRole("button", { name: "Create task" }).click();
   await page.getByRole("link", { name: "Check the travel expenses", exact: true }).click();
-  await page.getByRole("button", { name: "Start work" }).click();
+  await page.getByRole("button", { name: "Start work", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Start work" }).click();
 
   await expect(page.getByText("Receipt of the train ticket").first()).toBeVisible({ timeout: 30_000 });

@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { Evidence } from "@/components/evidence";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button, buttonClass } from "@ui/button";
 import { Badge, Card, EmptyState, PageHeader } from "@ui/feedback";
@@ -9,6 +10,8 @@ import { Checkbox, SelectField, TextArea, TextField } from "@ui/field";
 import { FormDialog } from "@ui/form-dialog";
 import { formatDay } from "@ui/format";
 import { QueryState } from "@ui/query-state";
+import { Pagination } from "@ui/pagination";
+import { SearchField } from "@ui/search-field";
 import { Segmented } from "@ui/segmented";
 import { formatDateTime } from "@ui/time";
 import { useSave, type FormValues } from "@ui/use-save";
@@ -21,24 +24,52 @@ import { useDepartmentOptions } from "@/lib/options";
 const link = "text-brand font-medium underline underline-offset-4";
 const ENDED: Proposed["state"][] = ["done", "stopped", "rejected"];
 
+const SHOWN = [["open", "Open"], ["waiting", "To decide"], ["working", "Being carried out"], ["ended", "Ended"], ["all", "All"]] as const;
+const PRIORITY_OPTIONS = Object.entries(PRIORITIES).map(([value, { text }]) => ({ value, label: text }));
+
 /** Every recommendation of the executive reports, and what became of it. */
 export function Decisions() {
   const { workspace } = useWorkspace();
-  const url = useUrlState();
-  const show = url.get("show") === "all" ? "all" : "open";
-  const found = useQuery(decisionsQuery(workspace.id, show));
   return (
     <>
       <nav aria-label="Weekly reports" className="mb-2"><Link href={`/w/${workspace.id}/weekly`} className={`${buttonClass("quiet")} -ml-4`}>Weekly reports</Link></nav>
       <PageHeader title="Decisions" description="What the weekly executive reports recommended, what you decided and what came of it." />
-      <Segmented label="Which decisions" value={show} options={[["open", "Open"], ["all", "All"]]} onChange={(key) => url.set({ show: key === "all" ? "all" : undefined })} />
+      <Recommendations />
+    </>
+  );
+}
+
+/** Also in the reporting centre. The filters live in the address. */
+export function Recommendations() {
+  const { workspace } = useWorkspace();
+  const url = useUrlState();
+  const one = url.get("recommendation") || undefined;
+  const show = SHOWN.find(([key]) => key === url.get("show"))?.[0] ?? "open";
+  const departments = useDepartmentOptions();
+  const priority = (["high", "medium", "low"] as const).find((p) => p === url.get("priority"));
+  const filtered = Boolean(priority || url.get("department") || url.get("q"));
+  const found = useQuery(decisionsQuery(workspace.id, one ? { show: "all", recommendation_id: one } : {
+    show, priority, department_id: url.get("department") || undefined, q: url.get("q") || undefined, page: url.page, page_size: 20,
+  }));
+  return (
+    <>
+      {one ? <div className="mb-4"><Button variant="secondary" onClick={() => url.set({ recommendation: undefined, show: "all" })}>Show all recommendations</Button></div> : (
+        <>
+          <Segmented label="Which decisions" value={show} options={SHOWN} onChange={(key) => url.set({ show: key === "open" ? undefined : key })} />
+          <div className="glass-plate mb-4 grid gap-3 rounded-xl p-4 sm:grid-cols-3">
+            <SearchField label="Search recommendations" value={url.get("q")} onSearch={(q) => url.set({ q })} />
+            <SelectField label="Responsible department" placeholder="All" options={departments} value={url.get("department")} onChange={(e) => url.set({ department: e.target.value })} />
+            <SelectField label="Priority" placeholder="All" options={PRIORITY_OPTIONS} value={priority ?? ""} onChange={(e) => url.set({ priority: e.target.value })} />
+          </div>
+        </>
+      )}
       <QueryState query={found}>
         {({ items, total }) => items.length === 0
-          ? <Card><EmptyState title={show === "open" ? "Nothing is open" : "No recommendations yet"}>They come with the Weekly Executive Report.</EmptyState></Card>
+          ? <Card><EmptyState title={filtered ? "Nothing matches" : show === "open" ? "Nothing is open" : "No recommendations here"}>They come with the Weekly Executive Report.</EmptyState></Card>
           : (
             <>
-              <ul className="space-y-4">{items.map((one) => <ProposalCard key={one.id} one={one} dated />)}</ul>
-              {total > items.length && <p className="glass-loose text-muted mt-4 rounded-xl px-4 py-3 text-sm">These are the newest {items.length} of {total}.</p>}
+              <ul className="space-y-4">{items.map((item) => <ProposalCard key={item.id} one={item} dated />)}</ul>
+              {total > items.length && <div className="glass-plate mt-4 rounded-xl"><Pagination page={url.page} pageSize={20} total={total} onChange={(page) => url.set({ page })} /></div>}
             </>
           )}
       </QueryState>
@@ -52,7 +83,7 @@ const Detail = ({ name, children }: { name: string; children: ReactNode }) => (
 
 type Dialog = "approved" | "rejected" | "analysis" | "assign" | "finish";
 
-export function ProposalCard({ one, evidence, dated = false }: { one: Proposed; evidence?: ReactNode; dated?: boolean }) {
+export function ProposalCard({ one, dated = false }: { one: Proposed; dated?: boolean }) {
   const { workspace, open } = useWorkspace();
   const [dialog, setDialog] = useState<Dialog>();
   const state = PROGRESS[one.state];
@@ -69,7 +100,7 @@ export function ProposalCard({ one, evidence, dated = false }: { one: Proposed; 
       </div>
       {dated && <p className="mt-1"><Link href={`/w/${workspace.id}/weekly?week=${one.round_id}`} className={`${link} italic`}>From the week to {formatDay(one.report_date)}</Link></p>}
       <p className="mt-2 wrap-break-word">{one.reason}</p>
-      {evidence && <p className="mt-1">{evidence}</p>}
+      <div className="mt-1"><Evidence refs={one.refs} known={new Map(one.evidence.map((f) => [f.ref, f]))} sources={[]} /></div>
       {one.assumptions.length > 0 && (
         <div className="mt-2"><p className="font-medium">Assumed, not shown by any record</p><ul className="list-disc pl-5">{one.assumptions.map((words) => <li key={words} className="wrap-break-word">{words}</li>)}</ul></div>
       )}

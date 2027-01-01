@@ -2768,6 +2768,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/reporting-centre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["getReportingCentre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/reporting-centre/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Analytics */
+        get: operations["getReportingAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/reporting-centre/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Records */
+        get: operations["listReportingRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/reporting-centre/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Archive */
+        get: operations["searchReportArchive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Connections */
+        get: operations["getReportConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare */
+        get: operations["compareReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/information-requests": {
         parameters: {
             query?: never;
@@ -3604,6 +3706,31 @@ export interface components {
             /** Added */
             added: number;
         };
+        /**
+         * Advice
+         * @description A recommendation of a daily report that waits for an answer.
+         */
+        Advice: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Department Name */
+            department_name: string;
+            /** Text */
+            text: string;
+        };
         /** Agent */
         Agent: {
             /** Display Name */
@@ -4077,6 +4204,36 @@ export interface components {
              */
             rule: "allowed" | "needs_approval" | "not_allowed";
         };
+        /** Analytics */
+        Analytics: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Points Are
+             * @enum {string}
+             */
+            points_are: "days" | "weeks";
+            /** Department Id */
+            department_id: string | null;
+            /** Charts */
+            charts: components["schemas"]["Chart"][];
+            /** Hidden */
+            hidden: string[];
+            /** Currencies */
+            currencies: string[];
+            /** Departments */
+            departments: components["schemas"]["DepartmentFigures"][];
+        };
         /** AnswerRequest */
         AnswerRequest: {
             /** Document Id */
@@ -4437,6 +4594,75 @@ export interface components {
              */
             created_at: string;
         };
+        /** Approvals */
+        Approvals: {
+            /** Pending */
+            pending: number;
+            /** For Me */
+            for_me: number;
+            /** Oldest */
+            oldest: components["schemas"]["WaitingApproval"][];
+        };
+        /** ArchivedReport */
+        ArchivedReport: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "department" | "internal" | "briefing";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week";
+            /**
+             * Round Id
+             * Format: uuid
+             */
+            round_id: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string;
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string;
+            /** Agent Version */
+            agent_version: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "writing" | "submitted" | "missing";
+            /** Late */
+            late: boolean;
+            /** Problem */
+            problem: string;
+            /** Headline */
+            headline: string;
+            /** High Concerns */
+            high_concerns: number;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
         /** Ask */
         Ask: {
             /** Message */
@@ -4514,6 +4740,40 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * Author
+         * @description Who wrote it, as that AI employee was then, next to what it is called now.
+         */
+        Author: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number | null;
+            /** Version From */
+            version_from: string | null;
+            /** Changed By */
+            changed_by: string;
+            /** Current Version */
+            current_version: number;
+            /** Name Now */
+            name_now: string;
+            /** Department Name */
+            department_name: string;
+            /** Department Now */
+            department_now: string | null;
+            profile: components["schemas"]["AgentProfile"] | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Simulated */
+            simulated: boolean;
         };
         /** AuthoriseSystem */
         AuthoriseSystem: {
@@ -4805,6 +5065,39 @@ export interface components {
              */
             max_autonomy: "advisory" | "assisted" | "approved_autonomous" | "controlled_autonomous";
         };
+        /** CentreOverview */
+        CentreOverview: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Timezone */
+            timezone: string;
+            /** Department Id */
+            department_id: string | null;
+            daily: components["schemas"]["imboni__modules__daily__reports__Day"] | null;
+            weekly: components["schemas"]["Week"] | null;
+            /** Missing */
+            missing: components["schemas"]["ArchivedReport"][];
+            /** Missing Total */
+            missing_total: number;
+            requests: components["schemas"]["Requests"];
+            approvals: components["schemas"]["Approvals"] | null;
+            recommendations: components["schemas"]["Recommendations"];
+            /** Risks */
+            risks: components["schemas"]["ReportedLine"][];
+            /** Decisions */
+            decisions: components["schemas"]["ReportedLine"][];
+            /** Decided */
+            decided: components["schemas"]["Decided"][];
+            /** Decided States */
+            decided_states: {
+                [key: string]: number;
+            };
+            /** Departments */
+            departments: components["schemas"]["DepartmentLine"][];
+        };
         /** ChangeRecord */
         ChangeRecord: {
             /** Title */
@@ -4834,6 +5127,52 @@ export interface components {
             is_archived: boolean;
             /** Last Message At */
             last_message_at: string | null;
+        };
+        /** Chart */
+        Chart: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "performance" | "kpis" | "completion" | "outstanding" | "risks" | "finance" | "compliance" | "requests" | "recommendations";
+            /** Title */
+            title: string;
+            /** How */
+            how: string;
+            /** Level */
+            level: boolean;
+            /** Unit */
+            unit: string;
+            /** Series */
+            series: components["schemas"]["ChartSeries"][];
+            /** Points */
+            points: components["schemas"]["ChartPoint"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ChartPoint */
+        ChartPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Values */
+            values: {
+                [key: string]: number;
+            };
+        };
+        /** ChartSeries */
+        ChartSeries: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Total */
+            total: number;
         };
         /** CheckGraph */
         CheckGraph: {
@@ -5069,6 +5408,59 @@ export interface components {
             /** Next Interval */
             next_interval: ("month" | "year") | null;
         };
+        /** ComparedFigure */
+        ComparedFigure: {
+            /** Name */
+            name: string;
+            /** Now */
+            now: number | null;
+            /** Before */
+            before: number | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Better
+             * @default neither
+             * @enum {string}
+             */
+            better: "higher" | "lower" | "neither";
+            /**
+             * State Now
+             * @default
+             */
+            state_now: string;
+            /**
+             * State Before
+             * @default
+             */
+            state_before: string;
+        };
+        /**
+         * ComparedText
+         * @description What the two reports say about the same thing. Nobody judges whether they agree.
+         */
+        ComparedText: {
+            /** Title */
+            title: string;
+            /** Now */
+            now: string[];
+            /** Before */
+            before: string[];
+        };
+        /** Comparison */
+        Comparison: {
+            now: components["schemas"]["ArchivedReport"];
+            before: components["schemas"]["ArchivedReport"] | null;
+            /** Figures */
+            figures: components["schemas"]["ComparedFigure"][];
+            /** Kpis */
+            kpis: components["schemas"]["ComparedFigure"][];
+            /** Texts */
+            texts: components["schemas"]["ComparedText"][];
+        };
         /** CompleteSignIn */
         CompleteSignIn: {
             /** State */
@@ -5178,6 +5570,21 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * Connections
+         * @description What the report rests on, as it is today.
+         */
+        Connections: {
+            author: components["schemas"]["Author"] | null;
+            /** Tasks */
+            tasks: components["schemas"]["LinkedTask"][];
+            /** Documents */
+            documents: components["schemas"]["LinkedDocument"][];
+            /** Messages */
+            messages: components["schemas"]["CollaborationMessage"][];
+            /** Not Shown */
+            not_shown: number;
         };
         /** ConnectorInfo */
         ConnectorInfo: {
@@ -5760,6 +6167,46 @@ export interface components {
              */
             hours: 1 | 8 | 24 | 72;
         };
+        /** Decided */
+        Decided: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week";
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Action */
+            action: string;
+            /** Department Name */
+            department_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "analysis" | "agreed" | "working" | "overdue" | "done" | "stopped" | "rejected";
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /** Due On */
+            due_on: string | null;
+            /** Tasks */
+            tasks: number;
+            /** Tasks Done */
+            tasks_done: number;
+            /** Outcome */
+            outcome: string;
+        };
         /** DelayNode */
         DelayNode: {
             /** Id */
@@ -5952,6 +6399,22 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DepartmentFigures */
+        DepartmentFigures: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Totals */
+            totals: {
+                [key: string]: number;
+            };
+            /** Completed */
+            completed: number[];
+        };
         /** DepartmentFinding */
         DepartmentFinding: {
             /**
@@ -5964,6 +6427,34 @@ export interface components {
              * @description What matters for the leadership
              */
             finding: string;
+        };
+        /** DepartmentLine */
+        DepartmentLine: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            daily: components["schemas"]["ReportLine"] | null;
+            weekly: components["schemas"]["ReportLine"] | null;
+            /** Kpis On Target */
+            kpis_on_target: number;
+            /** Kpis Off Target */
+            kpis_off_target: number;
+            /** Kpis No Data */
+            kpis_no_data: number;
+            /** Completed */
+            completed: number | null;
+            /** On Time */
+            on_time: number | null;
+            /** Late */
+            late: number | null;
+            /** Overdue */
+            overdue: number | null;
+            /** Days */
+            days: number[];
         };
         /** DepartmentSection */
         DepartmentSection: {
@@ -6484,6 +6975,13 @@ export interface components {
              * @default
              */
             state: string;
+            /** Value */
+            value?: number | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
         };
         /** FailingStep */
         FailingStep: {
@@ -7515,6 +8013,32 @@ export interface components {
              */
             refs: string[];
         };
+        /** LinkedDocument */
+        LinkedDocument: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** LinkedTask */
+        LinkedTask: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Due On */
+            due_on: string | null;
+            /** Who */
+            who: string | null;
+        };
         /** LogLine */
         LogLine: {
             /** Id */
@@ -7902,6 +8426,27 @@ export interface components {
         Ordered: {
             invoice: components["schemas"]["Invoice"] | null;
         };
+        /** OverdueRequest */
+        OverdueRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Department Name */
+            department_name: string | null;
+            /** Requested From Name */
+            requested_from_name: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+        };
         /**
          * Overview
          * @description Counted from real runs in the last days shown, except what is going on right now.
@@ -7982,6 +8527,17 @@ export interface components {
         Page_Approval_: {
             /** Items */
             items: components["schemas"]["Approval"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[ArchivedReport] */
+        Page_ArchivedReport_: {
+            /** Items */
+            items: components["schemas"]["ArchivedReport"][];
             /** Total */
             total: number;
             /** Page */
@@ -8154,6 +8710,17 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[Proposed] */
+        Page_Proposed_: {
+            /** Items */
+            items: components["schemas"]["Proposed"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[Record] */
         Page_Record_: {
             /** Items */
@@ -8191,6 +8758,17 @@ export interface components {
         Page_Run_: {
             /** Items */
             items: components["schemas"]["Run"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[SourceRecord] */
+        Page_SourceRecord_: {
+            /** Items */
+            items: components["schemas"]["SourceRecord"][];
             /** Total */
             total: number;
             /** Page */
@@ -8758,6 +9336,8 @@ export interface components {
             reason: string;
             /** Refs */
             refs: string[];
+            /** Evidence */
+            evidence: components["schemas"]["Fact"][];
             /** Assumptions */
             assumptions: string[];
             /** Department Id */
@@ -9035,6 +9615,19 @@ export interface components {
             decided_at: string | null;
             /** Task Id */
             task_id: string | null;
+        };
+        /** Recommendations */
+        Recommendations: {
+            /** Waiting */
+            waiting: number;
+            /** Weekly */
+            weekly: components["schemas"]["Proposed"][];
+            /** Weekly Waiting */
+            weekly_waiting: number;
+            /** Daily */
+            daily: components["schemas"]["Advice"][];
+            /** Daily Waiting */
+            daily_waiting: number;
         };
         /** Record */
         Record: {
@@ -9346,6 +9939,40 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * ReportedLine
+         * @description Something that a department wrote in its newest report.
+         */
+        ReportedLine: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week";
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Department Name */
+            department_name: string;
+            /** Agent Name */
+            agent_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "problem" | "risk" | "decision";
+            /** Text */
+            text: string;
+            /** Label */
+            label: string;
+        };
         /** RequestApproval */
         RequestApproval: {
             /** Title */
@@ -9537,6 +10164,17 @@ export interface components {
             latency_ms: number | null;
             /** Error Code */
             error_code: string | null;
+        };
+        /** Requests */
+        Requests: {
+            /** Open */
+            open: number;
+            /** Overdue */
+            overdue: number;
+            /** To Check */
+            to_check: number;
+            /** Latest */
+            latest: components["schemas"]["OverdueRequest"][];
         };
         /** Requirement */
         Requirement: {
@@ -10684,6 +11322,36 @@ export interface components {
              */
             place: string;
         };
+        /**
+         * SourceRecord
+         * @description What is behind a bar.
+         */
+        SourceRecord: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "task" | "daily_report" | "weekly_report" | "request" | "recommendation" | "daily_advice" | "record";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Who */
+            who: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /** Detail */
+            detail: string;
+            /** Series */
+            series: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Amount */
+            amount: number | null;
+        };
         /** StandingApproval */
         StandingApproval: {
             /**
@@ -11386,13 +12054,6 @@ export interface components {
             /** Cost Micros */
             cost_micros: number;
         };
-        /** TrackedPage */
-        TrackedPage: {
-            /** Items */
-            items: components["schemas"]["Proposed"][];
-            /** Total */
-            total: number;
-        };
         /** TransformNode */
         TransformNode: {
             /** Id */
@@ -11806,6 +12467,27 @@ export interface components {
             virus_checked_at: string | null;
             /** Virus Name */
             virus_name: string | null;
+        };
+        /** WaitingApproval */
+        WaitingApproval: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Risk */
+            risk: string;
+            /** Asked By */
+            asked_by: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Week */
         Week: {
@@ -21304,7 +21986,13 @@ export interface operations {
     listTrackedRecommendations: {
         parameters: {
             query?: {
-                show?: "open" | "all";
+                show?: "open" | "waiting" | "working" | "ended" | "all";
+                recommendation_id?: string | null;
+                department_id?: string | null;
+                priority?: ("low" | "medium" | "high") | null;
+                q?: string | null;
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path: {
@@ -21320,7 +22008,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TrackedPage"];
+                    "application/json": components["schemas"]["Page_Proposed_"];
                 };
             };
             /** @description Client Error */
@@ -21411,6 +22099,279 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Proposed"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getReportingCentre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentreOverview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getReportingAnalytics: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                department_id?: string | null;
+                reports?: "day" | "week";
+                currency?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Analytics"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listReportingRecords: {
+        parameters: {
+            query: {
+                chart: "performance" | "kpis" | "completion" | "outstanding" | "risks" | "finance" | "compliance" | "requests" | "recommendations";
+                series?: string | null;
+                day?: string | null;
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+                since?: string | null;
+                until?: string | null;
+                department_id?: string | null;
+                reports?: "day" | "week";
+                currency?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SourceRecord_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    searchReportArchive: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                period?: ("day" | "week") | null;
+                kind?: ("department" | "internal" | "briefing") | null;
+                status?: ("submitted" | "late" | "missing") | null;
+                department_id?: string | null;
+                agent_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ArchivedReport_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getReportConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                daily_report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compareReports: {
+        parameters: {
+            query?: {
+                with_id?: string | null;
+            };
+            header?: never;
+            path: {
+                daily_report_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
                 };
             };
             /** @description Client Error */

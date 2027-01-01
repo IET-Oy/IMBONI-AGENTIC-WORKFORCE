@@ -221,6 +221,13 @@ A week is a round of the kind `week`, dated with its Sunday, and uses the steps 
 - **Executive report.** `report.executive` takes the words. `modules/daily/executive.py` checks them and ranks the recommendations. `modules/daily/weeks.py` puts them into the fixed sections.
 - **Decisions.** `modules/execution/decisions.py` records the CEO's decision and makes the task or project. The state is worked out from those each time. What the department says about it is kept in `recommendation_updates`.
 
+## How the reporting centre works
+`modules/centre` only reads. It sits above the modules it reads from, next to `execution`, and no other module uses it.
+
+- **Charts** (`analytics.py`): each is one SQL query with a row per record. The chart counts the rows, `GET …/reporting-centre/records` lists them.
+- **Archive** (`archive.py`): a report's author comes from `agent_versions` at the version that its run noted. Both tables refuse changes.
+- **Rights:** reports follow the rule of the daily reports (`reports.SEEN`), requests and approvals that of their own modules, and documents and records the database's row security. A role limited to a department is held to it in every query.
+
 ## How missing information is asked for
 
 1. `information_requirements` says what each department needs. The engine goes through a company every working morning, and right away when one of its lists changes, a file has been read or someone chooses *Look now*.

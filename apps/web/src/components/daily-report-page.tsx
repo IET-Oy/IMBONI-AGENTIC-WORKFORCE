@@ -4,7 +4,9 @@ import { Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Doubts, Trend } from "@/components/daily-reports";
+import { Evidence } from "@/components/evidence";
 import { Portrait } from "@/components/portrait";
+import { Contents, ReportComparison, ReportLinks } from "@/components/report-reader";
 import { Comments } from "@/components/task-page";
 import { TaskDialog } from "@/components/tasks";
 import { useWorkspace } from "@/components/workspace-context";
@@ -96,9 +98,14 @@ function ReportView({ report }: { report: DailyReport }) {
       </Card>
       {report.status === "missing" && <Notice tone="warn"><p className="font-semibold">This report is missing.</p><p>{report.problem} Nobody writes it in {report.agent_name || "the manager"}&apos;s place.</p></Notice>}
       {report.inconsistencies.length > 0 && <Doubts items={report.inconsistencies} />}
+      {report.body && facts && <Contents of="report" />}
+      <div id="report" className="space-y-4">
       {report.body && facts && <Written report={report} body={report.body} />}
+      {report.status === "submitted" && can("reports.read") && <ReportComparison reportId={report.id} />}
+      {can("reports.read") && <ReportLinks reportId={report.id} />}
       {report.task_id && report.status === "submitted" && can("tasks.read") && <Conversation taskId={report.task_id} />}
       {report.kind === "department" && report.department_id && <>{!week && <Trend departmentId={report.department_id} />}<Earlier departmentId={report.department_id} period={report.period} current={report.id} /></>}
+      </div>
       {adding && <TaskDialog start={{ department_id: report.department_id, assignee_agent_id: report.agent_id }} onClose={() => setAdding(false)} />}
     </div>
   );
@@ -164,34 +171,14 @@ export function Lines({ items, none, evidence }: { items: Line[]; none: string; 
       {items.map((line, i) => (
         <li key={i}>
           <p className="wrap-break-word">{line.text}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="mt-1 flex flex-wrap items-start gap-x-2 gap-y-1">
             {line.severity && line.severity !== "low" && <Badge tone={line.severity === "high" ? "bad" : "warn"}>{line.severity === "high" ? "Serious" : "Medium"}</Badge>}
             <Badge tone={LABELS[line.label].tone}>{LABELS[line.label].text}</Badge>
             {evidence(line.refs)}
-          </p>
+          </div>
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Links to the records that a line rests on. */
-export function Evidence({ refs, known, sources }: { refs: string[]; known: Map<string, Fact>; sources: DailyReport["sources"] }) {
-  const { workspace } = useWorkspace();
-  const found = refs.flatMap((ref) => {
-    const fact = known.get(ref);
-    if (fact) return [{ ref, text: fact.label, place: placeOf(fact) }];
-    const passage = sources.find((s) => s.ref === ref);
-    return passage ? [{ ref, text: [passage.document, passage.place].filter(Boolean).join(", "), place: `documents/${passage.document_id}` }] : [];
-  });
-  if (found.length === 0) return <span className="text-muted">No evidence given</span>;
-  return (
-    <span className="min-w-0 wrap-break-word">
-      <span className="text-muted">Evidence: </span>
-      {found.map(({ ref, text, place }, i) => (
-        <span key={ref}>{i > 0 && ", "}{place ? <Link href={`/w/${workspace.id}/${place}`} className={link}>{text}</Link> : text}</span>
-      ))}
-    </span>
   );
 }
 

@@ -15,10 +15,12 @@ export function scale(highest: number) {
 }
 
 /** Bars or lines for each day or week, with exact values on hover or focus, and as a table. */
-export function DayChart<Row extends { day: string }>({ days, series, caption, format = String, first = "Day", name = formatDay, brief }: {
+export function DayChart<Row extends { day: string }>({ days, series, caption, format = String, first = "Day", name = formatDay, brief, onPick }: {
   days: Row[]; series: readonly Series<Row>[]; caption: string; format?: (value: number) => string; first?: string;
   /** For steps other than days: what to call one, and a shorter form for under the chart. */
   name?: (day: string) => string; brief?: (day: string) => string;
+  /** Opens the records behind a day or week. */
+  onPick?: (row: NoInfer<Row>) => void;
 }) {
   const [active, setActive] = useState<number>();
   const [table, setTable] = useState(false);
@@ -50,7 +52,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
           </thead>
           <tbody className="divide-line divide-y">
             {days.map((day) => (
-              <tr key={day.day}><th scope="row" className="py-1.5 text-left font-normal">{name(day.day)}</th>{series.map(({ label, value }) => <td key={label}>{format(value(day))}</td>)}</tr>
+              <tr key={day.day}><th scope="row" className="py-1.5 text-left font-normal">{onPick ? <button type="button" onClick={() => onPick(day)} className="text-brand min-h-8 font-medium underline underline-offset-4">{name(day.day)}</button> : name(day.day)}</th>{series.map(({ label, value }) => <td key={label}>{format(value(day))}</td>)}</tr>
             ))}
           </tbody>
         </table>
@@ -82,7 +84,7 @@ export function DayChart<Row extends { day: string }>({ days, series, caption, f
                 <button
                   key={day.day} type="button"
                   aria-label={`${first === "Day" ? "" : `${first} `}${name(day.day)}: ${series.map(({ label, value }) => `${format(value(day))} ${label.toLowerCase()}`).join(", ")}`}
-                  onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}
+                  onClick={onPick && (() => onPick(day))} onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}
                   className={`relative flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-sm px-px sm:px-0.5 ${active === index ? "bg-sunken/60" : ""}`}
                 >
                   {lines ? (active === index || days.length <= 14) && series.map(({ label, fill, value }) => (

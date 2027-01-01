@@ -176,7 +176,7 @@ class Reassign(BaseModel):
 
 
 _PERSON = "coalesce(nullif({0}.full_name, ''), {0}.email, 'Former member')"
-_SELECT = f"""
+VISIBLE = f"""
     select q.*, q.blocks as waits,
       case when n.register_use = 'entries' then 'list' else 'file' end as wants,
       a.display_name as agent_name, d.name as department_name,
@@ -218,7 +218,7 @@ _SELECT = f"""
 """  # noqa: S608 - constants
 
 
-def _params(ctx: WorkspaceContext) -> dict[str, Any]:
+def params(ctx: WorkspaceContext) -> dict[str, Any]:
     return {
         "tenant": ctx.tenant_id,
         "user": ctx.user_id,
@@ -254,7 +254,7 @@ async def search(
     return await paginate(
         ctx.conn,
         InformationRequest,
-        _SELECT
+        VISIBLE
         + where
         + " and (not %(mine)s or q.requested_from = %(user)s or q.escalated_to = %(user)s)"
         " and (%(place)s::uuid is null or q.department_id = %(place)s)"
@@ -265,7 +265,7 @@ async def search(
         " and (%(query)s::text is null"
         "   or strpos(lower(q.title || ' ' || q.number), lower(%(query)s)) > 0)",
         {
-            **_params(ctx),
+            **params(ctx),
             "mine": mine,
             "place": department_id,
             "task": task_id,
@@ -286,15 +286,15 @@ async def counts(ctx: WorkspaceContext) -> Counts:
         " or escalated_to = %(user)s)) as mine, count(*) filter (where closed_at is null) as open,"
         " count(*) filter (where status = 'overdue') as overdue, count(*) filter (where"
         " status = 'requires_verification' or record_change = 'proposed') as to_check,"
-        f" count(*) filter (where status = 'verified') as verified from ({_SELECT}) x",
-        _params(ctx),
+        f" count(*) filter (where status = 'verified') as verified from ({VISIBLE}) x",
+        params(ctx),
     )
     return Counts.model_validate(row)
 
 
 async def get(ctx: WorkspaceContext, request_id: UUID) -> InformationRequest:
     row = await fetch_one(
-        ctx.conn, _SELECT + " and q.id = %(id)s", {**_params(ctx), "id": request_id}
+        ctx.conn, VISIBLE + " and q.id = %(id)s", {**params(ctx), "id": request_id}
     )
     if row is None:
         raise AppError(404, "request_not_found", "This request was not found.")

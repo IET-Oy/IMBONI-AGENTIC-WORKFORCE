@@ -152,7 +152,7 @@ _VALID_YES = f"""(select count(*) from app.approval_decisions v
 # change that they can't read.
 _SEEN = """(a.tool is distinct from 'records.save' or exists (select from app.registers l
         where l.id::text = a.arguments ->> 'register_id'))"""
-_SELECT = f"""
+VISIBLE = f"""
     select a.id, a.title, a.details, a.department_id, a.status, a.decision_note, a.decided_at,
       a.created_at, d.name as department_name, a.agent_id, g.display_name as agent_name,
       a.execution_id, a.tool, case when {_SEEN} then a.arguments end as arguments,
@@ -188,7 +188,7 @@ _SELECT = f"""
 """  # noqa: S608 - constants
 
 
-def _params(ctx: WorkspaceContext) -> dict[str, object]:
+def params(ctx: WorkspaceContext) -> dict[str, object]:
     return {
         "tenant": ctx.tenant_id,
         "user": ctx.user_id,
@@ -216,7 +216,7 @@ async def search(
     return await paginate(
         ctx.conn,
         Approval,
-        f"""select * from ({_SELECT}) x where (%(status)s::text is null or status = %(status)s)
+        f"""select * from ({VISIBLE}) x where (%(status)s::text is null or status = %(status)s)
           and (%(view)s::text is null or (status = 'pending') = (%(view)s = 'waiting'))
           and (not %(for_me)s or can_decide)
           and (%(type)s::text is null or action_type = %(type)s)
@@ -227,7 +227,7 @@ async def search(
           and (%(since)s::timestamptz is null or created_at >= %(since)s)
           and (%(until)s::timestamptz is null or created_at < %(until)s)""",  # noqa: S608
         {
-            **_params(ctx),
+            **params(ctx),
             "status": status,
             "view": view,
             "for_me": for_me,
@@ -245,7 +245,7 @@ async def search(
 
 async def _row(ctx: WorkspaceContext, approval_id: UUID) -> dict[str, Any]:
     row = await fetch_one(
-        ctx.conn, _SELECT + " and a.id = %(id)s", {**_params(ctx), "id": approval_id}
+        ctx.conn, VISIBLE + " and a.id = %(id)s", {**params(ctx), "id": approval_id}
     )
     if row is None:
         raise AppError(404, "approval_not_found", "Approval request not found.")

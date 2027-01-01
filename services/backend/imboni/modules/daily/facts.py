@@ -106,8 +106,11 @@ class Fact(BaseModel):
     # Something that is finished. Only this can prove an activity or an achievement.
     done: bool = False
     flag: Literal["", "overdue", "off_target", "failed", "serious"] = ""
-    # Of an earlier decision: how far it is, from the records.
+    # Of an earlier decision: how far it is. Of a KPI: whether it is on target. From the records.
     state: str = ""
+    # Of a KPI: its figure, so that reports can be compared.
+    value: float | None = None
+    unit: str = ""
 
 
 # What a query says about a fact. The reference and the group come from add().
@@ -377,6 +380,9 @@ async def _kpis(
                 f" {line.note}",
                 "status": status,
                 "flag": "off_target" if line.state == "off_target" else "",
+                "state": line.state,
+                "value": line.value,
+                "unit": line.unit,
             }
         )
     facts.add("kpis", rows)

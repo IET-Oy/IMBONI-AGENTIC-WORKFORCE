@@ -14850,11 +14850,110 @@
             "schema": {
               "enum": [
                 "open",
+                "waiting",
+                "working",
+                "ended",
                 "all"
               ],
               "type": "string",
               "default": "open",
               "title": "Show"
+            }
+          },
+          {
+            "name": "recommendation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Priority"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
             }
           }
         ],
@@ -14864,7 +14963,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TrackedPage"
+                  "$ref": "#/components/schemas/Page_Proposed_"
                 }
               }
             }
@@ -15021,6 +15120,821 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Proposed"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/reporting-centre": {
+      "get": {
+        "tags": [
+          "reporting centre"
+        ],
+        "summary": "Get Overview",
+        "operationId": "getReportingCentre",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CentreOverview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/reporting-centre/analytics": {
+      "get": {
+        "tags": [
+          "reporting centre"
+        ],
+        "summary": "Get Analytics",
+        "operationId": "getReportingAnalytics",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "reports",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Reports"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analytics"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/reporting-centre/records": {
+      "get": {
+        "tags": [
+          "reporting centre"
+        ],
+        "summary": "List Records",
+        "operationId": "listReportingRecords",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "chart",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "performance",
+                "kpis",
+                "completion",
+                "outstanding",
+                "risks",
+                "finance",
+                "compliance",
+                "requests",
+                "recommendations"
+              ],
+              "type": "string",
+              "title": "Chart"
+            }
+          },
+          {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Series"
+            }
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "reports",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Reports"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SourceRecord_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/reporting-centre/archive": {
+      "get": {
+        "tags": [
+          "reporting centre"
+        ],
+        "summary": "Search Archive",
+        "operationId": "searchReportArchive",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "day",
+                    "week"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "department",
+                    "internal",
+                    "briefing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "submitted",
+                    "late",
+                    "missing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ArchivedReport_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/connections": {
+      "get": {
+        "tags": [
+          "reporting centre"
+        ],
+        "summary": "Get Connections",
+        "operationId": "getReportConnections",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "daily_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Daily Report Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/comparison": {
+      "get": {
+        "tags": [
+          "reporting centre"
+        ],
+        "summary": "Compare",
+        "operationId": "compareReports",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "daily_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Daily Report Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "with_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "With Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
                 }
               }
             }
@@ -18975,6 +19889,43 @@
         ],
         "title": "Added"
       },
+      "Advice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_id",
+          "report_date",
+          "department_name",
+          "text"
+        ],
+        "title": "Advice",
+        "description": "A recommendation of a daily report that waits for an answer."
+      },
       "Agent": {
         "properties": {
           "display_name": {
@@ -20179,6 +21130,85 @@
         ],
         "title": "AllowedAgent"
       },
+      "Analytics": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "points_are": {
+            "type": "string",
+            "enum": [
+              "days",
+              "weeks"
+            ],
+            "title": "Points Are"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/Chart"
+            },
+            "type": "array",
+            "title": "Charts"
+          },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentFigures"
+            },
+            "type": "array",
+            "title": "Departments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "timezone",
+          "points_are",
+          "department_id",
+          "charts",
+          "hidden",
+          "currencies",
+          "departments"
+        ],
+        "title": "Analytics"
+      },
       "AnswerRequest": {
         "properties": {
           "document_id": {
@@ -21294,6 +22324,188 @@
         ],
         "title": "ApprovalVote"
       },
+      "Approvals": {
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "for_me": {
+            "type": "integer",
+            "title": "For Me"
+          },
+          "oldest": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingApproval"
+            },
+            "type": "array",
+            "title": "Oldest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "for_me",
+          "oldest"
+        ],
+        "title": "Approvals"
+      },
+      "ArchivedReport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "department",
+              "internal",
+              "briefing"
+            ],
+            "title": "Kind"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Period"
+          },
+          "round_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Round Id"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "agent_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "submitted",
+              "missing"
+            ],
+            "title": "Status"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "high_concerns": {
+            "type": "integer",
+            "title": "High Concerns"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "period",
+          "round_id",
+          "starts_on",
+          "report_date",
+          "department_id",
+          "department_name",
+          "agent_id",
+          "agent_name",
+          "agent_version",
+          "status",
+          "late",
+          "problem",
+          "headline",
+          "high_concerns",
+          "submitted_at",
+          "reviewed_at"
+        ],
+        "title": "ArchivedReport"
+      },
       "Ask": {
         "properties": {
           "message": {
@@ -21511,6 +22723,109 @@
           "created_at"
         ],
         "title": "AuditEntry"
+      },
+      "Author": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "version_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version From"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "current_version": {
+            "type": "integer",
+            "title": "Current Version"
+          },
+          "name_now": {
+            "type": "string",
+            "title": "Name Now"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "department_now": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Now"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "name",
+          "version",
+          "version_from",
+          "changed_by",
+          "current_version",
+          "name_now",
+          "department_name",
+          "department_now",
+          "profile",
+          "provider",
+          "model",
+          "simulated"
+        ],
+        "title": "Author",
+        "description": "Who wrote it, as that AI employee was then, next to what it is called now."
       },
       "AuthoriseSystem": {
         "properties": {
@@ -22354,6 +23669,144 @@
         ],
         "title": "Ceiling"
       },
+      "CentreOverview": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "daily": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/imboni__modules__daily__reports__Day"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Week"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/ArchivedReport"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "missing_total": {
+            "type": "integer",
+            "title": "Missing Total"
+          },
+          "requests": {
+            "$ref": "#/components/schemas/Requests"
+          },
+          "approvals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Approvals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendations": {
+            "$ref": "#/components/schemas/Recommendations"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedLine"
+            },
+            "type": "array",
+            "title": "Risks"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedLine"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "decided": {
+            "items": {
+              "$ref": "#/components/schemas/Decided"
+            },
+            "type": "array",
+            "title": "Decided"
+          },
+          "decided_states": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "waiting",
+                "analysis",
+                "agreed",
+                "working",
+                "overdue",
+                "done",
+                "stopped",
+                "rejected"
+              ]
+            },
+            "type": "object",
+            "title": "Decided States"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentLine"
+            },
+            "type": "array",
+            "title": "Departments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "timezone",
+          "department_id",
+          "daily",
+          "weekly",
+          "missing",
+          "missing_total",
+          "requests",
+          "approvals",
+          "recommendations",
+          "risks",
+          "decisions",
+          "decided",
+          "decided_states",
+          "departments"
+        ],
+        "title": "CentreOverview"
+      },
       "ChangeRecord": {
         "properties": {
           "title": {
@@ -22434,6 +23887,116 @@
           "last_message_at"
         ],
         "title": "Channel"
+      },
+      "Chart": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "performance",
+              "kpis",
+              "completion",
+              "outstanding",
+              "risks",
+              "finance",
+              "compliance",
+              "requests",
+              "recommendations"
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "how": {
+            "type": "string",
+            "title": "How"
+          },
+          "level": {
+            "type": "boolean",
+            "title": "Level"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/ChartSeries"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ChartPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "how",
+          "level",
+          "unit",
+          "series",
+          "points"
+        ],
+        "title": "Chart"
+      },
+      "ChartPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "values"
+        ],
+        "title": "ChartPoint"
+      },
+      "ChartSeries": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "total"
+        ],
+        "title": "ChartSeries"
       },
       "CheckGraph": {
         "properties": {
@@ -23108,6 +24671,145 @@
         ],
         "title": "CompanySubscription"
       },
+      "ComparedFigure": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "better": {
+            "type": "string",
+            "enum": [
+              "higher",
+              "lower",
+              "neither"
+            ],
+            "title": "Better",
+            "default": "neither"
+          },
+          "state_now": {
+            "type": "string",
+            "title": "State Now",
+            "default": ""
+          },
+          "state_before": {
+            "type": "string",
+            "title": "State Before",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "now",
+          "before"
+        ],
+        "title": "ComparedFigure"
+      },
+      "ComparedText": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "now": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Now"
+          },
+          "before": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "now",
+          "before"
+        ],
+        "title": "ComparedText",
+        "description": "What the two reports say about the same thing. Nobody judges whether they agree."
+      },
+      "Comparison": {
+        "properties": {
+          "now": {
+            "$ref": "#/components/schemas/ArchivedReport"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArchivedReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedFigure"
+            },
+            "type": "array",
+            "title": "Figures"
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedFigure"
+            },
+            "type": "array",
+            "title": "Kpis"
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedText"
+            },
+            "type": "array",
+            "title": "Texts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "now",
+          "before",
+          "figures",
+          "kpis",
+          "texts"
+        ],
+        "title": "Comparison"
+      },
       "CompleteSignIn": {
         "properties": {
           "state": {
@@ -23363,6 +25065,55 @@
           "created_at"
         ],
         "title": "Connection"
+      },
+      "Connections": {
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Author"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedTask"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CollaborationMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "not_shown": {
+            "type": "integer",
+            "title": "Not Shown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "author",
+          "tasks",
+          "documents",
+          "messages",
+          "not_shown"
+        ],
+        "title": "Connections",
+        "description": "What the report rests on, as it is today."
       },
       "ConnectorInfo": {
         "properties": {
@@ -24853,6 +26604,94 @@
         ],
         "title": "DecideSupport"
       },
+      "Decided": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Period"
+          },
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "analysis",
+              "agreed",
+              "working",
+              "overdue",
+              "done",
+              "stopped",
+              "rejected"
+            ],
+            "title": "State"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "tasks_done": {
+            "type": "integer",
+            "title": "Tasks Done"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "period",
+          "report_id",
+          "action",
+          "department_name",
+          "state",
+          "decided_at",
+          "due_on",
+          "tasks",
+          "tasks_done",
+          "outcome"
+        ],
+        "title": "Decided"
+      },
       "DelayNode": {
         "properties": {
           "id": {
@@ -25328,6 +27167,41 @@
         ],
         "title": "DepartmentDetail"
       },
+      "DepartmentFigures": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Totals"
+          },
+          "completed": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Completed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "totals",
+          "completed"
+        ],
+        "title": "DepartmentFigures"
+      },
       "DepartmentFinding": {
         "properties": {
           "item_key": {
@@ -25350,6 +27224,118 @@
           "finding"
         ],
         "title": "DepartmentFinding"
+      },
+      "DepartmentLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "daily": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kpis_on_target": {
+            "type": "integer",
+            "title": "Kpis On Target"
+          },
+          "kpis_off_target": {
+            "type": "integer",
+            "title": "Kpis Off Target"
+          },
+          "kpis_no_data": {
+            "type": "integer",
+            "title": "Kpis No Data"
+          },
+          "completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed"
+          },
+          "on_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time"
+          },
+          "late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late"
+          },
+          "overdue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue"
+          },
+          "days": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "daily",
+          "weekly",
+          "kpis_on_target",
+          "kpis_off_target",
+          "kpis_no_data",
+          "completed",
+          "on_time",
+          "late",
+          "overdue",
+          "days"
+        ],
+        "title": "DepartmentLine"
       },
       "DepartmentSection": {
         "properties": {
@@ -26602,6 +28588,22 @@
           "state": {
             "type": "string",
             "title": "State",
+            "default": ""
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
             "default": ""
           }
         },
@@ -29542,6 +31544,74 @@
         ],
         "title": "Line"
       },
+      "LinkedDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LinkedDocument"
+      },
+      "LinkedTask": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "who": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Who"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "due_on",
+          "who"
+        ],
+        "title": "LinkedTask"
+      },
       "LogLine": {
         "properties": {
           "id": {
@@ -30563,6 +32633,53 @@
         ],
         "title": "Ordered"
       },
+      "OverdueRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "requested_from_name": {
+            "type": "string",
+            "title": "Requested From Name"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "department_name",
+          "requested_from_name",
+          "due_on"
+        ],
+        "title": "OverdueRequest"
+      },
       "Overview": {
         "properties": {
           "as_of": {
@@ -30794,6 +32911,37 @@
           "page_size"
         ],
         "title": "Page[Approval]"
+      },
+      "Page_ArchivedReport_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ArchivedReport"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[ArchivedReport]"
       },
       "Page_AuditEntry_": {
         "properties": {
@@ -31260,6 +33408,37 @@
         ],
         "title": "Page[Project]"
       },
+      "Page_Proposed_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Proposed"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Proposed]"
+      },
       "Page_Record_": {
         "properties": {
           "items": {
@@ -31383,6 +33562,37 @@
           "page_size"
         ],
         "title": "Page[Run]"
+      },
+      "Page_SourceRecord_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[SourceRecord]"
       },
       "Page_Task_": {
         "properties": {
@@ -32816,6 +35026,13 @@
             "type": "array",
             "title": "Refs"
           },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
           "assumptions": {
             "items": {
               "type": "string"
@@ -33069,6 +35286,7 @@
           "action",
           "reason",
           "refs",
+          "evidence",
           "assumptions",
           "department_id",
           "department_name",
@@ -33569,6 +35787,45 @@
           "task_id"
         ],
         "title": "RecommendationView"
+      },
+      "Recommendations": {
+        "properties": {
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/Proposed"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "weekly_waiting": {
+            "type": "integer",
+            "title": "Weekly Waiting"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/Advice"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "daily_waiting": {
+            "type": "integer",
+            "title": "Daily Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "waiting",
+          "weekly",
+          "weekly_waiting",
+          "daily",
+          "daily_waiting"
+        ],
+        "title": "Recommendations"
       },
       "Record": {
         "properties": {
@@ -34333,6 +36590,66 @@
         ],
         "title": "ReportSummary"
       },
+      "ReportedLine": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Period"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "problem",
+              "risk",
+              "decision"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "period",
+          "report_date",
+          "department_name",
+          "agent_name",
+          "kind",
+          "text",
+          "label"
+        ],
+        "title": "ReportedLine",
+        "description": "Something that a department wrote in its newest report."
+      },
       "RequestApproval": {
         "properties": {
           "title": {
@@ -34973,6 +37290,37 @@
         ],
         "title": "RequestEntry",
         "description": "One request to a provider. Holds no prompt and no answer."
+      },
+      "Requests": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "to_check": {
+            "type": "integer",
+            "title": "To Check"
+          },
+          "latest": {
+            "items": {
+              "$ref": "#/components/schemas/OverdueRequest"
+            },
+            "type": "array",
+            "title": "Latest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "overdue",
+          "to_check",
+          "latest"
+        ],
+        "title": "Requests"
       },
       "Requirement": {
         "properties": {
@@ -38007,6 +40355,91 @@
         ],
         "title": "Source"
       },
+      "SourceRecord": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "task",
+              "daily_report",
+              "weekly_report",
+              "request",
+              "recommendation",
+              "daily_advice",
+              "record"
+            ],
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "who": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Who"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "series": {
+            "type": "string",
+            "title": "Series"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "title",
+          "who",
+          "department_name",
+          "detail",
+          "series",
+          "at",
+          "amount"
+        ],
+        "title": "SourceRecord",
+        "description": "What is behind a bar."
+      },
       "StandingApproval": {
         "properties": {
           "id": {
@@ -39949,27 +42382,6 @@
         ],
         "title": "Totals"
       },
-      "TrackedPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Proposed"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "TrackedPage"
-      },
       "TransformNode": {
         "properties": {
           "id": {
@@ -41005,6 +43417,60 @@
           "virus_name"
         ],
         "title": "Version"
+      },
+      "WaitingApproval": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "risk": {
+            "type": "string",
+            "title": "Risk"
+          },
+          "asked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "risk",
+          "asked_by",
+          "department_name",
+          "created_at"
+        ],
+        "title": "WaitingApproval"
       },
       "Week": {
         "properties": {

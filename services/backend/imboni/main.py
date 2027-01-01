@@ -18,6 +18,7 @@ from imboni.core.web import build_app
 from imboni.modules.audit.router import router as audit_router
 from imboni.modules.billing.router import payments_router
 from imboni.modules.billing.router import router as billing_router
+from imboni.modules.centre.router import router as centre_router
 from imboni.modules.communication.router import agent_router as agent_messages_router
 from imboni.modules.communication.router import router as communication_router
 from imboni.modules.coordination.router import router as coordination_router
@@ -69,6 +70,7 @@ ROUTERS = (
     governance_rules_router,
     daily_router,
     weekly_router,
+    centre_router,
     information_router,
     reporting_router,
     performance_router,

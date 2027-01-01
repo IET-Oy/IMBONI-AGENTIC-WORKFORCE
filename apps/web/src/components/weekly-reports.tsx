@@ -3,9 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, FileX2, Gavel, ListChecks, Printer, Settings } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Evidence, Facts, Lines, type Line } from "@/components/daily-report-page";
+import { Facts, Lines, type Line } from "@/components/daily-report-page";
 import { InternalReports, ReportCard } from "@/components/daily-reports";
 import { ProposalCard } from "@/components/decisions";
+import { Evidence } from "@/components/evidence";
+import { Contents, ReportComparison, ReportLinks } from "@/components/report-reader";
 import { useWorkspace } from "@/components/workspace-context";
 import { Button, buttonClass } from "@ui/button";
 import { Badge, Card, EmptyState, Notice, PageHeader } from "@ui/feedback";
@@ -131,6 +133,7 @@ function ExecutivePart({ week, report }: { week: ReportWeek; report: Report }) {
   }
   const gaps = report.departments.filter((d) => d.state === "not_covered");
   return (
+    <>
     <article className="space-y-4" aria-label="Weekly Executive Report">
       <div className="glass-loose flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm">
         <p className="min-w-0 flex-1 basis-60">Written by {report.agent_name} (AI) for {week.recipient_name}{report.submitted_at && `, ${formatDateTime(report.submitted_at, week.timezone)}`}{report.late && ", late"}. Imboni refused references and figures that the reports and records don&apos;t hold. The judgement in it is the AI&apos;s.</p>
@@ -141,8 +144,11 @@ function ExecutivePart({ week, report }: { week: ReportWeek; report: Report }) {
         </span>
       </div>
       {gaps.length > 0 && <Notice tone="warn"><p className="font-semibold">The picture is incomplete.</p><p>No report from {gaps.map((d) => d.department_name).join(", ")}. What that means is said in their sections.</p></Notice>}
-      <Sections week={week} report={report} />
+      <Contents of="report" />
+      <div id="report"><Sections week={week} report={report} /></div>
     </article>
+    {can("reports.read") && <><ReportComparison reportId={report.report_id} /><ReportLinks reportId={report.report_id} /></>}
+    </>
   );
 }
 
@@ -204,7 +210,7 @@ function Sections({ week, report }: { week: ReportWeek; report: Report }) {
             <ul className="mt-1 space-y-3 text-sm">
               {week.updates.map((u) => (
                 <li key={`${u.report_id} ${u.recommendation_id}`}>
-                  <p className="flex flex-wrap items-center gap-2"><Link href={`/w/${workspace.id}/weekly/decisions?show=all#decision-${u.recommendation_id}`} className={link}>{u.action}</Link><Badge tone={PROGRESS[u.state].tone}>{PROGRESS[u.state].text}</Badge></p>
+                  <p className="flex flex-wrap items-center gap-2"><Link href={`/w/${workspace.id}/weekly/decisions?recommendation=${u.recommendation_id}`} className={link}>{u.action}</Link><Badge tone={PROGRESS[u.state].tone}>{PROGRESS[u.state].text}</Badge></p>
                   <p className="wrap-break-word whitespace-pre-line"><em>{u.department_name}:</em> {u.text}</p>
                 </li>
               ))}
@@ -219,7 +225,7 @@ function Sections({ week, report }: { week: ReportWeek; report: Report }) {
       <section aria-labelledby={`part-${after + 3}`} className="min-w-0 lg:col-span-2">
         <h2 id={`part-${after + 3}`} className="glass-loose mb-3 inline-block rounded-full px-4 py-1.5 text-lg font-bold">{after + 3}. Recommendations and proposed actions</h2>
         {week.recommendations.length === 0 && <Card><EmptyState title="No recommendation was made" /></Card>}
-        <ol className="space-y-4">{week.recommendations.map((one) => <ProposalCard key={one.id} one={one} evidence={evidence(one.refs)} />)}</ol>
+        <ol className="space-y-4">{week.recommendations.map((one) => <ProposalCard key={one.id} one={one} />)}</ol>
         {report.left_out.length > 0 && (
           <details className="glass-card mt-4 rounded-xl border px-5 py-2 text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center font-medium">Recommendations of departments that the Chief of Staff didn&apos;t take up ({report.left_out.length})</summary>

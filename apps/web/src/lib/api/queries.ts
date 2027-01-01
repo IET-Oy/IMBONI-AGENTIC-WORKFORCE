@@ -388,5 +388,26 @@ export const weeklySettingsQuery = (id: string) => ({
   ...list(id, "weekly-settings", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/settings", { params: { path: at(id) } }))),
   refetchInterval: 60_000,
 });
-export const decisionsQuery = (id: string, show: "open" | "all") =>
-  list(id, "weekly-decisions", { show }, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/recommendations", { params: { path: at(id), query: { show } } })));
+export const decisionsQuery = (id: string, query: QueryOf<"listTrackedRecommendations">) =>
+  list(id, "weekly-decisions", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/recommendations", { params: { path: at(id), query } })));
+
+/** Looks again every minute: reports, answers and decisions come in while it is open. */
+export const centreQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...workspaceKey(id), "centre"], refetchInterval: 60_000,
+    queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre", { params: { path: at(id) } })),
+  });
+export const reportAnalyticsQuery = (id: string, query: QueryOf<"getReportingAnalytics">) =>
+  list(id, "report-analytics", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre/analytics", { params: { path: at(id), query } })));
+export const reportRecordsQuery = (id: string, query: QueryOf<"listReportingRecords">) =>
+  list(id, "report-records", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre/records", { params: { path: at(id), query } })));
+export const reportArchiveQuery = (id: string, query: QueryOf<"searchReportArchive">) =>
+  list(id, "report-archive", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre/archive", { params: { path: at(id), query } })));
+export const reportConnectionsQuery = (id: string, reportId: string) =>
+  queryOptions({
+    queryKey: [...workspaceKey(id), "report-connections", reportId],
+    queryFn: () => unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/connections", { params: { path: { ...at(id), daily_report_id: reportId } } })),
+  });
+export const reportComparisonQuery = (id: string, reportId: string, withId: string) =>
+  list(id, "report-comparison", { reportId, withId }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/comparison", { params: { path: { ...at(id), daily_report_id: reportId }, query: { with_id: withId || undefined } } })));

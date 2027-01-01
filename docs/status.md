@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2027-01-01, after Prompt 14 (weekly reports). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
+Updated 2027-01-01, after Prompt 15 (reporting centre). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
 
 ## Company app
 
@@ -83,9 +83,26 @@ Tested with all 16 department managers, CYRA and CHIEF over several weeks in a r
 | Recommendations with evidence, assumptions, department, priority, benefit, time and need for approval | Implemented. Ranked by a fixed sum of four ratings, which the AI gives and the CEO sees |
 | Approve, reject, ask for analysis, assign, make a project, set a deadline, follow | Implemented. A yes never replaces a later approval |
 | What came of each decision, in the next weekly reports | Implemented. The state comes from the task or project, the words from the department's AI employee |
-| By email, as a PDF file, comparison over months | **Unavailable**. The page can be printed |
+| By email, as a PDF file | **Unavailable**. The page can be printed |
 
 A full week's round is up to 18 pieces of AI work on that day.
+
+## Reporting centre
+
+One place for the CEO, in the menu under Work.
+
+| Feature | Status |
+|---|---|
+| First page: daily and weekly status, missing reports, requests, overdue documents, approvals, serious risks, open recommendations, earlier decisions, every department | Implemented |
+| One department: newest reports, KPIs, earlier reports, two periods side by side | Implemented |
+| Reader: list of sections, evidence that opens, linked tasks and documents, messages between AI employees, comparison | Implemented |
+| Recommendations: search, filters and all actions | Implemented |
+| Nine charts with filters. Every number opens the records behind it | Implemented |
+| Money: invoices, bills and expenses from the company's own lists | Implemented, as complete as those lists |
+| Archive: search in all reports, with the name, version, setup and AI model of that time | Implemented |
+| Export, reports by email, forecasts | **Unavailable** |
+
+The tests use a script in place of a real AI. They prove what is counted and shown, not how good a report is.
 
 ## Asking for missing information
 
