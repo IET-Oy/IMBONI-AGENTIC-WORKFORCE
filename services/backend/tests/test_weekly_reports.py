@@ -75,14 +75,18 @@ def script(stand_in):
 
 
 def a_week_ago(admin_db, account):
-    """Everything of this company's week happened seven days earlier."""
-    admin_db.execute(
-        "update app.report_rounds set report_date = report_date - 7, early = false,"
-        " opens_at = opens_at - interval '7 days', cutoff_at = cutoff_at - interval '7 days',"
-        " closes_at = closes_at - interval '7 days', deliver_at = deliver_at - interval '7 days'"
-        " where tenant_id = %s and period = 'week'",
-        (account.workspace,),
-    )
+    """Every week of this company happened seven days earlier."""
+    # By way of a far-off time, because no two weeks may have the same date, not even for a moment.
+    for days in (-7007, 7000):
+        admin_db.execute(
+            "update app.report_rounds set report_date = report_date + %(days)s, early = false,"
+            " opens_at = opens_at + %(days)s * interval '1 day',"
+            " cutoff_at = cutoff_at + %(days)s * interval '1 day',"
+            " closes_at = closes_at + %(days)s * interval '1 day',"
+            " deliver_at = deliver_at + %(days)s * interval '1 day'"
+            " where tenant_id = %(tenant)s and period = 'week'",
+            {"days": days, "tenant": account.workspace},
+        )
     admin_db.execute(
         "update app.report_recommendations set decided_at = decided_at - interval '6 days'"
         " where tenant_id = %s and decided_at is not null",
