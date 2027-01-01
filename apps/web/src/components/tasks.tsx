@@ -143,7 +143,7 @@ export function TaskStatus({ task, change }: { task: Task; change: ReturnType<ty
   );
 }
 
-export function TaskDialog({ task, start, onClose }: { task?: Task; start?: Partial<Pick<Task, "project_id" | "parent_task_id" | "department_id">>; onClose: () => void }) {
+export function TaskDialog({ task, start, onClose }: { task?: Task; start?: Partial<Pick<Task, "project_id" | "parent_task_id" | "department_id" | "assignee_agent_id">>; onClose: () => void }) {
   const { workspace, can, open } = useWorkspace();
   const departments = useDepartmentOptions(task && { id: task.department_id ?? null, name: task.department_name });
   const people = usePeopleOptions(task && { id: task.assignee_member_id ?? null, name: task.assignee_name });
@@ -154,7 +154,8 @@ export function TaskDialog({ task, start, onClose }: { task?: Task; start?: Part
     ...people.options.map((o) => ({ ...o, value: `member:${o.value}` })),
     ...agents.map((o) => ({ value: `agent:${o.value}`, label: `AI: ${o.label}` })),
   ];
-  const assigned = task?.assignee_agent_id ? `agent:${task.assignee_agent_id}` : task?.assignee_member_id ? `member:${task.assignee_member_id}` : "";
+  const agent = task?.assignee_agent_id ?? start?.assignee_agent_id;
+  const assigned = agent ? `agent:${agent}` : task?.assignee_member_id ? `member:${task.assignee_member_id}` : "";
   // Kept here, so a choice survives when the lists finish loading.
   const [assignee, setAssignee] = useState(assigned);
   const [department, setDepartment] = useState(task?.department_id ?? start?.department_id ?? "");

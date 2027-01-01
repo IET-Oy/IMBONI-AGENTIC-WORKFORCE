@@ -143,7 +143,9 @@ async def _points(ctx: WorkspaceContext, where: Reach, weeks: bool) -> list[Perf
     queries = (
         f"""select {bucket("t.completed_at")} as day, count(*) as tasks_completed,
               count(t.due_on) as with_due_date, count(*) filter (where {ON_TIME}) as on_time
-            from app.tasks t where {reach("t", "assignee_agent_id")} and t.status = 'done'
+            from app.tasks t
+            where t.daily_report_id is null and {reach("t", "assignee_agent_id")}
+              and t.status = 'done'
               and {within("t.completed_at")} group by 1""",  # noqa: S608
         f"""select {bucket("e.finished_at")} as day, count(*) as runs_ended,
               count(*) filter (where e.status = 'failed') as runs_failed
@@ -286,7 +288,7 @@ _TASK = """'task' as type, t.id::text, t.title,
 _TASKS = f"""from app.tasks t left join app.agents g on g.id = t.assignee_agent_id
     left join app.memberships m on m.id = t.assignee_member_id left join app.users u
       on u.id = m.user_id left join app.departments d on d.id = t.department_id
-    where {reach("t", "assignee_agent_id")}
+    where {reach("t", "assignee_agent_id")} and t.daily_report_id is null
       and (t.initiative_id is null or %(all_work)s or t.created_by = %(user)s
         or t.assignee_member_id = %(member)s)"""  # noqa: S608
 _DONE = f"{_TASKS} and t.status = 'done' and {within('t.completed_at')}"

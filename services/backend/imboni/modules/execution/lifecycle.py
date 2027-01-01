@@ -76,7 +76,9 @@ async def _task(scope: Scope, execution_id: UUID) -> dict[str, Any]:
     row = await fetch_one(
         scope.conn,
         "select e.parent_id, e.requested_by, e.task_id, t.title, t.status, t.initiative_id,"
-        " a.display_name, exists (select from app.workflow_steps s where s.tenant_id = e.tenant_id"
+        " exists (select from app.daily_reports d where d.tenant_id = e.tenant_id"
+        "   and d.execution_id = e.id) as is_report, a.display_name,"
+        " exists (select from app.workflow_steps s where s.tenant_id = e.tenant_id"
         "   and s.task_id = e.task_id and s.kind in ('ai_agent', 'delegate')) as is_step"
         " from app.executions e join app.tasks t on t.id = e.task_id"
         " join app.agents a on a.id = e.agent_id where e.id = %s and e.tenant_id = %s",
@@ -119,9 +121,16 @@ async def _close_open_parts(scope: Scope, execution_id: UUID) -> None:
         (scope.tenant_id, execution_id),
     )
     await scope.conn.execute(
-        "update app.document_requests set status = 'withdrawn', answered_at = now()"
-        " where tenant_id = %s and execution_id = %s and status = 'pending'",
-        (scope.tenant_id, execution_id),
+        "with closed as (update app.information_requests q set status = 'cancelled',"
+        " closed_at = now(), note = 'The work that needed it ended.'"
+        " where q.tenant_id = %(tenant)s and q.execution_id = %(run)s and q.blocks"
+        " and q.closed_at is null and not exists (select from app.tool_calls c"
+        "   where c.tenant_id = q.tenant_id and c.document_request_id = q.id"
+        "   and c.status = 'waiting_approval' and c.execution_id <> %(run)s)"
+        " returning q.id, q.tenant_id)"
+        " insert into app.information_events (tenant_id, request_id, kind, text)"
+        " select tenant_id, id, 'cancelled', 'The work that needed it ended.' from closed",
+        {"tenant": scope.tenant_id, "run": execution_id},
     )
     await scope.conn.execute(
         "update app.tool_calls set status = 'refused', finished_at = now(),"
@@ -189,8 +198,8 @@ async def failed(scope: Scope, execution_id: UUID, code: str, message: str) -> N
             target_label=task["title"],
             details={"from": task["status"], "to": "blocked"},
         )
-    if task["initiative_id"] or task["is_step"]:
-        return  # the coordinator or the workflow tells people, with the next step
+    if task["initiative_id"] or task["is_step"] or task["is_report"]:
+        return  # the coordinator, the workflow or the day of reports tells people
     await notify(
         scope,
         task["requested_by"],
@@ -258,12 +267,10 @@ async def wait(scope: Scope, execution_id: UUID) -> None:
         " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
         " and c.status = 'waiting_approval' and a.status = 'pending') or"
         " exists (select from app.tool_calls c"
-        " join app.document_requests q on q.id = c.document_request_id"
-        " left join app.documents f on f.id = q.document_id"
+        " join app.information_requests q on q.id = c.document_request_id"
         " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
-        " and c.status = 'waiting_approval'"
-        # A file that was given can only be used once it has been checked and read.
-        " and (q.status = 'pending' or f.text_status = 'pending')) as person,"
+        # A file that was given can only be used once it has been read and checked.
+        " and c.status = 'waiting_approval' and q.closed_at is null) as person,"
         " exists (select from app.tool_calls c join app.executions e on e.id = c.child_execution_id"
         " where c.execution_id = %(run)s and c.tenant_id = %(tenant)s"
         f" and c.status = 'waiting_colleague' and e.status in {LIVE}) as colleague",
@@ -290,7 +297,7 @@ async def succeeded(ctx: WorkspaceContext, execution_id: UUID, result: dict[str,
     await _close_open_parts(ctx, execution_id)
     await _forget_steps(ctx, execution_id)
     task = await _task(ctx, execution_id)
-    if task["parent_id"] or task["initiative_id"] or task["is_step"]:
+    if task["parent_id"] or task["initiative_id"] or task["is_step"] or task["is_report"]:
         return
     done = result["outcome"] == "completed"
     await notify(

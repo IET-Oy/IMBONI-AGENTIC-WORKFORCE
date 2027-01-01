@@ -297,9 +297,9 @@ def authorise(account, **more):
 def give_file(account, run, text):
     """What a person does when an AI employee asks for a document."""
     request = look(account, run)["document_requests"][-1]
-    assert (request["status"], request["can_answer"]) == ("pending", True)
+    assert (request["status"], request["can_answer"]) == ("requested", True)
     file = account.upload("missing.txt", text.encode()).json()
-    path = f"/document-requests/{request['id']}/answer"
+    path = f"/information-requests/{request['id']}/answer"
     answered = account.ws("POST", path, json={"document_id": file["id"]})
     assert answered.status_code == 200, answered.text
     return answered.json()

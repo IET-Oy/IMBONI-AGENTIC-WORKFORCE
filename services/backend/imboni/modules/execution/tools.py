@@ -21,11 +21,13 @@ from imboni.core.permissions import Permission
 from imboni.modules.communication import service as communication
 from imboni.modules.coordination import state
 from imboni.modules.coordination.messages import Priority
-from imboni.modules.execution import requests
+from imboni.modules.execution import privacy
 from imboni.modules.execution.base import Before, Created, Evidence, Job, Output, Tool
+from imboni.modules.execution.daily_work import REPORT_TOOLS
 from imboni.modules.execution.lead import CHIEF_TOOLS
 from imboni.modules.governance import systems
 from imboni.modules.governance.systems import SystemKind
+from imboni.modules.information import requests
 from imboni.modules.integrations import service as integrations
 from imboni.modules.intelligence.metering import Work
 from imboni.modules.knowledge import settings
@@ -117,7 +119,7 @@ async def search_documents(job: Job, body: SearchDocuments) -> Passages:
     # Files a person attached to the task, or to an initiative for the work they were named for.
     shared = (
         await state.shared_documents(job.ctx, job.task_id, lead=job.part == "chief")
-        if job.part
+        if job.part in ("chief", "item", "asked")
         else await details.attachments(job.ctx, job.task_id)
     )
     question = job.prepared or Question(body.query)
@@ -166,7 +168,7 @@ async def read_tasks(job: Job, body: ReadTasks) -> Tasks:
         from app.tasks t left join app.agents a on a.id = t.assignee_agent_id
           left join app.memberships m on m.id = t.assignee_member_id
           left join app.users u on u.id = m.user_id
-        where t.tenant_id = %(tenant)s
+        where t.tenant_id = %(tenant)s and t.daily_report_id is null
           and (t.assignee_agent_id = %(agent)s or a.manager_agent_id = %(agent)s
             or t.department_id = %(department)s)
           -- Work of an initiative is shared by its messages, never by looking around.
@@ -533,7 +535,17 @@ class AskPerson(BaseModel):
 
 class RequestDocument(BaseModel):
     title: Title = Field(description="The document you need, such as: Receipt of invoice 41")
-    reason: Annotated[str, text(2000, 3)] = Field(description="Why the work can't go on without it")
+    reason: Annotated[str, text(2000, 3)] = Field(description="What you need it for")
+    waits: bool = Field(
+        default=True,
+        description="true: your work can't go on without it, so it waits. false: ask, and go on",
+    )
+    register_id: UUID | None = Field(
+        default=None, description="If it belongs to an entry: the list, from records_read"
+    )
+    record_id: UUID | None = Field(
+        default=None, description="If it belongs to an entry: that entry, from records_read"
+    )
 
 
 class DocumentAnswer(Output):
@@ -628,7 +640,7 @@ class SaveNote(BaseModel):
 
 async def save_note(job: Job, body: SaveNote) -> Created:
     # A note is there for whoever this AI employee works for next.
-    if await requests.private_records(job.ctx, job.execution_id):
+    if await privacy.private_records(job.ctx, job.execution_id):
         raise AppError(
             403,
             "private_records",
@@ -695,10 +707,11 @@ _TOOLS: tuple[Tool[Any], ...] = (
     ),
     Tool(
         code="documents.request",
-        version=1,
+        version=2,
         name="Ask for a document",
-        description="Ask a person for a file that you need and can't find, and wait until they"
-        " give it or say that there is none. Search first, and ask for one document at a time.",
+        description="Ask a person for a file that you need and can't find. It is checked before"
+        " you get it, and people are reminded until then. Search first, and ask for one document"
+        " at a time.",
         kind="request",
         risk="low",
         permission=Permission.DOCUMENTS_READ,
@@ -918,7 +931,9 @@ _TOOLS: tuple[Tool[Any], ...] = (
         built_in=True,
     ),
 )
-REGISTRY: dict[str, Tool[Any]] = {tool.code: tool for tool in (*_TOOLS, *CHIEF_TOOLS)}
+REGISTRY: dict[str, Tool[Any]] = {
+    tool.code: tool for tool in (*_TOOLS, *CHIEF_TOOLS, *REPORT_TOOLS)
+}
 
 
 def model_name(code: str) -> str:

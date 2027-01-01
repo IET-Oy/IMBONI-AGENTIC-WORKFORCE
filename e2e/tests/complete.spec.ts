@@ -41,7 +41,7 @@ test("an AI employee asks for a missing document, keeps a record and reports", a
   await expect(dialog.getByText("Choose a file, or say why there is none.")).toBeVisible();
   await dialog.getByLabel("Upload the file").setInputFiles({ name: "ticket.txt", mimeType: "text/plain", buffer: Buffer.from("Receipt: train to Mombasa, 41 euros.") });
   await dialog.getByRole("button", { name: "Send answer" }).click();
-  await expect(page.getByText("FINN goes on once the file has been read")).toBeVisible();
+  await expect(page.getByText("File given. It is checked next")).toBeVisible();
 
   // It is "assisted", so a person confirms the record before it exists.
   await open(page, "AI work");

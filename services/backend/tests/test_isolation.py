@@ -152,16 +152,36 @@ def fill_records(account, admin_db, ids):
         valid_until=str(date.today() + timedelta(days=5)),
         confirmed=True,
     )
+    need = account.add(
+        "/requirements",
+        department_id=ids["department_id"],
+        title="Secret policy",
+        kind="standing",
+        frequency="yearly",
+    )
     request = admin_db.execute(
-        "insert into app.document_requests (tenant_id, execution_id, task_id, agent_id,"
-        " requested_from, title) values (%s, %s, %s, %s, %s, 'Secret receipt') returning id",
-        (account.workspace, ids["execution_id"], ids["task_id"], ids["agent_id"], account.id),
+        "insert into app.information_requests (tenant_id, number, execution_id, task_id, agent_id,"
+        " requirement_id, requested_from, title, due_on, last_asked_on) values (%s, 1, %s, %s, %s,"
+        " %s, %s, 'Secret receipt', current_date, current_date) returning id",
+        (
+            account.workspace,
+            ids["execution_id"],
+            ids["task_id"],
+            ids["agent_id"],
+            need["id"],
+            account.id,
+        ),
     ).fetchone()["id"]
+    admin_db.execute(
+        "insert into app.information_events (tenant_id, request_id, kind) values (%s, %s, 'found')",
+        (account.workspace, request),
+    )
     return {
         "register_id": register,
         "record_id": record,
         "system_id": systems[0]["id"],
         "request_id": request,
+        "requirement_id": need["id"],
     }
 
 
@@ -331,6 +351,7 @@ def fill_initiative(account, admin_db, names):
     """An initiative of the Chief of Staff, as the coordinator would leave it."""
     objective = account.ws("POST", "/objectives", json={"title": "Secret objective"}).json()[0]
     keys = ("initiative", "item", "earlier", "second", "issue", "executive_report")
+    keys += ("round", "daily_report", "recommendation")
     names = {**names, **{key: str(uuid.uuid4()) for key in keys}}
     for statement in (
         "insert into app.tasks (id, tenant_id, title, created_by)"
@@ -356,11 +377,22 @@ def fill_initiative(account, admin_db, names):
         "finding": "x"}], "decisions": [], "next_steps": []}',
         '{"items": [], "delivered": 0, "skipped": 0, "late": 0, "open_issues": 0,
         "cost_micros": 0}')""",
+        "insert into app.report_rounds (id, tenant_id, report_date, timezone, requested_for,"
+        " opens_at, closes_at, check_at) values (%(round)s, %(t)s, '2026-01-05', 'UTC', %(u)s,"
+        " now(), now() + interval '1 hour', null)",
+        "insert into app.daily_reports (id, tenant_id, round_id, kind, department_id,"
+        " department_name, agent_id, agent_name, status, problem) select %(daily_report)s, %(t)s,"
+        " %(round)s, 'department', d.id, d.name, %(agent)s, 'Secret agent', 'missing',"
+        " 'Secret reason' from app.departments d where d.tenant_id = %(t)s limit 1",
+        "insert into app.report_recommendations (id, tenant_id, report_id, position, body)"
+        " values (%(recommendation)s, %(t)s, %(daily_report)s, 1, 'Secret recommendation')",
     ):
         admin_db.execute(statement, names)
     return {
         "objective_id": objective["id"],
         **{f"{key}_id": names[key] for key in ("initiative", "issue", "executive_report")},
+        "daily_report_id": names["daily_report"],
+        "recommendation_id": names["recommendation"],
     }
 
 
@@ -470,6 +502,7 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
             "version": 1,
         },
         "/agents/{agent_id}/status": {"status": "archived"},
+        "/daily-reports/recommendations/{recommendation_id}/decision": {"decision": "approved"},
         "/tasks/{task_id}": {"title": "Taken"},
         "/tasks/{task_id}/status": {"status": "done"},
         "/channels/{channel_id}": {"description": "Taken", "is_archived": True},
@@ -493,7 +526,19 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         },
         "/tasks/{task_id}/ask": {"message": "Taken"},
         "/agents/{agent_id}/conversations": {"message": "Taken"},
-        "/document-requests/{request_id}/answer": {"note": "Taken"},
+        "/information-requests/{request_id}/answer": {"note": "Taken"},
+        "/information-requests/{request_id}/review": {"decision": "verify"},
+        "/information-requests/{request_id}/cancel": {"note": "Taken"},
+        "/information-requests/{request_id}/reassign": {
+            "member_id": ids["member_id"],
+            "due_on": str(date.today()),
+        },
+        "/requirements/{requirement_id}": {
+            "department_id": ids["department_id"],
+            "title": "Taken",
+            "kind": "standing",
+            "frequency": "yearly",
+        },
         "/registers/{register_id}": {
             "name": "Taken",
             "department_id": ids["department_id"],

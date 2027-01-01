@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends
 from imboni.core.context import Workspace, WorkspaceContext, WorkspaceSession, require, session
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
-from imboni.modules.execution import memory, registry, requests, sandbox, service
+from imboni.modules.daily.reports import DailyReport, DayView
+from imboni.modules.execution import memory, registry, rounds, sandbox, service
 from imboni.modules.execution.memory import KeepMemory, Memory, SaveMemory
 from imboni.modules.execution.registry import RegisteredTool
-from imboni.modules.execution.requests import AnswerRequest, DocumentRequest
 from imboni.modules.execution.sandbox import Check, SearchRequest, TestAnswer, TestRequest
 from imboni.modules.execution.service import Ask, Run, RunDetail, RunView, StartRun
 from imboni.modules.intelligence.router import UsesAI
@@ -39,19 +39,14 @@ async def talk_to_agent(agent_id: UUID, body: Ask, ctx: Starts, ai: UsesAI) -> R
     return await service.talk(ctx, ai, agent_id, body)
 
 
-# Everyone sees what they were asked for. The query decides about the rest.
-@router.get("/document-requests", operation_id="listDocumentRequests")
-async def list_document_requests(
-    ctx: Workspace, paging: Paging, waiting: bool = False, task_id: UUID | None = None
-) -> Page[DocumentRequest]:
-    return await requests.search(ctx, paging, waiting=waiting, task_id=task_id)
+@router.post("/daily-reports/day", status_code=201, operation_id="askForReportsNow")
+async def ask_for_reports(ctx: Starts, ai: UsesAI) -> DayView:
+    return await rounds.ask_now(ctx, ai)
 
 
-@router.post("/document-requests/{request_id}/answer", operation_id="answerDocumentRequest")
-async def answer_document_request(
-    request_id: UUID, body: AnswerRequest, ctx: Workspace
-) -> DocumentRequest:
-    return await requests.answer(ctx, request_id, body)
+@router.post("/daily-reports/{daily_report_id}/again", operation_id="askForReportAgain")
+async def ask_again(daily_report_id: UUID, ctx: Starts, ai: UsesAI) -> DailyReport:
+    return await rounds.ask_again(ctx, ai, daily_report_id)
 
 
 # Everyone may see the work they asked for. The query decides about the rest.

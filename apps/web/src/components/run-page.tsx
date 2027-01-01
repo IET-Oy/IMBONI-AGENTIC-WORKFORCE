@@ -71,7 +71,9 @@ function RunView({ run }: { run: RunDetail }) {
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="grid min-w-0 gap-4">
-          {run.document_requests.length > 0 && <RequestList items={run.document_requests} />}
+          {run.document_requests.length > 0 && (
+            <Card className="p-4 sm:p-5"><h2 className="font-semibold">Documents that were asked for</h2><RequestList items={run.document_requests} /></Card>
+          )}
           {run.result && <Result result={run.result} />}
           <Section title="Recorded actions" note="Written down by Imboni as each one happened, not by the AI.">
             {run.tool_calls.length === 0 ? <p className="text-muted text-sm">None{run.finished_at ? "." : " yet."}</p> : (

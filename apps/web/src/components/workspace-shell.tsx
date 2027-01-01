@@ -1,8 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpenText, Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Plug, Plus,
-  ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, ClipboardCheck, FileSearch, UsersRound, Workflow, type LucideIcon,
+  BookOpenText, Bot, BriefcaseBusiness, Building2, ChartNoAxesColumn, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Newspaper, Plug, Plus,
+  ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, ClipboardCheck, FileQuestion, FileSearch, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,10 +24,12 @@ const NAV: { label: string; items: Item[] }[] = [
     items: [
       { path: "", label: "Dashboard", icon: LayoutDashboard, primary: true },
       { path: "/chief", label: "Chief of Staff", icon: Network, needs: "agents.read" },
+      { path: "/daily", label: "Daily reports", icon: Newspaper, needs: "reports.read" },
       { path: "/tasks", label: "Tasks", icon: ListTodo, needs: "tasks.read", primary: true },
       { path: "/workflows", label: "Workflows", icon: Workflow, needs: ["workflows.read", "workflows.run"] },
       { path: "/work", label: "AI work", icon: BriefcaseBusiness, needs: "agents.read" },
       { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
+      { path: "/requests", label: "Requests", icon: FileQuestion },
       { path: "/messages", label: "Messages", icon: MessagesSquare, needs: "messages.read", primary: true },
       { path: "/documents", label: "Documents", icon: FileText, needs: "documents.read" },
       { path: "/records", label: "Records", icon: BookOpenText, needs: "records.read" },

@@ -140,7 +140,8 @@ _SHARED = """
       a.portrait_id, a.updated_at, d.name as department_name,
       coalesce(ma.display_name, nullif(mu.full_name, ''), mu.email) as manager_name,
       (select count(*) from app.tasks t where t.tenant_id = a.tenant_id
-        and t.assignee_agent_id = a.id and t.status in ('open', 'in_progress', 'blocked'))
+        and t.assignee_agent_id = a.id and t.daily_report_id is null
+        and t.status in ('open', 'in_progress', 'blocked'))
         as open_task_count
 """
 _SUMMARY = (

@@ -14,8 +14,9 @@ from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.execution import lifecycle, requests
-from imboni.modules.execution.requests import DocumentRequest
+from imboni.modules.execution import lifecycle
+from imboni.modules.information import requests
+from imboni.modules.information.requests import InformationRequest
 from imboni.modules.intelligence import metering
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.routing import Category, Complexity, judge_complexity
@@ -115,6 +116,7 @@ class RecordedAction(BaseModel):
         "integration",
         "record",
         "system",
+        "report",
     ]
     id: str
     label: str
@@ -193,7 +195,7 @@ class RunDetail(Run):
     tool_calls: list[ToolCall]
     model_calls: list[ModelCall]
     drafts: list[Draft]
-    document_requests: list[DocumentRequest]
+    document_requests: list[InformationRequest]
     colleagues: list[Run]
 
 
@@ -369,6 +371,8 @@ async def ask(ctx: WorkspaceContext, ai: AI, task_id: UUID, body: Ask) -> RunDet
     task = await tasks.get(ctx, task_id)
     if task.initiative_id:
         raise AppError(409, "ask_the_chief", "Write to the Chief of Staff about this instead.")
+    if await _report_status(ctx, task_id) not in (None, "submitted"):
+        raise AppError(409, "no_report_yet", "This report isn't there yet. Ask when it is.")
     if task.status in ("done", "cancelled") and task.can_set_status:
         await tasks.set_status(ctx, task_id, "open")
     comment_id = await details.comment(ctx, task_id, details.AddComment(body=body.message))
@@ -404,6 +408,8 @@ async def start(
         raise AppError(409, "ask_the_chief", "Write to the Chief of Staff about this instead.")
     if task.workflow_run_id and await _is_step(ctx, task_id):
         raise AppError(409, "workflow_step", "Its workflow starts this. Try again on the run.")
+    if comment_id is None and await _report_status(ctx, task_id):
+        raise AppError(409, "daily_report", "Ask for this again on the page of the daily reports.")
     if task.assignee_agent_id is None:
         raise AppError(409, "no_ai_employee", "Assign the task to an AI employee first.")
     if task.status in ("done", "cancelled"):
@@ -479,6 +485,16 @@ async def _is_step(ctx: WorkspaceContext, task_id: UUID) -> bool:
         (ctx.tenant_id, task_id),
     )
     return row is not None
+
+
+async def _report_status(ctx: WorkspaceContext, task_id: UUID) -> str | None:
+    """Of the daily report that this task is about. None: it is any other task."""
+    row = await fetch_one(
+        ctx.conn,
+        "select status from app.daily_reports where tenant_id = %s and task_id = %s",
+        (ctx.tenant_id, task_id),
+    )
+    return row["status"] if row else None
 
 
 async def _require_free(ctx: WorkspaceContext, task_id: UUID) -> None:

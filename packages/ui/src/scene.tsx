@@ -11,9 +11,9 @@ const SCENES = {
   ferry: ["tasks", "members", "audit", "records"],
   surf: ["workflows", "performance", "ai", "usage"],
   trawler: ["work", "governance", "companies"],
-  lake: ["approvals", "departments", "settings"],
+  lake: ["daily", "approvals", "departments", "settings"],
   harbour: ["messages", "integrations", "accounts", "staff"],
-  forest: ["documents", "roles", "projects", "plans"],
+  forest: ["documents", "roles", "projects", "plans", "requests"],
 } as const;
 
 export function sceneOf(path: string) {

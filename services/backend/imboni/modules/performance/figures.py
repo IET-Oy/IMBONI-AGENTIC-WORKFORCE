@@ -161,7 +161,9 @@ async def count(
               count(*) filter (where t.requires_approval) as reviewed,
               count(*) filter (where t.requires_approval and t.rework_count = 0) as first_time,
               count(*) filter (where t.rework_count > 0) as reworked
-            from app.tasks t where {reach("t", "assignee_agent_id")} and t.status = 'done'
+            from app.tasks t
+            where t.daily_report_id is null and {reach("t", "assignee_agent_id")}
+              and t.status = 'done'
               and {within("t.completed_at")} group by 1""",  # noqa: S608
         f"""select {key("t", "assignee_agent_id")} as key, count(t.started_at) as started,
               percentile_cont(0.5) within group (
@@ -170,7 +172,8 @@ async def count(
               count(*) filter (where t.started_at is null and t.status = 'open') as not_started,
               count(*) filter (where t.started_at is null
                 and t.status not in ('open', 'cancelled')) as start_unknown
-            from app.tasks t where {reach("t", "assignee_agent_id")}
+            from app.tasks t
+            where t.daily_report_id is null and {reach("t", "assignee_agent_id")}
               and {within("t.created_at")} group by 1""",  # noqa: S608
         f"""select {key("a")} as key, count(*) as decided,
               percentile_cont(0.5) within group (

@@ -24,7 +24,9 @@ from imboni.modules.intelligence.connections import AI, connections, key_of
 from imboni.modules.intelligence.routing import Choice, Need, Refused, Situation, choose
 
 log = logging.getLogger("imboni")
-Purpose = Literal["profile_draft", "profile_test", "plan", "work", "index", "search", "portrait"]
+Purpose = Literal[
+    "profile_draft", "profile_test", "plan", "work", "index", "search", "portrait", "check"
+]
 
 
 class Session(Protocol):

@@ -202,6 +202,26 @@ The full design is in `docs/superpowers/specs/2026-12-30-knowledge-memory-integr
 
 **Not a gatekeeper.** Anyone may still give a department's AI employee a task directly.
 
+## How daily reports work
+
+1. When a company's reporting time has come, the engine opens a *round* for that day, with one row for every active department, one for CYRA and one for the briefing. A department whose manager can't report is a missing row with a reason from the start.
+2. Imboni collects the facts for each: tasks, results, KPIs, approvals, workflow runs, documents and records, as far as the person who gets the reports may see them.
+3. The manager writes its report and submits it with `report.submit`, the only thing it can change in that work. Code checks every reference, label and figure against the facts and sends it back if something doesn't hold.
+4. CYRA goes first, so that NEXUS can include it. At the end of the time, what isn't there is marked as missing.
+5. CHIEF writes a briefing from what was submitted. It has no tool for a department's report.
+
+A submitted report can't be changed, which the database enforces. `modules/daily` holds the reports, `modules/execution/rounds.py` moves a round on.
+
+## How missing information is asked for
+
+1. `information_requirements` says what each department needs. The engine goes through a company every working morning, and right away when one of its lists changes, a file has been read or someone chooses *Look now*.
+2. For each need, code compares the records and the library with what should be there. It opens a request only for a real gap, in the name of the AI employee that leads the department.
+3. The person gets a notification that leads to the upload. Reminders, the due date and passing on follow the requirement.
+4. A given file is `received`, not verified. Fixed rules run first (readable, values of the entry, words, not used for another entry), then the AI employee reads it. Its quotes are looked up in the file. Without AI, or in doubt, it waits for a person.
+5. A verified file can change its entry through the same checks as any other change by an AI employee. Work that waited for the file goes on.
+
+Each step is a row in `information_events`, which can only be added to. A request that an AI employee makes during its own work (`documents.request`) takes the same way.
+
 ## How workflows run
 
 1. The builder saves a *draft*, which may be unfinished. `modules/workflows/checks.py` decides what is wrong with it; the browser only shows the answer. A *version* never changes, and only one without problems can be activated.

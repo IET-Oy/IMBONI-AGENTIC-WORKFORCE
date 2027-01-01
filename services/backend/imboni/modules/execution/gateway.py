@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass, replace
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -21,9 +22,10 @@ from imboni.ai.types import Call
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.errors import AppError
+from imboni.core.permissions import Permission
 from imboni.modules.coordination import messages
 from imboni.modules.entitlements import service as entitlements
-from imboni.modules.execution import lead, lifecycle, requests
+from imboni.modules.execution import lead, lifecycle
 from imboni.modules.execution.base import Before, Evidence, Job, Output, Part, Tool
 from imboni.modules.execution.session import RunSession, RunStopped
 from imboni.modules.execution.tools import (
@@ -39,9 +41,11 @@ from imboni.modules.execution.tools import (
 from imboni.modules.governance import autonomy
 from imboni.modules.governance import service as governance
 from imboni.modules.governance.service import About, Action
+from imboni.modules.information import requests
 from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.notifications.service import notify
+from imboni.modules.records import service as records
 from imboni.modules.workforce import agents
 from imboni.modules.workforce.agents import Agent, colleagues
 from imboni.modules.workforce.autonomy import Ceiling, level
@@ -115,13 +119,15 @@ async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
         ctx.conn,
         "select e.id, e.tenant_id, e.task_id, e.root_id, e.parent_id, e.depth, e.requested_by,"
         " e.instruction, e.category, e.complexity, e.comment_id, i.id as initiative_id,"
-        " case when i.id is null then null when e.parent_id is not null then 'asked'"
+        " case when r.kind = 'briefing' then 'briefer' when r.id is not null then 'reporter'"
+        " when i.id is null then null when e.parent_id is not null then 'asked'"
         " when i.lead_task_id <> e.task_id then 'item'"
         " when i.chief_agent_id = e.agent_id then 'chief' else 'asked' end as part,"
         " exists (select from app.workflow_steps s where s.tenant_id = e.tenant_id"
         "   and s.task_id = e.task_id and s.kind in ('ai_agent', 'delegate')) as is_step"
         " from app.executions e join app.tasks t on t.id = e.task_id"
         " left join app.initiatives i on i.id = t.initiative_id"
+        " left join app.daily_reports r on r.tenant_id = e.tenant_id and r.execution_id = e.id"
         " where e.id = %s and e.tenant_id = %s",
         (execution_id, ctx.tenant_id),
     )
@@ -249,6 +255,9 @@ def fits(tool: Tool[Any], run: Run) -> bool:
     plan that a person sees, so it can't use the tools that would go around it."""
     if run.part == "chief":
         return tool.place in ("any", "chief") and tool.code not in ("work.delegate", "tasks.create")
+    if run.part in ("reporter", "briefer"):
+        # Reporting looks and writes. It never acts, asks others or starts more work.
+        return tool.place == run.part or (tool.kind == "read" and tool.place == "any")
     if tool.place == "item":
         return run.part == "item"
     return tool.place == "any"
@@ -585,14 +594,15 @@ async def _request(
 ) -> Outcome:
     ctx = job.ctx
     if earlier is None:
-        request_id = await requests.ask(
-            ctx,
-            execution_id=run.id,
-            task_id=run.task_id,
-            agent_id=job.agent.id,
-            title=body.title,
-            reason=body.reason,
-        )
+        request_id, number, is_new = await _ask_for_file(job, run, body)
+        if not body.waits:
+            said = "has been asked for" if is_new else "had been asked for already"
+            answer = DocumentAnswer(
+                document=None,
+                answer=f"{body.title} {said} (request {number}). Go on without it, and say in"
+                " your result that it is still missing.",
+            )
+            return await _succeed(ctx, run, tool, call, None, answer, arguments)
         await _save(
             ctx, run, tool, call, None, "waiting_approval", None, arguments, request_id=request_id
         )
@@ -603,21 +613,24 @@ async def _request(
             f"Waiting for a document: {body.title}",
             details={"document_request_id": str(request_id)},
         )
-        await notify(ctx, run.requested_by, "run_waiting", f"Document needed: {body.title}", run.id)
         return Outcome("", waiting=True)
     request = await fetch_one(
         ctx.conn,
         # Row level security leaves out a file that the person it works for may not see.
-        "select q.status, q.note, q.document_id, f.name, f.text_status from app.document_requests q"
-        " left join app.documents f on f.id = q.document_id where q.id = %s and q.tenant_id = %s",
+        "select q.status, q.closed_at, q.note, q.document_id, f.name, f.text_status"
+        " from app.information_requests q left join app.documents f on f.id = q.document_id"
+        " where q.id = %s and q.tenant_id = %s",
         (earlier["document_request_id"], ctx.tenant_id),
     )
     assert request is not None  # noqa: S101 - a foreign key keeps it
-    if request["status"] == "pending" or request["text_status"] == "pending":
+    if request["closed_at"] is None:
         return Outcome("", waiting=True)
-    if request["status"] == "withdrawn":
-        raise _Refused("Nobody has to answer this any more.")
-    if request["status"] == "not_available":
+    if request["status"] == "cancelled":
+        answer = DocumentAnswer(
+            document=None, answer=f"Nobody has to give it any more. {_note(request)}"
+        )
+        return await _succeed(ctx, run, tool, call, earlier, answer, arguments)
+    if request["status"] == "never_provided":
         answer = DocumentAnswer(
             document=None, answer=f"There is no such document. {_note(request)}"
         )
@@ -627,10 +640,12 @@ async def _request(
             409, "not_visible", "A file was given, but the person you work for can't see it."
         )
     if request["text_status"] != "ready":
+        # A person looked at it and confirmed it. A model can't.
         raise AppError(409, "not_readable", f"{request['name']} was given, but can't be read.")
     answer = DocumentAnswer(
         document=request["name"],
-        answer=f"You have it now. Look in it with documents_search. {_note(request)}",
+        answer=f"You have it now, and it was checked. Look in it with documents_search."
+        f" {_note(request)}",
         evidence=[
             Evidence(
                 type="document",
@@ -641,6 +656,65 @@ async def _request(
         ],
     )
     return await _succeed(ctx, run, tool, call, earlier, answer, arguments)
+
+
+async def _ask_for_file(job: Job, run: Run, body: RequestDocument) -> tuple[UUID, int, bool]:
+    """The same question is never asked twice while it is open."""
+    ctx = job.ctx
+    entry = None
+    if body.record_id:
+        if body.register_id is None:
+            raise AppError(422, "invalid_value", "Say in which list the entry is.")
+        ctx.require(Permission.RECORDS_READ)
+        entry = await records.get(ctx, body.register_id, body.record_id)
+    found = await requests.same_question(ctx, job.agent.id, body.title, body.record_id)
+    rules = await fetch_one(
+        ctx.conn,
+        "select s.due_days, (now() at time zone c.timezone)::date as today"
+        " from app.information_settings s join app.company_settings c on c.tenant_id = s.tenant_id"
+        " where s.tenant_id = %s",
+        (ctx.tenant_id,),
+    )
+    assert rules is not None  # noqa: S101 - a trigger adds it with the company
+    asked = found or await requests.ask(
+        ctx,
+        requests.New(
+            agent_id=job.agent.id,
+            agent_name=job.agent.display_name,
+            department_id=job.agent.department_id,
+            requested_from=run.requested_by,
+            title=body.title,
+            reason=body.reason,
+            due_on=rules["today"] + timedelta(days=rules["due_days"]),
+            today=rules["today"],
+            register_id=body.register_id if entry else None,
+            record_id=body.record_id,
+            record_label=entry.title if entry else "",
+            execution_id=run.id,
+            task_id=run.task_id,
+            waits=body.waits,
+        ),
+    )
+    # None: another run of this AI employee asked at the same moment.
+    request_id = asked or await requests.same_question(
+        ctx, job.agent.id, body.title, body.record_id
+    )
+    assert request_id is not None  # noqa: S101 - one of the two is there
+    if found is None and asked:
+        kind: Literal["run_waiting", "information_needed"] = (
+            "run_waiting" if body.waits else "information_needed"
+        )
+        await notify(
+            ctx, run.requested_by, kind, f"Document needed: {body.title}", run.id,
+            information_request_id=request_id,
+        )  # fmt: skip
+    row = await fetch_one(
+        ctx.conn,
+        "select number from app.information_requests where id = %s and tenant_id = %s",
+        (request_id, ctx.tenant_id),
+    )
+    assert row is not None  # noqa: S101 - it was added or found just now
+    return request_id, row["number"], found is None
 
 
 def _note(request: Any) -> str:

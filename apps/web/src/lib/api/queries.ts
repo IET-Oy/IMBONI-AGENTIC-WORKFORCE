@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap, type AgentProfile, type Document, type DocumentDetail, type Graph, type Initiative, type Run, type RunDetail, type WorkflowRunDetail } from "./client";
+import { api, unwrap, type AgentProfile, type Document, type DocumentDetail, type Graph, type Initiative, type Run, type ReportDay, type RunDetail, type WorkflowRunDetail } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -322,11 +322,52 @@ export const recordsQuery = (id: string, registerId: string, query: QueryOf<"lis
   list(id, "records", { registerId, ...query }, () =>
     unwrap(api.GET("/v1/workspaces/{workspace_id}/registers/{register_id}/records", { params: { path: { ...at(id), register_id: registerId }, query } })));
 
-export const documentRequestsQuery = (id: string, query: QueryOf<"listDocumentRequests">) => ({
-  ...list(id, "document-requests", query, () =>
-    unwrap(api.GET("/v1/workspaces/{workspace_id}/document-requests", { params: { path: at(id), query } }))),
+/** People answer and files are checked in the background, so these are looked at again. */
+export const requestsQuery = (id: string, query: QueryOf<"listInformationRequests">) => ({
+  ...list(id, "requests", query, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/information-requests", { params: { path: at(id), query } }))),
   refetchInterval: 15_000,
+});
+export const requestCountsQuery = (id: string) => ({
+  ...list(id, "request-counts", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/information-requests/counts", { params: { path: at(id) } }))),
+  refetchInterval: 15_000,
+});
+export const requestQuery = (id: string, requestId: string) => ({
+  ...one(id, "request", requestId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/information-requests/{request_id}", { params: { path: { ...at(id), request_id: requestId } } }))),
+  refetchInterval: (query: { state: { data?: { status: string } } }) => (query.state.data?.status === "received" ? 4_000 : 30_000),
+});
+export const requirementsQuery = (id: string) =>
+  list(id, "requirements", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/requirements", { params: { path: at(id) } })));
+export const informationSettingsQuery = (id: string) => ({
+  ...list(id, "information-settings", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/information-settings", { params: { path: at(id) } }))),
+  refetchInterval: (query: { state: { data?: { looking: boolean } } }) => (query.state.data?.looking ? 3_000 : false as const),
 });
 
 export const authorisedSystemsQuery = (id: string) =>
   list(id, "authorised-systems", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/governance/systems", { params: { path: at(id) } })));
+
+/** Looks again while reports of that day are still being written. */
+export const reportDayQuery = (id: string, on?: string) => ({
+  ...list(id, "report-day", { on }, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/day", { params: { path: at(id), query: { on } } }))),
+  refetchInterval: (query: { state: { data?: ReportDay | null } }) => (query.state.data && !query.state.data.closed_at ? 4_000 : 60_000),
+});
+export const reportDaysQuery = (id: string) => ({
+  ...list(id, "report-days", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/days", { params: { path: at(id), query: { page_size: 100 } } }))),
+  refetchInterval: 60_000,
+});
+export const dailySettingsQuery = (id: string) => ({
+  ...list(id, "daily-settings", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/settings", { params: { path: at(id) } }))),
+  refetchInterval: 60_000,
+});
+/** `state` changes whenever another report is in, so the trend is asked for anew. */
+export const reportTrendQuery = (id: string, department_id?: string, state = "") =>
+  list(id, "report-trend", { department_id, state }, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/trend", { params: { path: at(id), query: { department_id } } })));
+export const dailyReportQuery = (id: string, reportId: string) => ({
+  ...one(id, "daily-report", reportId, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/{daily_report_id}", { params: { path: { ...at(id), daily_report_id: reportId } } }))),
+  refetchInterval: (query: { state: { data?: { status: string } } }) => (["waiting", "writing"].includes(query.state.data?.status ?? "") ? 4_000 : false as const),
+});
+export const departmentReportsQuery = (id: string, departmentId: string, page: number) =>
+  list(id, "department-reports", { departmentId, page }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/of-department/{department_id}", { params: { path: { ...at(id), department_id: departmentId }, query: { page, page_size: 10 } } })));

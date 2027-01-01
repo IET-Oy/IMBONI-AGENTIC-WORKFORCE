@@ -150,6 +150,64 @@ def chief(asked: Asked) -> Say:
     return Say(calls=[("chief_plan", {"summary": "A simulated plan.", "items": items})])
 
 
+def daily(asked: Asked, **more: Any) -> dict[str, Any]:
+    """A daily report from the facts it was given. Every line cites what it is about."""
+    facts = re.findall(r"^\[([A-Z]\d+)\] \((\w+)(?:, ([\w ]+))?\) (.*)$", asked.prompt, re.M)
+
+    def lines(letters: str, words: str, flag: str | None = None) -> list[dict[str, Any]]:
+        return [
+            {"text": f"{words}: {label.split('. ')[0][:200]}", "label": status, "refs": [ref]}
+            for ref, status, flagged, label in facts
+            if ref[0] in letters and (flag is None or flagged == flag)
+        ][:5]
+
+    trouble = [
+        {**line, "severity": "high"}
+        for flag in ("overdue", "failed", "off target", "serious")
+        for line in lines("OPEWKF", "Simulated problem", flag)
+    ]
+    waiting = lines("A", "Simulated decision")
+    body = {
+        "headline": "Simulated report",
+        "summary": "Written by a script for tests. No AI wrote this.",
+        "activities": lines("CDR", "Simulated activity"),
+        "achievements": lines("C", "Simulated achievement"),
+        "opportunities": [],
+        "performance": lines("K", "Simulated view"),
+        "problems": trouble[:10],
+        "risks": [],
+        "missing_information": lines("M", "Simulated gap"),
+        "security": [],
+        "decisions": waiting,
+        "priorities": lines("PO", "Simulated priority"),
+        "recommendations": [
+            {"text": "Simulated recommendation", "why": "Simulated reason", "refs": []}
+        ],
+    }
+    if "Systems that may be checked:" in asked.prompt:
+        body["security"] = lines("YSF", "Simulated security note") or [
+            {"text": "Simulated: nothing to report", "label": "unverified", "refs": []}
+        ]
+    return body | more
+
+
+def daily_briefing(asked: Asked, **more: Any) -> dict[str, Any]:
+    known = re.findall(r"^\[(T\d+)\] \(\w+\) (.*?)\. ", asked.prompt, re.M)
+    first = [{"text": f"Simulated point from {name}", "refs": [ref]} for ref, name in known[:2]]
+    body = {"headline": "Simulated briefing", "summary": "Written by a script. No AI wrote this."}
+    body |= {"risks": first, "decisions": first[:1], "recommendations": [], "inconsistencies": []}
+    return body | more
+
+
+def reporting(asked: Asked) -> Say | None:
+    """The tools to submit are only offered to work that writes a daily report."""
+    done = [name for name, _ in asked.results]
+    for tool, write in (("report_submit", daily), ("report_brief", daily_briefing)):
+        if tool in asked.tools:
+            return result("Simulated.") if tool in done else Say(calls=[(tool, write(asked))])
+    return None
+
+
 def employee(asked: Asked, **more: Any) -> dict[str, Any]:
     """What the assistant writes in tests. The codes are looked up in the lists it was given."""
 
@@ -219,6 +277,14 @@ def expenses(asked: Asked, done: list[str]) -> Say:
     return result("Simulated result: the claim matches its receipt.", refs(asked)[:2])
 
 
+def verdict(asked: Asked, said: str = "good", **more: Any) -> Say:
+    """What an AI employee says about a file that somebody gave it."""
+    file = asked.prompt.split("<file>\n")[1].split("\n</file>")[0]
+    body = {"verdict": said, "reason": "Simulated check: it is what was asked for."}
+    quote = file.strip().splitlines()[0][:200]
+    return Say(json.dumps({**body, "quotes": [quote], "valid_until": "", **more}))
+
+
 def helpful(asked: Asked) -> Say:
     """The script for browser tests: search, draft, post if there is a channel to post in."""
     time.sleep(0.2)
@@ -252,6 +318,8 @@ def helpful(asked: Asked) -> Say:
         return Say("This is a simulated answer.")
     if "chief_plan" in asked.tools:
         return chief(asked)
+    if (said := reporting(asked)) is not None:
+        return said
     done = [name for name, _ in asked.results]
     title = (re.search(r"Task: (.*)", asked.prompt) or [""] * 2)[1]
     arguments: dict[str, dict[str, Any]] = {
@@ -356,6 +424,10 @@ class StandIn:
     def __init__(self, port: int = 0) -> None:
         self.payments = PaymentStandIn()
         self.script: Callable[[Asked], Say] = helpful
+        # Files that were asked for are checked with this, apart from the script.
+        self.checker: Callable[[Asked], Say] = verdict
+        # Whether the engine fixture lets Imboni look for missing information by itself.
+        self.looks = False
         self.requests: list[Asked] = []
         self.failed: set[str] = set()
         self.embedded: list[tuple[str, list[str]]] = []
@@ -423,7 +495,8 @@ class StandIn:
                     return
                 asked = _READ[provider](self.path, body, self.headers)
                 outer.requests.append(asked)
-                said = outer.script(asked)
+                checks = asked.schema is not None and "verdict" in asked.schema["properties"]
+                said = outer.checker(asked) if checks else outer.script(asked)
                 if said.status != 200:
                     error = {"type": "x", "message": "account secret", "code": said.status}
                     self._send(said.status, {"type": "error", "error": error})

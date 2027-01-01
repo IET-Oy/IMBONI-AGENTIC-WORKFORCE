@@ -31,6 +31,12 @@ Kind = Literal[
     "billing",
     "support",
     "harmful_file",
+    "daily_reports",
+    "information_needed",
+    "information_reminder",
+    "information_escalated",
+    "information_to_check",
+    "information_back",
 ]
 
 
@@ -38,11 +44,13 @@ class Notification(BaseModel):
     id: UUID
     kind: Kind
     title: str
-    # Where to look. All empty for billing, support and harmful files, which have their own pages.
+    # Where to look. All empty for billing, support, harmful files and daily reports, which have
+    # their own pages.
     execution_id: UUID | None
     initiative_id: UUID | None
     task_id: UUID | None
     workflow_run_id: UUID | None
+    information_request_id: UUID | None
     is_read: bool
     created_at: datetime
 
@@ -62,10 +70,12 @@ async def notify(
     initiative_id: UUID | None = None,
     task_id: UUID | None = None,
     workflow_run_id: UUID | None = None,
+    information_request_id: UUID | None = None,
 ) -> None:
     await scope.conn.execute(
         "insert into app.notifications (tenant_id, user_id, kind, title, execution_id,"
-        " initiative_id, task_id, workflow_run_id) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+        " initiative_id, task_id, workflow_run_id, information_request_id)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             scope.tenant_id,
             user_id,
@@ -75,6 +85,7 @@ async def notify(
             initiative_id,
             task_id,
             workflow_run_id,
+            information_request_id,
         ),
     )
 
@@ -89,6 +100,7 @@ async def latest(ctx: WorkspaceContext) -> Notifications:
     rows = await fetch_all(
         ctx.conn,
         "select id, kind, title, execution_id, initiative_id, task_id, workflow_run_id,"
+        " information_request_id,"
         " read_at is not null as is_read, created_at"
         " from app.notifications where tenant_id = %s and user_id = %s"
         " order by created_at desc limit 20",

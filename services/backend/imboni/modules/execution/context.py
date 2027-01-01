@@ -10,7 +10,7 @@ from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all, fetch_one
 from imboni.core.fields import text
 from imboni.core.permissions import Permission
-from imboni.modules.execution import lead
+from imboni.modules.execution import daily_work, lead
 from imboni.modules.execution.gateway import Rights, Run, offered
 from imboni.modules.execution.memory import HIDDEN
 from imboni.modules.integrations import service as integrations
@@ -106,7 +106,11 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
     system = [compile_instructions(Place(place["company"], place["department"]), agent, limits)]
     if guidance:
         system.append(f"How {place['department']} works:\n{guidance}")
-    if run.part == "chief":
+    told: list[str] = []
+    if run.part in ("reporter", "briefer"):
+        role, told = await daily_work.brief(ctx, run.id)
+        system.append(role)
+    elif run.part == "chief":
         system.append(lead.ROLE)
     elif team:
         system.append(
@@ -158,6 +162,9 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
             if files := await details.attachments(ctx, run.task_id):
                 names = "\n".join(f"- {name}" for name in files.values())
                 request.append(f"Files attached to this task, which you may search:\n{names}")
+    request += told
+    if run.part is None and not run.parent_id:
+        request += await daily_work.about(ctx, run.task_id)
     if run.part == "chief":
         request += await lead.chief_brief(ctx, run.task_id, agent)
     elif run.part == "item":

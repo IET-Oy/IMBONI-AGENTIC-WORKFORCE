@@ -378,7 +378,7 @@ async def read_progress(job: Job, body: ReadProgress) -> Progress:
             and t.completed_at > now() - interval '30 days') as done_last_30_days
         from app.tasks t join app.company_settings s on s.tenant_id = t.tenant_id
           left join app.departments d on d.id = t.department_id
-        where t.tenant_id = %(tenant)s
+        where t.tenant_id = %(tenant)s and t.daily_report_id is null
           and (t.initiative_id is null or t.created_by = %(user)s or %(all_work)s)
         group by d.name order by d.name nulls last limit 40
         """,

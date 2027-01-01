@@ -233,7 +233,7 @@ function useAgentRun(task: TaskDetail) {
   return run;
 }
 
-function Comments({ task }: { task: TaskDetail }) {
+export function Comments({ task }: { task: TaskDetail }) {
   const { workspace, can, open } = useWorkspace();
   const run = useAgentRun(task);
   const working = run && isLive(run.status);

@@ -2721,13 +2721,69 @@
         }
       }
     },
-    "/v1/workspaces/{workspace_id}/document-requests": {
-      "get": {
+    "/v1/workspaces/{workspace_id}/daily-reports/day": {
+      "post": {
         "tags": [
           "execution"
         ],
-        "summary": "List Document Requests",
-        "operationId": "listDocumentRequests",
+        "summary": "Ask For Reports",
+        "operationId": "askForReportsNow",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Get Day",
+        "operationId": "getReportDay",
         "security": [
           {
             "HTTPBearer": []
@@ -2745,54 +2801,20 @@
             }
           },
           {
-            "name": "waiting",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Waiting"
-            }
-          },
-          {
-            "name": "task_id",
+            "name": "on",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
                   "type": "string",
-                  "format": "uuid"
+                  "format": "date"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Task Id"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 10000,
-              "minimum": 1,
-              "default": 1,
-              "title": "Page"
-            }
-          },
-          {
-            "name": "page_size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 20,
-              "title": "Page Size"
+              "title": "On"
             }
           }
         ],
@@ -2802,7 +2824,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_DocumentRequest_"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DayView"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getreportday"
                 }
               }
             }
@@ -2830,13 +2860,13 @@
         }
       }
     },
-    "/v1/workspaces/{workspace_id}/document-requests/{request_id}/answer": {
+    "/v1/workspaces/{workspace_id}/daily-reports/{daily_report_id}/again": {
       "post": {
         "tags": [
           "execution"
         ],
-        "summary": "Answer Document Request",
-        "operationId": "answerDocumentRequest",
+        "summary": "Ask Again",
+        "operationId": "askForReportAgain",
         "security": [
           {
             "HTTPBearer": []
@@ -2844,13 +2874,13 @@
         ],
         "parameters": [
           {
-            "name": "request_id",
+            "name": "daily_report_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "Request Id"
+              "title": "Daily Report Id"
             }
           },
           {
@@ -2864,23 +2894,13 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AnswerRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocumentRequest"
+                  "$ref": "#/components/schemas/DailyReport"
                 }
               }
             }
@@ -3757,7 +3777,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Check"
+                    "$ref": "#/components/schemas/imboni__modules__execution__sandbox__Check"
                   },
                   "title": "Response Checkagentpermissions"
                 }
@@ -13633,6 +13653,1739 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/daily-reports/settings": {
+      "get": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Get Settings",
+        "operationId": "getDailySettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailySettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Save Settings",
+        "operationId": "saveDailySettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDailySettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailySettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/daily-reports/days": {
+      "get": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "List Days",
+        "operationId": "listReportDays",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Day_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/daily-reports/trend": {
+      "get": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Get Trend",
+        "operationId": "getReportTrend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 5,
+              "default": 20,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrendDay"
+                  },
+                  "title": "Response Getreporttrend"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/daily-reports/of-department/{department_id}": {
+      "get": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "List Department",
+        "operationId": "listDepartmentReports",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PastReport_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/daily-reports/{daily_report_id}": {
+      "get": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Get Report",
+        "operationId": "getDailyReport",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "daily_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Daily Report Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/daily-reports/{daily_report_id}/read": {
+      "post": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Mark Read",
+        "operationId": "markReportRead",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "daily_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Daily Report Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/daily-reports/recommendations/{recommendation_id}/decision": {
+      "post": {
+        "tags": [
+          "daily reports"
+        ],
+        "summary": "Decide",
+        "operationId": "decideRecommendation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideRecommendation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests": {
+      "get": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "List Requests",
+        "operationId": "listInformationRequests",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Mine"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "waiting",
+                "open",
+                "overdue",
+                "to_check",
+                "closed"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Show"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_InformationRequest_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/counts": {
+      "get": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Count",
+        "operationId": "countInformationRequests",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counts"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Get Request",
+        "operationId": "getInformationRequest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/{request_id}/answer": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Answer",
+        "operationId": "answerInformationRequest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/{request_id}/review": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Review",
+        "operationId": "reviewInformationRequest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/{request_id}/cancel": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancelInformationRequest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/{request_id}/reassign": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Reassign",
+        "operationId": "reassignInformationRequest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reassign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-requests/{request_id}/record": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Confirm Record",
+        "operationId": "confirmRecordChange",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-settings": {
+      "get": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Get Settings",
+        "operationId": "getInformationSettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformationSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Save Settings",
+        "operationId": "saveInformationSettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveInformationSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformationSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/information-settings/look": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Look",
+        "operationId": "lookForMissingInformation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformationSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/requirements": {
+      "get": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "List Requirements",
+        "operationId": "listRequirements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Requirement"
+                  },
+                  "title": "Response Listrequirements"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Create Requirement",
+        "operationId": "createRequirement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequirement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/requirements/defaults": {
+      "post": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Add Defaults",
+        "operationId": "addDefaultRequirements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/requirements/{requirement_id}": {
+      "put": {
+        "tags": [
+          "information requests"
+        ],
+        "summary": "Update Requirement",
+        "operationId": "updateRequirement",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Requirement Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequirement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/dashboard": {
       "get": {
         "tags": [
@@ -16810,21 +18563,21 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/Link"
+              "$ref": "#/components/schemas/imboni__modules__workforce__links__Link"
             },
             "type": "array",
             "title": "Documents"
           },
           "collaborators": {
             "items": {
-              "$ref": "#/components/schemas/Link"
+              "$ref": "#/components/schemas/imboni__modules__workforce__links__Link"
             },
             "type": "array",
             "title": "Collaborators"
           },
           "reports": {
             "items": {
-              "$ref": "#/components/schemas/Link"
+              "$ref": "#/components/schemas/imboni__modules__workforce__links__Link"
             },
             "type": "array",
             "title": "Reports"
@@ -19443,6 +21196,87 @@
         ],
         "title": "Body_uploadDocument"
       },
+      "Briefing": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Headline",
+            "description": "The one thing to know, in one line"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "Lead with what needs a decision"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__modules__daily__writing__Link"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Risks"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__modules__daily__writing__Link"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Decisions"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__modules__daily__writing__Link"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Recommendations"
+          },
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__modules__daily__writing__Link"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Inconsistencies",
+            "description": "Where reports contradict each other or the records. Say what each one says"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "risks",
+          "decisions",
+          "recommendations",
+          "inconsistencies"
+        ],
+        "title": "Briefing",
+        "description": "The Chief of Staff's own words about the reports. It never stands in for one."
+      },
+      "BriefingLink": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "department_name"
+        ],
+        "title": "BriefingLink"
+      },
       "Budget": {
         "properties": {
           "department_id": {
@@ -19524,6 +21358,21 @@
           "country"
         ],
         "title": "Buyer"
+      },
+      "CancelRequest": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "CancelRequest"
       },
       "CarriedOut": {
         "properties": {
@@ -19767,87 +21616,6 @@
         ],
         "title": "Channel"
       },
-      "Check": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "documents.search",
-              "documents.request",
-              "records.read",
-              "records.save",
-              "integrations.read",
-              "tasks.read",
-              "tasks.create",
-              "messages.post",
-              "approvals.request",
-              "actions.propose",
-              "reports.draft",
-              "email.draft",
-              "work.delegate",
-              "email.send",
-              "calendar.manage",
-              "web.research",
-              "crm.update",
-              "accounting.read",
-              "workflows.run",
-              "systems.monitor"
-            ],
-            "title": "Code"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "rule": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "allowed",
-                  "needs_approval",
-                  "not_allowed"
-                ]
-              },
-              {
-                "type": "string",
-                "const": "unavailable"
-              }
-            ],
-            "title": "Rule"
-          },
-          "why": {
-            "type": "string",
-            "title": "Why"
-          },
-          "risk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "low",
-                  "medium",
-                  "high",
-                  "critical"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Risk"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "name",
-          "rule",
-          "why"
-        ],
-        "title": "Check",
-        "description": "One tool, and what the backend would do if the AI employee used it."
-      },
       "CheckGraph": {
         "properties": {
           "graph": {
@@ -20084,6 +21852,35 @@
           "name"
         ],
         "title": "Choice"
+      },
+      "CitedPassage": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "document_id",
+          "document",
+          "place"
+        ],
+        "title": "CitedPassage"
       },
       "CollaborationMessage": {
         "properties": {
@@ -20521,6 +22318,57 @@
         ],
         "title": "CompleteSignIn"
       },
+      "Concern": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "estimated",
+              "missing",
+              "incomplete",
+              "unverified",
+              "outdated"
+            ],
+            "title": "Label",
+            "description": "verified: the cited facts prove it. estimated: worked out or judged. missing: there is no information. incomplete: only part of it is known. unverified: said by someone, not proven. outdated: the information is old."
+          },
+          "refs": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Refs",
+            "description": "The references of the facts it rests on"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Severity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "label",
+          "refs",
+          "severity"
+        ],
+        "title": "Concern"
+      },
       "ConditionNode": {
         "properties": {
           "id": {
@@ -20772,6 +22620,39 @@
           "actions"
         ],
         "title": "ConnectorInfo"
+      },
+      "Counts": {
+        "properties": {
+          "mine": {
+            "type": "integer",
+            "title": "Mine"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "to_check": {
+            "type": "integer",
+            "title": "To Check"
+          },
+          "verified": {
+            "type": "integer",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mine",
+          "open",
+          "overdue",
+          "to_check",
+          "verified"
+        ],
+        "title": "Counts"
       },
       "CreateAgent": {
         "properties": {
@@ -21337,6 +23218,420 @@
         ],
         "title": "CreatedInvitation"
       },
+      "DailyReport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "department",
+              "internal",
+              "briefing"
+            ],
+            "title": "Kind"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "submitted",
+              "missing"
+            ],
+            "title": "Status"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "high_concerns": {
+            "type": "integer",
+            "title": "High Concerns"
+          },
+          "decisions": {
+            "type": "integer",
+            "title": "Decisions"
+          },
+          "recommendations_waiting": {
+            "type": "integer",
+            "title": "Recommendations Waiting"
+          },
+          "inconsistencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inconsistencies",
+            "default": []
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/imboni__modules__daily__writing__ReportBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/imboni__modules__daily__facts__Facts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_titles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "completed",
+                "in_progress",
+                "outstanding",
+                "approvals",
+                "decisions",
+                "missing",
+                "kpis",
+                "documents",
+                "workflows",
+                "records",
+                "work",
+                "systems",
+                "findings",
+                "internal",
+                "reports"
+              ]
+            },
+            "type": "object",
+            "title": "Group Titles"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CitedPassage"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationView"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "reviewed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Name"
+          },
+          "can_decide": {
+            "type": "boolean",
+            "title": "Can Decide"
+          },
+          "can_ask_again": {
+            "type": "boolean",
+            "title": "Can Ask Again"
+          },
+          "previous_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Id"
+          },
+          "next_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "department_id",
+          "department_name",
+          "agent_id",
+          "agent_name",
+          "portrait_id",
+          "status",
+          "late",
+          "problem",
+          "headline",
+          "high_concerns",
+          "decisions",
+          "recommendations_waiting",
+          "submitted_at",
+          "reviewed_at",
+          "report_date",
+          "timezone",
+          "recipient_name",
+          "closes_at",
+          "body",
+          "facts",
+          "group_titles",
+          "sources",
+          "recommendations",
+          "simulated",
+          "execution_id",
+          "task_id",
+          "reviewed_by_name",
+          "can_decide",
+          "can_ask_again",
+          "previous_id",
+          "next_id"
+        ],
+        "title": "DailyReport"
+      },
+      "DailySettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "report_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Report Time"
+          },
+          "days": {
+            "items": {
+              "type": "integer",
+              "maximum": 5.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Days"
+          },
+          "grace_minutes": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 15.0,
+            "title": "Grace Minutes"
+          },
+          "recipient_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Member Id"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "ask_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "report_time",
+          "days",
+          "grace_minutes",
+          "recipient_member_id",
+          "timezone",
+          "recipient_name",
+          "next_date",
+          "next_at",
+          "ask_for"
+        ],
+        "title": "DailySettings"
+      },
       "Dashboard": {
         "properties": {
           "as_of": {
@@ -21427,29 +23722,140 @@
         "title": "DataScope",
         "description": "What the recipient may use for this. Nothing else of the initiative is shared."
       },
-      "Day": {
+      "DayView": {
         "properties": {
-          "day": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_date": {
             "type": "string",
             "format": "date",
-            "title": "Day"
+            "title": "Report Date"
           },
-          "cost_micros": {
-            "type": "integer",
-            "title": "Cost Micros"
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
           },
-          "requests": {
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "opens_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "expected": {
             "type": "integer",
-            "title": "Requests"
+            "title": "Expected"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLine"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "briefing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Briefing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "briefing_by": {
+            "type": "string",
+            "title": "Briefing By"
+          },
+          "briefing_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "writing",
+                  "submitted",
+                  "missing"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Briefing Status"
+          },
+          "briefing_problem": {
+            "type": "string",
+            "title": "Briefing Problem"
+          },
+          "briefing_simulated": {
+            "type": "boolean",
+            "title": "Briefing Simulated"
+          },
+          "briefing_refs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BriefingLink"
+            },
+            "type": "object",
+            "title": "Briefing Refs"
           }
         },
         "type": "object",
         "required": [
-          "day",
-          "cost_micros",
-          "requests"
+          "id",
+          "report_date",
+          "timezone",
+          "recipient_name",
+          "opens_at",
+          "closes_at",
+          "closed_at",
+          "expected",
+          "submitted",
+          "late",
+          "missing",
+          "reports",
+          "briefing",
+          "briefing_by",
+          "briefing_status",
+          "briefing_problem",
+          "briefing_simulated",
+          "briefing_refs"
         ],
-        "title": "Day"
+        "title": "DayView"
       },
       "DecideApproval": {
         "properties": {
@@ -21475,6 +23881,47 @@
           "decision"
         ],
         "title": "DecideApproval"
+      },
+      "DecideRecommendation": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          },
+          "make_task": {
+            "type": "boolean",
+            "title": "Make Task",
+            "default": false
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecideRecommendation"
       },
       "DecideSupport": {
         "properties": {
@@ -21943,7 +24390,7 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/Link"
+              "$ref": "#/components/schemas/imboni__modules__workforce__links__Link"
             },
             "type": "array",
             "title": "Documents"
@@ -22445,14 +24892,14 @@
           },
           "agents": {
             "items": {
-              "$ref": "#/components/schemas/Link"
+              "$ref": "#/components/schemas/imboni__modules__workforce__links__Link"
             },
             "type": "array",
             "title": "Agents"
           },
           "departments": {
             "items": {
-              "$ref": "#/components/schemas/Link"
+              "$ref": "#/components/schemas/imboni__modules__workforce__links__Link"
             },
             "type": "array",
             "title": "Departments"
@@ -22495,145 +24942,6 @@
           "passage_count"
         ],
         "title": "DocumentDetail"
-      },
-      "DocumentRequest": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "execution_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Execution Id"
-          },
-          "task_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Task Id"
-          },
-          "task_title": {
-            "type": "string",
-            "title": "Task Title"
-          },
-          "agent_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Agent Id"
-          },
-          "agent_name": {
-            "type": "string",
-            "title": "Agent Name"
-          },
-          "requested_from_name": {
-            "type": "string",
-            "title": "Requested From Name"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "received",
-              "not_available",
-              "withdrawn"
-            ],
-            "title": "Status"
-          },
-          "document_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Document Id"
-          },
-          "document_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Document Name"
-          },
-          "reading": {
-            "type": "boolean",
-            "title": "Reading"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "answered_by_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answered By Name"
-          },
-          "answered_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answered At"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "can_answer": {
-            "type": "boolean",
-            "title": "Can Answer"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "execution_id",
-          "task_id",
-          "task_title",
-          "agent_id",
-          "agent_name",
-          "requested_from_name",
-          "title",
-          "reason",
-          "status",
-          "document_id",
-          "document_name",
-          "reading",
-          "note",
-          "answered_by_name",
-          "answered_at",
-          "created_at",
-          "can_answer"
-        ],
-        "title": "DocumentRequest"
       },
       "Draft": {
         "properties": {
@@ -22862,6 +25170,84 @@
         ],
         "title": "ErrorResponse"
       },
+      "Event": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "person_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Name"
+          },
+          "agent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Name"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "person_name",
+          "agent_name",
+          "document_id",
+          "document_name",
+          "created_at"
+        ],
+        "title": "Event"
+      },
       "EventNode": {
         "properties": {
           "id": {
@@ -22942,10 +25328,10 @@
             "title": "Version"
           },
           "body": {
-            "$ref": "#/components/schemas/ReportBody"
+            "$ref": "#/components/schemas/imboni__modules__coordination__reports__ReportBody"
           },
           "facts": {
-            "$ref": "#/components/schemas/Facts"
+            "$ref": "#/components/schemas/imboni__modules__coordination__reports__Facts"
           },
           "written_by": {
             "type": "string",
@@ -23016,47 +25402,90 @@
         ],
         "title": "ExecutiveReport"
       },
-      "Facts": {
+      "Fact": {
         "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ItemFact"
-            },
-            "type": "array",
-            "title": "Items"
+          "ref": {
+            "type": "string",
+            "title": "Ref"
           },
-          "delivered": {
-            "type": "integer",
-            "title": "Delivered"
+          "group": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "in_progress",
+              "outstanding",
+              "approvals",
+              "decisions",
+              "missing",
+              "kpis",
+              "documents",
+              "workflows",
+              "records",
+              "work",
+              "systems",
+              "findings",
+              "internal",
+              "reports"
+            ],
+            "title": "Group"
           },
-          "skipped": {
-            "type": "integer",
-            "title": "Skipped"
+          "type": {
+            "type": "string",
+            "title": "Type"
           },
-          "late": {
-            "type": "integer",
-            "title": "Late"
+          "id": {
+            "type": "string",
+            "title": "Id"
           },
-          "open_issues": {
-            "type": "integer",
-            "title": "Open Issues"
+          "label": {
+            "type": "string",
+            "title": "Label"
           },
-          "cost_micros": {
-            "type": "integer",
-            "title": "Cost Micros"
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "estimated",
+              "missing",
+              "incomplete",
+              "unverified",
+              "outdated"
+            ],
+            "title": "Status",
+            "default": "verified"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "default": false
+          },
+          "flag": {
+            "type": "string",
+            "enum": [
+              "",
+              "overdue",
+              "off_target",
+              "failed",
+              "serious"
+            ],
+            "title": "Flag",
+            "default": ""
           }
         },
         "type": "object",
         "required": [
-          "items",
-          "delivered",
-          "skipped",
-          "late",
-          "open_issues",
-          "cost_micros"
+          "ref",
+          "group",
+          "type",
+          "id",
+          "label"
         ],
-        "title": "Facts",
-        "description": "Counted by the platform when the report was written."
+        "title": "Fact"
       },
       "FailingStep": {
         "properties": {
@@ -23541,6 +25970,455 @@
           "created_at"
         ],
         "title": "HistoryEntry"
+      },
+      "InformationRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "never_provided",
+              "requested",
+              "received",
+              "incomplete",
+              "outdated",
+              "requires_verification",
+              "verified",
+              "overdue",
+              "rejected",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "requested_from_name": {
+            "type": "string",
+            "title": "Requested From Name"
+          },
+          "escalated_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalated To Name"
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Id"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "once",
+              "event",
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "yearly",
+              "custom"
+            ],
+            "title": "Frequency"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "task_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Title"
+          },
+          "waits": {
+            "type": "boolean",
+            "title": "Waits"
+          },
+          "wants": {
+            "type": "string",
+            "enum": [
+              "file",
+              "list"
+            ],
+            "title": "Wants"
+          },
+          "register_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Id"
+          },
+          "register_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Name"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "record_label": {
+            "type": "string",
+            "title": "Record Label"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "reminders": {
+            "type": "integer",
+            "title": "Reminders"
+          },
+          "last_asked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Asked On"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "reading": {
+            "type": "boolean",
+            "title": "Reading"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "answered_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered By Name"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Result"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "record_change": {
+            "type": "string",
+            "enum": [
+              "none",
+              "proposed",
+              "done"
+            ],
+            "title": "Record Change"
+          },
+          "record_change_text": {
+            "type": "string",
+            "title": "Record Change Text"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer"
+          },
+          "can_review": {
+            "type": "boolean",
+            "title": "Can Review"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "reason",
+          "status",
+          "agent_id",
+          "agent_name",
+          "department_id",
+          "department_name",
+          "requested_from_name",
+          "escalated_to_name",
+          "requirement_id",
+          "frequency",
+          "execution_id",
+          "task_id",
+          "task_title",
+          "waits",
+          "wants",
+          "register_id",
+          "register_name",
+          "record_id",
+          "record_label",
+          "due_on",
+          "valid_until",
+          "reminders",
+          "last_asked_on",
+          "document_id",
+          "document_name",
+          "reading",
+          "note",
+          "answered_by_name",
+          "answered_at",
+          "result",
+          "record_change",
+          "record_change_text",
+          "created_at",
+          "closed_at",
+          "mine",
+          "can_answer",
+          "can_review",
+          "can_manage"
+        ],
+        "title": "InformationRequest"
+      },
+      "InformationSettings": {
+        "properties": {
+          "due_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Due Days",
+            "default": 3
+          },
+          "remind_every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Every Days",
+            "default": 1
+          },
+          "escalate_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalate After Days",
+            "default": 2
+          },
+          "escalate_to": {
+            "type": "string",
+            "pattern": "^(supervisor|ceo)$",
+            "title": "Escalate To",
+            "default": "supervisor"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "most_per_day": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Most Per Day"
+          },
+          "looked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Looked On"
+          },
+          "looking": {
+            "type": "boolean",
+            "title": "Looking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "most_per_day",
+          "looked_on",
+          "looking"
+        ],
+        "title": "InformationSettings"
       },
       "Initiative": {
         "properties": {
@@ -25455,24 +28333,46 @@
         "title": "Limits",
         "description": "What the AI employee may do after the company's and its department's limits are applied."
       },
-      "Link": {
+      "Line": {
         "properties": {
-          "id": {
+          "text": {
             "type": "string",
-            "format": "uuid",
-            "title": "Id"
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
           },
-          "name": {
+          "label": {
             "type": "string",
-            "title": "Name"
+            "enum": [
+              "verified",
+              "estimated",
+              "missing",
+              "incomplete",
+              "unverified",
+              "outdated"
+            ],
+            "title": "Label",
+            "description": "verified: the cited facts prove it. estimated: worked out or judged. missing: there is no information. incomplete: only part of it is known. unverified: said by someone, not proven. outdated: the information is old."
+          },
+          "refs": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Refs",
+            "description": "The references of the facts it rests on"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "name"
+          "text",
+          "label",
+          "refs"
         ],
-        "title": "Link"
+        "title": "Line"
       },
       "LogLine": {
         "properties": {
@@ -26184,7 +29084,13 @@
               "workflow_message",
               "billing",
               "support",
-              "harmful_file"
+              "harmful_file",
+              "daily_reports",
+              "information_needed",
+              "information_reminder",
+              "information_escalated",
+              "information_to_check",
+              "information_back"
             ],
             "title": "Kind"
           },
@@ -26240,6 +29146,18 @@
             ],
             "title": "Workflow Run Id"
           },
+          "information_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Request Id"
+          },
           "is_read": {
             "type": "boolean",
             "title": "Is Read"
@@ -26259,6 +29177,7 @@
           "initiative_id",
           "task_id",
           "workflow_run_id",
+          "information_request_id",
           "is_read",
           "created_at"
         ],
@@ -26769,11 +29688,11 @@
         ],
         "title": "Page[CollaborationMessage]"
       },
-      "Page_DocumentRequest_": {
+      "Page_Day_": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/DocumentRequest"
+              "$ref": "#/components/schemas/imboni__modules__daily__reports__Day"
             },
             "type": "array",
             "title": "Items"
@@ -26798,7 +29717,7 @@
           "page",
           "page_size"
         ],
-        "title": "Page[DocumentRequest]"
+        "title": "Page[Day]"
       },
       "Page_Document_": {
         "properties": {
@@ -26861,6 +29780,37 @@
           "page_size"
         ],
         "title": "Page[ExecutiveReport]"
+      },
+      "Page_InformationRequest_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InformationRequest"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[InformationRequest]"
       },
       "Page_InitiativeSummary_": {
         "properties": {
@@ -27047,6 +29997,37 @@
           "page_size"
         ],
         "title": "Page[Member]"
+      },
+      "Page_PastReport_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PastReport"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[PastReport]"
       },
       "Page_PerformanceRecord_": {
         "properties": {
@@ -27387,6 +30368,160 @@
           "text"
         ],
         "title": "Passage"
+      },
+      "PastReport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "department",
+              "internal",
+              "briefing"
+            ],
+            "title": "Kind"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "submitted",
+              "missing"
+            ],
+            "title": "Status"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "high_concerns": {
+            "type": "integer",
+            "title": "High Concerns"
+          },
+          "decisions": {
+            "type": "integer",
+            "title": "Decisions"
+          },
+          "recommendations_waiting": {
+            "type": "integer",
+            "title": "Recommendations Waiting"
+          },
+          "inconsistencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inconsistencies",
+            "default": []
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "department_id",
+          "department_name",
+          "agent_id",
+          "agent_name",
+          "portrait_id",
+          "status",
+          "late",
+          "problem",
+          "headline",
+          "high_concerns",
+          "decisions",
+          "recommendations_waiting",
+          "submitted_at",
+          "reviewed_at",
+          "report_date"
+        ],
+        "title": "PastReport"
       },
       "PayUrl": {
         "properties": {
@@ -28767,6 +31902,146 @@
         "title": "Reasons",
         "description": "Why, in one short sentence each."
       },
+      "Reassign": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Member Id"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "due_on"
+        ],
+        "title": "Reassign"
+      },
+      "Recommendation": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "One thing the CEO can say yes or no to"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Why"
+          },
+          "refs": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Refs",
+            "description": "The references of the facts it rests on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "why",
+          "refs"
+        ],
+        "title": "Recommendation"
+      },
+      "RecommendationView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Refs"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "why",
+          "refs",
+          "status",
+          "note",
+          "decided_by_name",
+          "decided_at",
+          "task_id"
+        ],
+        "title": "RecommendationView"
+      },
       "Record": {
         "properties": {
           "id": {
@@ -28908,7 +32183,8 @@
               "workflow",
               "integration",
               "record",
-              "system"
+              "system",
+              "report"
             ],
             "title": "Type"
           },
@@ -29128,7 +32404,9 @@
             "enum": [
               "any",
               "chief",
-              "item"
+              "item",
+              "reporter",
+              "briefer"
             ],
             "title": "Place",
             "default": "any"
@@ -29270,63 +32548,154 @@
         ],
         "title": "Report"
       },
-      "ReportBody": {
+      "ReportLine": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "department",
+              "internal",
+              "briefing"
+            ],
+            "title": "Kind"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "portrait_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "submitted",
+              "missing"
+            ],
+            "title": "Status"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
           "headline": {
             "type": "string",
-            "maxLength": 200,
-            "minLength": 2,
-            "title": "Headline",
-            "description": "The one thing to know, in one line"
+            "title": "Headline"
           },
-          "summary": {
-            "type": "string",
-            "maxLength": 5000,
-            "minLength": 1,
-            "title": "Summary",
-            "description": "Lead with what needs a decision"
-          },
-          "findings": {
-            "items": {
-              "$ref": "#/components/schemas/DepartmentFinding"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Findings",
-            "description": "One for every piece of work, also what was not delivered"
+          "high_concerns": {
+            "type": "integer",
+            "title": "High Concerns"
           },
           "decisions": {
-            "items": {
-              "type": "string",
-              "maxLength": 1000,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Decisions",
-            "description": "What the leadership has to decide"
+            "type": "integer",
+            "title": "Decisions"
           },
-          "next_steps": {
+          "recommendations_waiting": {
+            "type": "integer",
+            "title": "Recommendations Waiting"
+          },
+          "inconsistencies": {
             "items": {
-              "type": "string",
-              "maxLength": 1000,
-              "minLength": 1
+              "type": "string"
             },
             "type": "array",
-            "maxItems": 10,
-            "title": "Next Steps"
+            "title": "Inconsistencies",
+            "default": []
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
           }
         },
         "type": "object",
         "required": [
+          "id",
+          "kind",
+          "department_id",
+          "department_name",
+          "agent_id",
+          "agent_name",
+          "portrait_id",
+          "status",
+          "late",
+          "problem",
           "headline",
-          "summary",
-          "findings",
+          "high_concerns",
           "decisions",
-          "next_steps"
+          "recommendations_waiting",
+          "submitted_at",
+          "reviewed_at"
         ],
-        "title": "ReportBody"
+        "title": "ReportLine",
+        "description": "One report of a day, or the place where it should be."
       },
       "ReportSummary": {
         "properties": {
@@ -29474,6 +32843,391 @@
           "title"
         ],
         "title": "RequestApproval"
+      },
+      "RequestDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "never_provided",
+              "requested",
+              "received",
+              "incomplete",
+              "outdated",
+              "requires_verification",
+              "verified",
+              "overdue",
+              "rejected",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "requested_from_name": {
+            "type": "string",
+            "title": "Requested From Name"
+          },
+          "escalated_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalated To Name"
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Id"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "once",
+              "event",
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "yearly",
+              "custom"
+            ],
+            "title": "Frequency"
+          },
+          "execution_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "task_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Title"
+          },
+          "waits": {
+            "type": "boolean",
+            "title": "Waits"
+          },
+          "wants": {
+            "type": "string",
+            "enum": [
+              "file",
+              "list"
+            ],
+            "title": "Wants"
+          },
+          "register_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Id"
+          },
+          "register_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Name"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "record_label": {
+            "type": "string",
+            "title": "Record Label"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "reminders": {
+            "type": "integer",
+            "title": "Reminders"
+          },
+          "last_asked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Asked On"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Name"
+          },
+          "reading": {
+            "type": "boolean",
+            "title": "Reading"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "answered_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered By Name"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Result"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "record_change": {
+            "type": "string",
+            "enum": [
+              "none",
+              "proposed",
+              "done"
+            ],
+            "title": "Record Change"
+          },
+          "record_change_text": {
+            "type": "string",
+            "title": "Record Change Text"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "can_answer": {
+            "type": "boolean",
+            "title": "Can Answer"
+          },
+          "can_review": {
+            "type": "boolean",
+            "title": "Can Review"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "reason",
+          "status",
+          "agent_id",
+          "agent_name",
+          "department_id",
+          "department_name",
+          "requested_from_name",
+          "escalated_to_name",
+          "requirement_id",
+          "frequency",
+          "execution_id",
+          "task_id",
+          "task_title",
+          "waits",
+          "wants",
+          "register_id",
+          "register_name",
+          "record_id",
+          "record_label",
+          "due_on",
+          "valid_until",
+          "reminders",
+          "last_asked_on",
+          "document_id",
+          "document_name",
+          "reading",
+          "note",
+          "answered_by_name",
+          "answered_at",
+          "result",
+          "record_change",
+          "record_change_text",
+          "created_at",
+          "closed_at",
+          "mine",
+          "can_answer",
+          "can_review",
+          "can_manage",
+          "events"
+        ],
+        "title": "RequestDetail"
       },
       "RequestEntry": {
         "properties": {
@@ -29632,6 +33386,316 @@
         "title": "RequestEntry",
         "description": "One request to a provider. Holds no prompt and no answer."
       },
+      "Requirement": {
+        "properties": {
+          "due_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Due Days",
+            "default": 3
+          },
+          "remind_every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Every Days",
+            "default": 1
+          },
+          "escalate_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalate After Days",
+            "default": 2
+          },
+          "escalate_to": {
+            "type": "string",
+            "pattern": "^(supervisor|ceo)$",
+            "title": "Escalate To",
+            "default": "supervisor"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Department Id"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Reason",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "record",
+              "standing",
+              "period"
+            ],
+            "title": "Kind"
+          },
+          "register_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Id"
+          },
+          "register_use": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "entries",
+                  "activity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Use"
+          },
+          "only_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Only Field"
+          },
+          "only_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Only Value"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "event",
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "yearly",
+              "custom"
+            ],
+            "title": "Frequency"
+          },
+          "every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every Days"
+          },
+          "responsible_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Member Id"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Rules",
+            "default": {
+              "words": [],
+              "matches": [],
+              "person": false
+            }
+          },
+          "update_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update Field"
+          },
+          "update_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update Value"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "asks_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asks Id"
+          },
+          "asks_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asks Name"
+          },
+          "agent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Name"
+          },
+          "register_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Name"
+          },
+          "responsible_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Name"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          },
+          "open_requests": {
+            "type": "integer",
+            "title": "Open Requests"
+          },
+          "verified_requests": {
+            "type": "integer",
+            "title": "Verified Requests"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "department_id",
+          "title",
+          "kind",
+          "frequency",
+          "id",
+          "department_name",
+          "asks_id",
+          "asks_name",
+          "agent_name",
+          "register_name",
+          "responsible_name",
+          "is_default",
+          "open_requests",
+          "verified_requests",
+          "can_edit"
+        ],
+        "title": "Requirement"
+      },
       "ResolveIssue": {
         "properties": {
           "action": {
@@ -29656,6 +33720,140 @@
           "action"
         ],
         "title": "ResolveIssue"
+      },
+      "Result": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "ai",
+              "person"
+            ],
+            "title": "By"
+          },
+          "by_name": {
+            "type": "string",
+            "title": "By Name"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "good",
+              "incomplete",
+              "wrong",
+              "outdated",
+              "unsure"
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__modules__information__requests__Check"
+            },
+            "type": "array",
+            "title": "Checks",
+            "default": []
+          },
+          "quotes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quotes",
+            "default": []
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_name": {
+            "type": "string",
+            "title": "Document Name",
+            "default": ""
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "default": false
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "by_name",
+          "verdict",
+          "checked_at"
+        ],
+        "title": "Result",
+        "description": "What came of looking at a file."
+      },
+      "Review": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "verify",
+              "incomplete",
+              "reject"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "Review"
       },
       "ReviewReport": {
         "properties": {
@@ -29796,6 +33994,38 @@
         },
         "type": "object",
         "title": "Rule"
+      },
+      "Rules": {
+        "properties": {
+          "words": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 2
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Words",
+            "default": []
+          },
+          "matches": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Matches",
+            "default": []
+          },
+          "person": {
+            "type": "boolean",
+            "title": "Person",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Rules",
+        "description": "What a file has to pass before it can count as verified. Imboni checks these by itself,\nwhatever a model says."
       },
       "Run": {
         "properties": {
@@ -30260,7 +34490,7 @@
           },
           "document_requests": {
             "items": {
-              "$ref": "#/components/schemas/DocumentRequest"
+              "$ref": "#/components/schemas/InformationRequest"
             },
             "type": "array",
             "title": "Document Requests"
@@ -30499,6 +34729,57 @@
         ],
         "title": "SaveConnection"
       },
+      "SaveDailySettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "report_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Report Time"
+          },
+          "days": {
+            "items": {
+              "type": "integer",
+              "maximum": 5.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Days"
+          },
+          "grace_minutes": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 15.0,
+            "title": "Grace Minutes"
+          },
+          "recipient_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Member Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "report_time",
+          "days",
+          "grace_minutes",
+          "recipient_member_id"
+        ],
+        "title": "SaveDailySettings"
+      },
       "SaveDepartment": {
         "properties": {
           "objectives": {
@@ -30698,6 +34979,67 @@
           "revision"
         ],
         "title": "SaveDraft"
+      },
+      "SaveInformationSettings": {
+        "properties": {
+          "due_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Due Days",
+            "default": 3
+          },
+          "remind_every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Every Days",
+            "default": 1
+          },
+          "escalate_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalate After Days",
+            "default": 2
+          },
+          "escalate_to": {
+            "type": "string",
+            "pattern": "^(supervisor|ceo)$",
+            "title": "Escalate To",
+            "default": "supervisor"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "most_per_day": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Most Per Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "most_per_day"
+        ],
+        "title": "SaveInformationSettings"
       },
       "SaveKey": {
         "properties": {
@@ -31024,6 +35366,224 @@
           "fields"
         ],
         "title": "SaveRegister"
+      },
+      "SaveRequirement": {
+        "properties": {
+          "due_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Due Days",
+            "default": 3
+          },
+          "remind_every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Every Days",
+            "default": 1
+          },
+          "escalate_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalate After Days",
+            "default": 2
+          },
+          "escalate_to": {
+            "type": "string",
+            "pattern": "^(supervisor|ceo)$",
+            "title": "Escalate To",
+            "default": "supervisor"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Department Id"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Reason",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "record",
+              "standing",
+              "period"
+            ],
+            "title": "Kind"
+          },
+          "register_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Id"
+          },
+          "register_use": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "entries",
+                  "activity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Use"
+          },
+          "only_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Only Field"
+          },
+          "only_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Only Value"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "event",
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "yearly",
+              "custom"
+            ],
+            "title": "Frequency"
+          },
+          "every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every Days"
+          },
+          "responsible_member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Member Id"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Rules",
+            "default": {
+              "words": [],
+              "matches": [],
+              "person": false
+            }
+          },
+          "update_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update Field"
+          },
+          "update_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update Value"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "department_id",
+          "title",
+          "kind",
+          "frequency"
+        ],
+        "title": "SaveRequirement"
       },
       "SaveRole": {
         "properties": {
@@ -33811,6 +38371,45 @@
         ],
         "title": "TransformNode"
       },
+      "TrendDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "high_concerns": {
+            "type": "integer",
+            "title": "High Concerns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "submitted",
+          "missing",
+          "completed",
+          "overdue",
+          "high_concerns"
+        ],
+        "title": "TrendDay"
+      },
       "UpdateAgent": {
         "properties": {
           "display_name": {
@@ -34526,7 +39125,7 @@
           },
           "days": {
             "items": {
-              "$ref": "#/components/schemas/Day"
+              "$ref": "#/components/schemas/imboni__modules__intelligence__usage__Day"
             },
             "type": "array",
             "title": "Days"
@@ -36205,6 +40804,499 @@
         ],
         "title": "WriteToChief"
       },
+      "imboni__modules__coordination__reports__Facts": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemFact"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late"
+          },
+          "open_issues": {
+            "type": "integer",
+            "title": "Open Issues"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "delivered",
+          "skipped",
+          "late",
+          "open_issues",
+          "cost_micros"
+        ],
+        "title": "Facts",
+        "description": "Counted by the platform when the report was written."
+      },
+      "imboni__modules__coordination__reports__ReportBody": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Headline",
+            "description": "The one thing to know, in one line"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "Lead with what needs a decision"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentFinding"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Findings",
+            "description": "One for every piece of work, also what was not delivered"
+          },
+          "decisions": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Decisions",
+            "description": "What the leadership has to decide"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Next Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "findings",
+          "decisions",
+          "next_steps"
+        ],
+        "title": "ReportBody"
+      },
+      "imboni__modules__daily__facts__Facts": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "completed",
+                "in_progress",
+                "outstanding",
+                "approvals",
+                "decisions",
+                "missing",
+                "kpis",
+                "documents",
+                "workflows",
+                "records",
+                "work",
+                "systems",
+                "findings",
+                "internal",
+                "reports"
+              ]
+            },
+            "type": "object",
+            "title": "Counts",
+            "default": {}
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "timezone"
+        ],
+        "title": "Facts"
+      },
+      "imboni__modules__daily__reports__Day": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "opens_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "expected": {
+            "type": "integer",
+            "title": "Expected"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_date",
+          "timezone",
+          "recipient_name",
+          "opens_at",
+          "closes_at",
+          "closed_at",
+          "expected",
+          "submitted",
+          "late",
+          "missing"
+        ],
+        "title": "Day"
+      },
+      "imboni__modules__daily__writing__Link": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "refs": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Refs",
+            "description": "The references of the reports it comes from"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "refs"
+        ],
+        "title": "Link"
+      },
+      "imboni__modules__daily__writing__ReportBody": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Headline",
+            "description": "The one thing to know, in one line"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "The day in a few sentences"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Activities",
+            "description": "What was done. Each cites finished work"
+          },
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Achievements",
+            "description": "Results and deliverables. Each cites finished work"
+          },
+          "opportunities": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Opportunities"
+          },
+          "performance": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Performance",
+            "description": "What the KPIs show, and what explains them"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Concern"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Problems"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/Concern"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Risks"
+          },
+          "missing_information": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Missing Information",
+            "description": "What isn't known, and why"
+          },
+          "security": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Security",
+            "description": "Only if you were given security facts: status, checks, findings, incidents, unresolved risks and remediation that waits for approval. Otherwise empty"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Decisions",
+            "description": "What only the CEO can decide"
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Priorities",
+            "description": "For the next working day, most important first"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Recommendations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "activities",
+          "achievements",
+          "opportunities",
+          "performance",
+          "problems",
+          "risks",
+          "missing_information",
+          "security",
+          "decisions",
+          "priorities",
+          "recommendations"
+        ],
+        "title": "ReportBody",
+        "description": "Leave a list empty if there is nothing to say. Imboni adds the tasks in progress, the\noutstanding tasks, the KPIs and the pending approvals itself."
+      },
+      "imboni__modules__execution__sandbox__Check": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "documents.search",
+              "documents.request",
+              "records.read",
+              "records.save",
+              "integrations.read",
+              "tasks.read",
+              "tasks.create",
+              "messages.post",
+              "approvals.request",
+              "actions.propose",
+              "reports.draft",
+              "email.draft",
+              "work.delegate",
+              "email.send",
+              "calendar.manage",
+              "web.research",
+              "crm.update",
+              "accounting.read",
+              "workflows.run",
+              "systems.monitor"
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "allowed",
+                  "needs_approval",
+                  "not_allowed"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "unavailable"
+              }
+            ],
+            "title": "Rule"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "rule",
+          "why"
+        ],
+        "title": "Check",
+        "description": "One tool, and what the backend would do if the AI employee used it."
+      },
       "imboni__modules__governance__policies__SavePolicy": {
         "properties": {
           "decider": {
@@ -36234,6 +41326,29 @@
         },
         "type": "object",
         "title": "SavePolicy"
+      },
+      "imboni__modules__information__requests__Check": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "passed"
+        ],
+        "title": "Check"
       },
       "imboni__modules__intelligence__policy__SavePolicy": {
         "properties": {
@@ -36285,6 +41400,30 @@
           "max_minutes"
         ],
         "title": "SavePolicy"
+      },
+      "imboni__modules__intelligence__usage__Day": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "cost_micros": {
+            "type": "integer",
+            "title": "Cost Micros"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "cost_micros",
+          "requests"
+        ],
+        "title": "Day"
       },
       "imboni__modules__reporting__service__DayCount": {
         "properties": {
@@ -36343,6 +41482,25 @@
           "failed"
         ],
         "title": "DayCount"
+      },
+      "imboni__modules__workforce__links__Link": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Link"
       }
     },
     "securitySchemes": {

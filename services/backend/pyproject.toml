@@ -70,10 +70,12 @@ type = "layers"
 layers = [
   "imboni.main | imboni.engine",
   "imboni.modules.execution",
+  "imboni.modules.daily | imboni.modules.information",
   "imboni.modules.reporting | imboni.modules.performance | imboni.modules.coordination | imboni.modules.workflows",
   "imboni.modules.tasks",
   "imboni.modules.communication | imboni.modules.knowledge | imboni.modules.governance | imboni.modules.integrations | imboni.modules.billing",
   "imboni.modules.tenancy",
+  "imboni.modules.requirements",
   "imboni.modules.records",
   "imboni.modules.workforce | imboni.modules.identity",
   "imboni.modules.intelligence",

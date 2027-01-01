@@ -23,7 +23,9 @@ from imboni.modules.workforce.catalogue import ActionType
 Kind = Literal["read", "draft", "act", "ask", "delegate", "consult", "note", "request"]
 # chief: the Chief of Staff leading an initiative. item: one piece of its work.
 # asked: a question or a part passed on from such work.
-Part = Literal["chief", "item", "asked"]
+# reporter: a daily report. briefer: the Chief of Staff's briefing on those.
+Part = Literal["chief", "item", "asked", "reporter", "briefer"]
+Place = Literal["any", "chief", "item", "reporter", "briefer"]
 Risk = Literal["low", "medium", "high"]
 
 
@@ -43,6 +45,7 @@ class Evidence(BaseModel):
         "integration",
         "record",
         "system",
+        "report",
     ]
     id: str
     label: str
@@ -102,7 +105,8 @@ class Tool[I: BaseModel]:
     # Given to every AI employee, without being chosen in its profile.
     built_in: bool = False
     # chief: only the Chief of Staff, for an initiative it leads. item: only work of an initiative.
-    place: Literal["any", "chief", "item"] = "any"
+    # reporter and briefer: only the work that writes a daily report or the briefing.
+    place: Place = "any"
     # For asking another service, which must not happen inside a transaction. It runs after a
     # first check of everyone's rights. They are checked again before run() uses the answer.
     # Only for tools that read, because it can happen more than once.

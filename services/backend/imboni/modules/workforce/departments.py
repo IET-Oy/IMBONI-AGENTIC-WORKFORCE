@@ -89,7 +89,8 @@ _SELECT = """
       (select count(*) from app.agents x where x.tenant_id = d.tenant_id
         and x.department_id = d.id and x.status <> 'archived') as agent_count,
       (select count(*) from app.tasks x where x.tenant_id = d.tenant_id
-        and x.department_id = d.id and x.status in ('open', 'in_progress', 'blocked'))
+        and x.department_id = d.id and x.daily_report_id is null
+        and x.status in ('open', 'in_progress', 'blocked'))
         as open_task_count,
       coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name) order by f.name)
         from app.department_documents l join app.documents f on f.id = l.document_id

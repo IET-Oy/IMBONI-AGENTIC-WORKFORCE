@@ -24,19 +24,19 @@ def test_a_document_that_does_not_exist(owner, join, stand_in, engine):
     stand_in.script = steps(ASK, last)
     engine()
     request = look(owner, run)["document_requests"][0]
-    path = f"/document-requests/{request['id']}/answer"
+    path = f"/information-requests/{request['id']}/answer"
     assert owner.ws("POST", path, json={}).status_code == 422
     # Someone who has nothing to do with it neither sees nor answers it.
     other = join(owner, "employee")
-    assert other.ws("GET", "/document-requests").json()["total"] == 0
+    assert other.ws("GET", "/information-requests").json()["total"] == 0
     assert other.ws("POST", path, json={"note": "None"}).status_code == 404
-    waiting = owner.ws("GET", "/document-requests", params={"waiting": True}).json()["items"]
+    waiting = owner.ws("GET", "/information-requests", params={"show": "waiting"}).json()["items"]
     assert [r["id"] for r in waiting] == [request["id"]]
     assert "Document needed: Receipt 7" in [
         n["title"] for n in owner.ws("GET", "/notifications").json()["items"]
     ]
     done = owner.ws("POST", path, json={"note": "The shop is closed."}).json()
-    assert done["status"] == "not_available"
+    assert done["status"] == "never_provided"
     assert code(owner.ws("POST", path, json={"note": "x"})) == (409, "already_answered")
     engine()
     assert "The shop is closed." in look(owner, run)["result"]["summary"]
@@ -71,7 +71,7 @@ def test_stopping_the_work_withdraws_the_request(owner, stand_in, engine):
     stand_in.script = steps(ASK)
     engine()
     owner.ws("POST", f"/executions/{run['id']}/cancel").raise_for_status()
-    assert look(owner, run)["document_requests"][0]["status"] == "withdrawn"
+    assert look(owner, run)["document_requests"][0]["status"] == "cancelled"
 
 
 def test_records_follow_the_person_and_the_department(owner, join, stand_in, engine):

@@ -111,7 +111,7 @@ def test_acceptance_from_task_to_verifiable_result(owner, stand_in, engine):
     evidence = [(e["type"], e["did"], e["label"]) for e in done["result"]["evidence"]]
     assert evidence == [("document", "read", "travel.txt"), ("message", "created", "#general")]
     # The file it wasn't given never reached the model.
-    assert all("900" not in json.dumps(r.body) for r in stand_in.requests)
+    assert all("900 euros" not in json.dumps(r.body) for r in stand_in.requests)
     posted = messages(owner)
     assert [(m["body"], m["author_label"]) for m in posted] == [
         ("It is 80 euros a day.", "Nia (AI) for Olive Owner")

@@ -102,7 +102,7 @@ async def dashboard(ctx: WorkspaceContext) -> Dashboard:
           select count(*) as tasks_active,
             count(*) filter (where status = 'blocked') as tasks_blocked,
             count(*) filter (where due_on < (now() at time zone s.timezone)::date) as tasks_overdue
-          from app.tasks where tenant_id = s.tenant_id
+          from app.tasks where tenant_id = s.tenant_id and daily_report_id is null
             and status in ('open', 'in_progress', 'blocked')) t
         where s.tenant_id = %(tenant)s
         """,
@@ -116,9 +116,11 @@ async def dashboard(ctx: WorkspaceContext) -> Dashboard:
           from app.company_settings where tenant_id = %(tenant)s),
         events as (
           select created_at as at, 'created' as kind from app.tasks
-            where tenant_id = %(tenant)s and created_at > now() - interval '92 days'
+            where tenant_id = %(tenant)s and daily_report_id is null
+              and created_at > now() - interval '92 days'
           union all select completed_at, 'completed' from app.tasks
-            where tenant_id = %(tenant)s and completed_at > now() - interval '92 days'
+            where tenant_id = %(tenant)s and daily_report_id is null
+              and completed_at > now() - interval '92 days'
           union all select created_at, 'approval' from app.approvals
             where tenant_id = %(tenant)s and created_at > now() - interval '92 days'
           union all select created_at, 'ai' from app.executions
@@ -159,8 +161,10 @@ async def _activity(ctx: WorkspaceContext, start: date, end: date, timezone: str
         f"""
         select
           (select count(*) from app.tasks where tenant_id = %(tenant)s
+            and daily_report_id is null
             and {within("created_at")}) as tasks_created,
           (select count(*) from app.tasks where tenant_id = %(tenant)s
+            and daily_report_id is null
             and {within("completed_at")}) as tasks_completed,
           (select count(*) from app.approvals where tenant_id = %(tenant)s
             and {within("created_at")}) as approvals_requested,
@@ -182,7 +186,7 @@ async def _activity(ctx: WorkspaceContext, start: date, end: date, timezone: str
           count(*) filter (where {within("t.created_at")}) as tasks_created,
           count(*) filter (where {within("t.completed_at")}) as tasks_completed
         from app.tasks t left join app.departments d on d.id = t.department_id
-        where t.tenant_id = %(tenant)s
+        where t.tenant_id = %(tenant)s and t.daily_report_id is null
           and ({within("t.created_at")} or {within("t.completed_at")})
         group by d.id, d.name order by lower(coalesce(d.name, 'Whole company'))
         """,  # noqa: S608

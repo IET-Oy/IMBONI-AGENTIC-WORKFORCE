@@ -22,7 +22,7 @@ from imboni.core.context import LOCK_COMPANY, WorkspaceContext
 from imboni.core.db import Pool, fetch_all
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
-from imboni.modules.execution import lifecycle, requests
+from imboni.modules.execution import daily_work, lifecycle, privacy
 from imboni.modules.execution.checkpoints import Checkpoints
 from imboni.modules.execution.context import Plan, Result, brief
 from imboni.modules.execution.gateway import (
@@ -281,7 +281,9 @@ class Runner:
                 " and status = 'succeeded' order by created_at",
                 (self.session.claim.execution_id, ctx.tenant_id),
             )
-            _, holder = await self._current(ctx)
+            run, holder = await self._current(ctx)
+            if run.part in ("reporter", "briefer") and not await daily_work.submitted(ctx, run.id):
+                return None, "The report hasn't been submitted. Do that first."
         shown = {p["ref"]: p for r in rows for p in r["output"].get("passages", [])}
         unknown = [ref for ref in result.source_refs if ref not in shown]
         if unknown:
@@ -351,6 +353,8 @@ async def _finish(session: RunSession, result: dict[str, Any]) -> None:
                 ):
                     await tasks.set_status(ctx, run.task_id, "done")
                 # Otherwise it only prepares work, so a person marks the task as done.
+        if run.part in ("reporter", "briefer"):
+            await tasks.set_status(ctx, run.task_id, "done")
         if run.comment_id and ctx.can(Permission.TASKS_READ):
             await _reply(ctx, run, result)
         await lifecycle.succeeded(ctx, run.id, result)
@@ -361,7 +365,7 @@ async def _reply(ctx: WorkspaceContext, run: Run, result: dict[str, Any]) -> Non
     an answer from restricted files or records stays in the work itself."""
     questions = "\n".join(f"- {q}" for q in result["open_questions"])
     parts = [result["answer"] or result["summary"], questions and f"Still open:\n{questions}"]
-    if await requests.is_private(ctx, run.id):
+    if await privacy.is_private(ctx, run.id):
         parts = [
             "My answer uses files or records that not everyone here may see. You can read it in"
             " the work itself, under AI work on this task."

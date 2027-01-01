@@ -337,8 +337,16 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
         " where status = 'waiting'"
     )
     admin_db.execute("update app.workflows set status = 'inactive' where status = 'active'")
+    # Companies of earlier tests aren't asked for their daily reports.
+    admin_db.execute("update app.daily_report_settings set counts_from = now()")
+    admin_db.execute("update app.report_rounds set check_at = null where check_at is not null")
+
+    admin_db.execute("update app.information_settings set check_at = null")
 
     def run(most: int = 50) -> int:
+        if not stand_in.looks:
+            admin_db.execute("update app.information_settings set enabled = false where enabled")
+
         async def work() -> int:
             worker = make_engine(stand_in.url, receiver.url)
             done = 0
@@ -351,7 +359,11 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
                 while done < most:
                     while await worker.coordinate_once():
                         pass
+                    while await worker.look_once():
+                        pass
                     while await worker.start_workflow_once() or await worker.move_workflow_once():
+                        pass
+                    while await worker.report_once():
                         pass
                     if not await worker.work_once():
                         break

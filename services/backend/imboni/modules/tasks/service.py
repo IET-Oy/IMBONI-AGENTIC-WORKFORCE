@@ -132,7 +132,9 @@ _SELECT = """
       left join app.agents ca on ca.id = t.created_by_agent_id
     where t.tenant_id = %(tenant)s
       -- An initiative is private to the person who asked and to roles that see all AI work.
-      and (t.initiative_id is null or %(all_work)s or t.created_by = %(user)s
+      -- So is a daily report, and what was asked about it.
+      and (coalesce(t.initiative_id, t.daily_report_id) is null or %(all_work)s
+        or t.created_by = %(user)s
         or t.assignee_member_id = %(member)s)
 """
 # Who may change a task: its creator, its assignee (status only), or a manager in reach.
@@ -177,6 +179,7 @@ async def search(
     inner = (
         _SELECT
         + """
+          and t.daily_report_id is null
           and (%(query)s::text is null
                or strpos(lower(t.title || ' ' || t.description), lower(%(query)s)) > 0)
           and (%(status)s::text is null or t.status = %(status)s)
@@ -261,7 +264,7 @@ async def _check_links(ctx: WorkspaceContext, body: SaveTask, before: Task | Non
         ctx.conn,
         "select id, status from app.tasks where tenant_id = %s and id = any(%s)"
         # The Chief of Staff plans the order of its own work.
-        " and initiative_id is null",
+        " and initiative_id is null and daily_report_id is null",
         (ctx.tenant_id, linked),
     )
     if len(rows) != len(set(linked)):
@@ -593,6 +596,7 @@ async def agent_work(ctx: WorkspaceContext, agent_id: UUID) -> AgentWork:
             and (t.completed_at at time zone s.timezone)::date <= t.due_on) as completed_on_time
         from app.company_settings s
           left join app.tasks t on t.tenant_id = s.tenant_id and t.assignee_agent_id = %(agent)s
+            and t.daily_report_id is null
         where s.tenant_id = %(tenant)s
         """,
         {"tenant": ctx.tenant_id, "agent": agent_id},

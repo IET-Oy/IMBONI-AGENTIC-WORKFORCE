@@ -32,9 +32,12 @@ from imboni.core.errors import AppError
 from imboni.core.monitoring import EVERY_SECONDS, Monitor
 from imboni.modules.execution.coordinator import InitiativeClaim, coordinate
 from imboni.modules.execution.flows import RunClaim, move
+from imboni.modules.execution.rounds import RoundClaim, move_round
 from imboni.modules.execution.runner import give_back, run_claim
 from imboni.modules.execution.session import Claim, SystemSession
 from imboni.modules.execution.starts import StartClaim, begin
+from imboni.modules.information.looking import InformationClaim
+from imboni.modules.information.looking import move as look_for_information
 from imboni.modules.integrations.service import Services
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.intelligence.vault import Vault
@@ -51,6 +54,7 @@ OLD_LIST_DAYS = 4
 DUTIES: dict[str, LiteralString] = {
     "engine_approvals": "select app.engine_expire_approvals()",
     "engine_overdue_tasks": "select app.engine_overdue_tasks()",
+    "engine_report_days": "select app.engine_open_report_rounds()",
     "engine_retention": "select app.engine_apply_retention()",
 }
 
@@ -95,6 +99,8 @@ class Engine:
             for _ in range(self._settings.engine_workers):
                 group.create_task(self._forever(self.work_once, IDLE_SECONDS))
             group.create_task(self._forever(self.coordinate_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.report_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.look_once, IDLE_SECONDS))
             group.create_task(self._forever(self.start_workflow_once, IDLE_SECONDS))
             # Two, so that a slow receiver outside doesn't hold up every other workflow.
             for _ in range(2):
@@ -199,6 +205,30 @@ class Engine:
         if row is None:
             return False
         await coordinate(self._data, InitiativeClaim(**row))
+        return True
+
+    # Daily reports ---------------------------------------------------------------------
+
+    async def report_once(self) -> bool:
+        """Move one day of reports on. If this fails, the claim makes sure that another try
+        follows in two minutes."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_report_round()")
+        if row is None:
+            return False
+        await move_round(self._data, RoundClaim(**row), self._ai)
+        return True
+
+    # Missing information ---------------------------------------------------------------
+
+    async def look_once(self) -> bool:
+        """Look after one company's missing information. If this fails, the claim makes sure that
+        another try follows in five minutes."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_information()")
+        if row is None:
+            return False
+        await look_for_information(self._data, InformationClaim(**row), self._ai)
         return True
 
     # Workflows -------------------------------------------------------------------------

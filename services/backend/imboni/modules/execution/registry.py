@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from imboni.core.context import WorkspaceContext
 from imboni.core.db import fetch_all
 from imboni.modules.coordination import settings as coordination
-from imboni.modules.execution.base import Kind, Risk
+from imboni.modules.execution.base import Kind, Place, Risk
 from imboni.modules.execution.gateway import Rights, rule_for
 from imboni.modules.execution.tools import REGISTRY
 from imboni.modules.workforce.agents import limits_for
@@ -36,8 +36,9 @@ class RegisteredTool(BaseModel):
     # What the person asking needs in their role.
     permission: str | None = None
     built_in: bool = False
-    # chief: only for the Chief of Staff. item: only in the work of an initiative.
-    place: Literal["any", "chief", "item"] = "any"
+    # chief: only for the Chief of Staff. item: only in the work of an initiative. reporter and
+    # briefer: only for a daily report and the briefing on them.
+    place: Place = "any"
     timeout_seconds: float | None = None
     attempts: int | None = None
     input_schema: dict[str, Any] | None = None
@@ -101,7 +102,9 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
                     )
                     for row, limits, categories in holders
                     if (tool.built_in or tool.code in limits.tools)
-                    and (tool.place != "chief" or (chief and chief.id == row["id"]))
+                    and (
+                        tool.place not in ("chief", "briefer") or (chief and chief.id == row["id"])
+                    )
                 ],
             )
         )
