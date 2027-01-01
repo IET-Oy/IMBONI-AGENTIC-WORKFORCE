@@ -24,7 +24,8 @@ from imboni.modules.daily.writing import (
 )
 
 Rating = Literal["none", "low", "medium", "high"]
-Priority = Literal["high", "medium", "low"]
+# In the order of `Effort`: Python takes both for one type, and the API contract would vary.
+Priority = Literal["low", "medium", "high"]
 _POINTS: dict[Rating, int] = {"none": 0, "low": 1, "medium": 2, "high": 3}
 
 

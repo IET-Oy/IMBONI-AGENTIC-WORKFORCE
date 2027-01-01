@@ -9374,7 +9374,7 @@ export interface components {
              * Priority
              * @enum {string}
              */
-            priority: "high" | "medium" | "low";
+            priority: "low" | "medium" | "high";
             /** Benefit */
             benefit: string;
             /** Due In Days */

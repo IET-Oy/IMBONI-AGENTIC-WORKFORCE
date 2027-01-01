@@ -35126,9 +35126,9 @@
           "priority": {
             "type": "string",
             "enum": [
-              "high",
+              "low",
               "medium",
-              "low"
+              "high"
             ],
             "title": "Priority"
           },
