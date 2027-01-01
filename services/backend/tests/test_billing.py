@@ -69,15 +69,16 @@ def settle(staff, invoice_id):
 
 def days_pass(admin_db, account, days):
     """Everything about this company's billing happened longer ago."""
-    admin_db.execute("alter table app.invoices disable trigger invoices_keep")
-    admin_db.execute(
-        "update app.invoices set due_at = due_at - make_interval(days => %(d)s),"
-        " issued_at = issued_at - make_interval(days => %(d)s),"
-        " period_start = period_start - make_interval(days => %(d)s),"
-        " period_end = period_end - make_interval(days => %(d)s) where tenant_id = %(t)s",
-        {"d": days, "t": account.workspace},
-    )
-    admin_db.execute("alter table app.invoices enable trigger invoices_keep")
+    # For this transaction only: tests of the invoices' protection run at the same time.
+    with admin_db.transaction():
+        admin_db.execute("set local session_replication_role = replica")
+        admin_db.execute(
+            "update app.invoices set due_at = due_at - make_interval(days => %(d)s),"
+            " issued_at = issued_at - make_interval(days => %(d)s),"
+            " period_start = period_start - make_interval(days => %(d)s),"
+            " period_end = period_end - make_interval(days => %(d)s) where tenant_id = %(t)s",
+            {"d": days, "t": account.workspace},
+        )
     admin_db.execute(
         "update app.subscriptions set period_start = period_start - make_interval(days => %(d)s),"
         " period_end = period_end - make_interval(days => %(d)s),"
