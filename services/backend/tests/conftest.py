@@ -359,6 +359,13 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
     def run(most: int = 50) -> int:
         if not stand_in.looks:
             admin_db.execute("update app.information_settings set enabled = false where enabled")
+        # The hour for reports can strike while the tests run. Only a test that moved this date
+        # back wants them, and no company of a test next to it.
+        for kind in ("daily", "weekly"):
+            admin_db.execute(
+                f"update app.{kind}_report_settings set counts_from = now()"
+                " where counts_from > now() - interval '1 hour'"
+            )
 
         async def work() -> int:
             worker = make_engine(stand_in.url, receiver.url)

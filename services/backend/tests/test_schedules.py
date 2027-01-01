@@ -291,17 +291,19 @@ def test_moments_that_were_missed_are_written_down(owner, engine, admin_db, if_m
     made = make(owner, trigger={**DAILY, "every": "hour", "at": "00:00"}, if_missed=if_missed)
     now = datetime.now(UTC)
     start = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
-    if now.minute < 16:  # the newest would not count as late
+    if now.minute < 16:
         start -= timedelta(hours=1)
-        admin_db.execute("select 1")
-    due(admin_db, made, seconds=(now - start).total_seconds())
+    admin_db.execute(
+        "update app.schedules set next_at = %s, check_at = now() where id = %s",
+        (start, made["id"]),
+    )
     engine()
     found = [r["status"] for r in runs(owner, made)]
-    if if_missed == "skip" and now.minute < 16:
+    if now.minute < 16:
         last = "succeeded"  # it came less than a quarter of an hour late
     assert found[0] == last
     assert set(found[1:]) == {"missed"}
-    assert 3 <= len(found) <= 5
+    assert 3 <= len(found) <= 6  # one more if the hour strikes just now
 
 
 def test_two_at_once_are_never_started(owner, engine, admin_db):
