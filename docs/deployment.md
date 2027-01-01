@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds the first thirteen of eighteen migrations, up to the employee generator, checked against the files. The last five, `complete_workforce`, `daily_reports`, `information_requests`, `weekly_reports` and `reporting_centre`, have to be applied before this version of the app runs there. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all eighteen migrations, up to the reporting centre, checked against the files on 1 January 2027. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
