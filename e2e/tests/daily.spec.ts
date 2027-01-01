@@ -105,7 +105,7 @@ test("sixteen departments report to the CEO, who reads, asks and decides", async
   await expect(page.getByRole("heading", { name: "Reports submitted and missing" })).toBeVisible();
   await healthy(page);
   await page.getByRole("heading", { name: "Finance & Accounting" }).getByRole("link").click();
-  await expect(page.getByRole("heading", { name: "All reports of this department" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All daily reports of this department" })).toBeVisible();
   await page.getByRole("link", { name: "Earlier", exact: true }).click();
   await expect(page.getByText(/Read by Amina Owner/)).toBeVisible();
   // The message leads back here.

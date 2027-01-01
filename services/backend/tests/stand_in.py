@@ -199,10 +199,99 @@ def daily_briefing(asked: Asked, **more: Any) -> dict[str, Any]:
     return body | more
 
 
+def weekly(asked: Asked, **more: Any) -> dict[str, Any]:
+    """The same for a week, with a line for each earlier decision."""
+    earlier = re.findall(r"^\[(U\d+)\] \((\w+)[^)]*\) (.*)$", asked.prompt, re.M)
+    body = {
+        "developments": [],
+        "follow_up": [
+            {"text": f"Simulated follow-up: {said[:300]}", "label": status, "refs": [ref]}
+            for ref, status, said in earlier
+        ],
+    }
+    return daily(asked) | body | more
+
+
+def executive(asked: Asked, **more: Any) -> dict[str, Any]:
+    """The Chief of Staff's weekly report. It cites the evidence that the departments cited."""
+    reports = re.findall(r"^\[(T\d+)\] \(\w+\) (.*?)\. ", asked.prompt, re.M)
+    absent = re.findall(r"^\[(N\d+)\] \(\w+\) (.*?)\. ", asked.prompt, re.M)
+    evidence = re.findall(r"(T\d+\.[A-Z]\d+): (\w+)", asked.prompt)
+
+    def proof(ref: str) -> list[tuple[str, str]]:
+        return [one for one in dict.fromkeys(evidence) if one[0].startswith(f"{ref}.")]
+
+    def proposal(words: str, ref: str, **ratings: str) -> dict[str, Any]:
+        given = {"urgency": "low", "financial": "low", "operational": "low", "objectives": "none"}
+        return {
+            "action": words,
+            "reason": "Simulated reason",
+            "refs": [proof(ref)[0][0] if proof(ref) else ref],
+            "assumptions": ["Simulated assumption"],
+            "department": ref,
+            **given,
+            **ratings,
+            "benefit": "Simulated benefit",
+            "due_in_days": 14,
+            "needs_approval": True,
+        }
+
+    body: dict[str, Any] = {
+        "headline": "Simulated executive report",
+        "summary": "Written by a script for tests. No AI wrote this.",
+        "performance": [
+            {"text": "Simulated view of the company", "label": "verified", "refs": ["Z1"]}
+        ],
+        "departments": [
+            {
+                "report": ref,
+                "summary": f"Simulated summary of {name}",
+                "points": [
+                    {"text": "Simulated point", "label": status, "refs": [cited]}
+                    for cited, status in proof(ref)[:3]
+                ],
+            }
+            for ref, name in reports
+        ],
+        "not_covered": [
+            {"department": ref, "implication": f"Simulated: nobody knows how {name} did"}
+            for ref, name in absent
+        ],
+        "issues": [
+            {
+                "text": "Simulated: the picture is incomplete",
+                "label": "missing",
+                "refs": [ref for ref, _ in absent],
+                "severity": "medium",
+            }
+        ]
+        if absent
+        else [],
+        "decisions": [],
+        "inconsistencies": [],
+        "recommendations": [
+            proposal(f"Simulated minor step for {reports[-1][1]}", reports[-1][0]),
+            proposal(
+                f"Simulated urgent step for {reports[0][1]}",
+                reports[0][0],
+                urgency="high",
+                financial="high",
+            ),
+        ],
+    }
+    return body | more
+
+
 def reporting(asked: Asked) -> Say | None:
-    """The tools to submit are only offered to work that writes a daily report."""
+    """The tools to submit are only offered to work that writes a report."""
     done = [name for name, _ in asked.results]
-    for tool, write in (("report_submit", daily), ("report_brief", daily_briefing)):
+    writers = {
+        "report_submit": daily,
+        "report_brief": daily_briefing,
+        "report_week": weekly,
+        "report_executive": executive,
+    }
+    for tool, write in writers.items():
         if tool in asked.tools:
             return result("Simulated.") if tool in done else Say(calls=[(tool, write(asked))])
     return None

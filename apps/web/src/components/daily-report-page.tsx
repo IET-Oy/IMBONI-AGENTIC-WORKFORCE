@@ -23,8 +23,9 @@ import { FLAGS, LABELS, placeOf, stateOf } from "@/lib/daily";
 import { words } from "@/lib/labels";
 
 const link = "text-brand font-medium underline underline-offset-4";
+const baseOf = (period: DailyReport["period"]) => (period === "week" ? "weekly" : "daily");
 type Body = NonNullable<DailyReport["body"]>;
-type Line = Body["activities"][number] & { severity?: "low" | "medium" | "high" };
+export type Line = Body["activities"][number] & { severity?: "low" | "medium" | "high" };
 
 export function DailyReportPage({ reportId }: { reportId: string }) {
   const { workspace } = useWorkspace();
@@ -34,10 +35,10 @@ export function DailyReportPage({ reportId }: { reportId: string }) {
       {(data) => (
         <>
           <nav aria-label="Reports" className="mb-2 flex flex-wrap items-center justify-between gap-x-4 print:hidden">
-            <Link href={`/w/${workspace.id}/daily?day=${data.report_date}`} className={`${buttonClass("quiet")} -ml-4`}>All reports of this day</Link>
+            <Link href={data.period === "week" ? `/w/${workspace.id}/weekly?week=${data.round_id}&show=departments` : `/w/${workspace.id}/daily?day=${data.report_date}`} className={`${buttonClass("quiet")} -ml-4`}>All reports of this {data.period}</Link>
             <span className="flex gap-2">
-              {data.previous_id && <Link href={`/w/${workspace.id}/daily/${data.previous_id}`} className={buttonClass("quiet")}>Earlier</Link>}
-              {data.next_id && <Link href={`/w/${workspace.id}/daily/${data.next_id}`} className={buttonClass("quiet")}>Later</Link>}
+              {data.previous_id && <Link href={`/w/${workspace.id}/${baseOf(data.period)}/${data.previous_id}`} className={buttonClass("quiet")}>Earlier</Link>}
+              {data.next_id && <Link href={`/w/${workspace.id}/${baseOf(data.period)}/${data.next_id}`} className={buttonClass("quiet")}>Later</Link>}
             </span>
           </nav>
           <ReportView key={data.id} report={data} />
@@ -47,7 +48,7 @@ export function DailyReportPage({ reportId }: { reportId: string }) {
   );
 }
 
-const Section = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
+export const Section = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
   <Card className="min-w-0 p-5">
     <h2 className="text-lg font-bold">{title}</h2>
     {note && <p className="text-muted text-sm italic">{note}</p>}
@@ -65,11 +66,12 @@ function ReportView({ report }: { report: DailyReport }) {
   const state = stateOf(report);
   const error = read.error ?? again.error;
   const facts = report.facts;
+  const week = report.period === "week";
   return (
     <div className="space-y-4">
       <PageHeader
         title={report.kind === "internal" ? `Internal report, ${report.department_name}` : report.department_name}
-        description={`${formatDay(report.report_date)}, for ${report.recipient_name}`}
+        description={`${week ? "Weekly report, week to " : ""}${formatDay(report.report_date)}, for ${report.recipient_name}`}
         action={
           <div className="flex flex-wrap gap-2 print:hidden">
             {report.can_ask_again && open && <Button busy={again.isPending} onClick={() => again.mutate()}>Ask again</Button>}
@@ -96,13 +98,14 @@ function ReportView({ report }: { report: DailyReport }) {
       {report.inconsistencies.length > 0 && <Doubts items={report.inconsistencies} />}
       {report.body && facts && <Written report={report} body={report.body} />}
       {report.task_id && report.status === "submitted" && can("tasks.read") && <Conversation taskId={report.task_id} />}
-      {report.kind === "department" && report.department_id && <><Trend departmentId={report.department_id} /><Earlier departmentId={report.department_id} current={report.id} /></>}
+      {report.kind === "department" && report.department_id && <>{!week && <Trend departmentId={report.department_id} />}<Earlier departmentId={report.department_id} period={report.period} current={report.id} /></>}
       {adding && <TaskDialog start={{ department_id: report.department_id, assignee_agent_id: report.agent_id }} onClose={() => setAdding(false)} />}
     </div>
   );
 }
 
 function Written({ report, body }: { report: DailyReport; body: Body }) {
+  const week = report.period === "week";
   const facts = report.facts?.items ?? [];
   const total = report.facts?.counts ?? {};
   const known = new Map(facts.map((f) => [f.ref, f]));
@@ -118,12 +121,16 @@ function Written({ report, body }: { report: DailyReport; body: Body }) {
       {report.kind === "department" && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Section title="Decisions for you">{lines(body.decisions, "Nothing needs your decision.")}</Section>
-          <Section title="Recommendations" note="A yes records your decision. It never carries anything out by itself."><Recommendations report={report} evidence={evidence} /></Section>
+          <Section title="Recommendations" note={week ? "They went to the Chief of Staff, who weighs them for the executive report." : "A yes records your decision. It never carries anything out by itself."}>
+            {week ? <Advice items={body.recommendations} evidence={evidence} /> : <Recommendations report={report} evidence={evidence} />}
+          </Section>
         </div>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Section title="Activities completed">{lines(body.activities, "No finished activity was recorded.")}</Section>
-        <Section title="Achievements and deliverables">{lines(body.achievements, "None today.")}</Section>
+        <Section title="Achievements and deliverables">{lines(body.achievements, week ? "None this week." : "None today.")}</Section>
+        {week && <Section title="Important developments">{lines(body.developments, "None was reported.")}</Section>}
+        {week && report.kind === "department" && <Section title="Earlier decisions" note="What came of what the CEO decided.">{lines(body.follow_up, "No decision had to be followed up.")}</Section>}
         <Section title="Tasks in progress">{found("in_progress", "No task is in progress.")}</Section>
         <Section title="Outstanding tasks">{found("outstanding", "No task is outstanding.")}</Section>
         <Section title="Problems and challenges">{lines(body.problems, "No problem was reported.")}</Section>
@@ -136,7 +143,7 @@ function Written({ report, body }: { report: DailyReport; body: Body }) {
         </Section>
         <Section title="Pending approvals">{found("approvals", "Nothing waits for approval.")}</Section>
         {body.security.length > 0 && <Section title="Cybersecurity">{lines(body.security, "")}</Section>}
-        <Section title="Priorities for the next working day">{lines(body.priorities, "None was named.")}</Section>
+        <Section title={week ? "Priorities for the coming week" : "Priorities for the next working day"}>{lines(body.priorities, "None was named.")}</Section>
       </div>
       <Section title="KPIs and performance">
         {body.performance.length > 0 && <div className="mb-4">{lines(body.performance, "")}</div>}
@@ -150,7 +157,7 @@ function Written({ report, body }: { report: DailyReport; body: Body }) {
   );
 }
 
-function Lines({ items, none, evidence }: { items: Line[]; none: string; evidence: (refs: string[]) => ReactNode }) {
+export function Lines({ items, none, evidence }: { items: Line[]; none: string; evidence: (refs: string[]) => ReactNode }) {
   if (items.length === 0) return <p className="text-muted text-sm">{none}</p>;
   return (
     <ul className="space-y-3 text-sm">
@@ -169,7 +176,7 @@ function Lines({ items, none, evidence }: { items: Line[]; none: string; evidenc
 }
 
 /** Links to the records that a line rests on. */
-function Evidence({ refs, known, sources }: { refs: string[]; known: Map<string, Fact>; sources: DailyReport["sources"] }) {
+export function Evidence({ refs, known, sources }: { refs: string[]; known: Map<string, Fact>; sources: DailyReport["sources"] }) {
   const { workspace } = useWorkspace();
   const found = refs.flatMap((ref) => {
     const fact = known.get(ref);
@@ -188,7 +195,7 @@ function Evidence({ refs, known, sources }: { refs: string[]; known: Map<string,
   );
 }
 
-function Facts({ items, total, none }: { items: Fact[]; total: number; none: string }) {
+export function Facts({ items, total, none }: { items: Fact[]; total: number; none: string }) {
   const { workspace } = useWorkspace();
   if (total === 0) return <p className="text-muted text-sm">{none}</p>;
   return (
@@ -229,6 +236,15 @@ function AllFacts({ report }: { report: DailyReport }) {
         </details>
       ))}
     </Section>
+  );
+}
+
+function Advice({ items, evidence }: { items: Body["recommendations"]; evidence: (refs: string[]) => ReactNode }) {
+  if (items.length === 0) return <p className="text-muted text-sm">None was made.</p>;
+  return (
+    <ul className="space-y-4 text-sm">
+      {items.map((one, i) => <li key={i}><p className="font-medium wrap-break-word">{one.text}</p><p className="wrap-break-word">{one.why}</p><p className="mt-1">{evidence(one.refs)}</p></li>)}
+    </ul>
   );
 }
 
@@ -298,17 +314,17 @@ function Conversation({ taskId }: { taskId: string }) {
   return <div className="print:hidden"><QueryState query={task}>{(data) => <Comments task={data} />}</QueryState></div>;
 }
 
-function Earlier({ departmentId, current }: { departmentId: string; current: string }) {
+function Earlier({ departmentId, period, current }: { departmentId: string; period: DailyReport["period"]; current: string }) {
   const { workspace } = useWorkspace();
   const [page, setPage] = useState(1);
-  const reports = useQuery(departmentReportsQuery(workspace.id, departmentId, page));
+  const reports = useQuery(departmentReportsQuery(workspace.id, departmentId, page, period));
   if ((reports.data?.total ?? 0) < 2) return null;
   return (
-    <Section title="All reports of this department">
+    <Section title={`All ${period === "week" ? "weekly" : "daily"} reports of this department`}>
       <ul className="divide-line divide-y text-sm">
         {reports.data?.items.map((one) => (
           <li key={one.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <Link href={`/w/${workspace.id}/daily/${one.id}`} aria-current={one.id === current ? "page" : undefined} className={`${link} py-1`}>{formatDay(one.report_date)}</Link>
+            <Link href={`/w/${workspace.id}/${baseOf(period)}/${one.id}`} aria-current={one.id === current ? "page" : undefined} className={`${link} py-1`}>{formatDay(one.report_date)}</Link>
             <span className="min-w-0 flex-1 basis-40 wrap-break-word">{one.headline || one.problem}</span>
             <Badge tone={stateOf(one).tone}>{stateOf(one).text}</Badge>
           </li>

@@ -32,6 +32,7 @@ Kind = Literal[
     "support",
     "harmful_file",
     "daily_reports",
+    "weekly_report",
     "information_needed",
     "information_reminder",
     "information_escalated",
@@ -44,7 +45,7 @@ class Notification(BaseModel):
     id: UUID
     kind: Kind
     title: str
-    # Where to look. All empty for billing, support, harmful files and daily reports, which have
+    # Where to look. All empty for billing, support, harmful files and reports, which have
     # their own pages.
     execution_id: UUID | None
     initiative_id: UUID | None

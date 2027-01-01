@@ -26,7 +26,7 @@ from imboni.core.permissions import Permission
 from imboni.modules.coordination import messages
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.execution import lead, lifecycle
-from imboni.modules.execution.base import Before, Evidence, Job, Output, Part, Tool
+from imboni.modules.execution.base import REPORTING, Before, Evidence, Job, Output, Part, Tool
 from imboni.modules.execution.session import RunSession, RunStopped
 from imboni.modules.execution.tools import (
     BY_MODEL_NAME,
@@ -119,7 +119,9 @@ async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
         ctx.conn,
         "select e.id, e.tenant_id, e.task_id, e.root_id, e.parent_id, e.depth, e.requested_by,"
         " e.instruction, e.category, e.complexity, e.comment_id, i.id as initiative_id,"
-        " case when r.kind = 'briefing' then 'briefer' when r.id is not null then 'reporter'"
+        " case when r.kind = 'briefing' and o.period = 'week' then 'executive'"
+        " when r.kind = 'briefing' then 'briefer' when o.period = 'week' then 'weekly'"
+        " when r.id is not null then 'reporter'"
         " when i.id is null then null when e.parent_id is not null then 'asked'"
         " when i.lead_task_id <> e.task_id then 'item'"
         " when i.chief_agent_id = e.agent_id then 'chief' else 'asked' end as part,"
@@ -128,6 +130,7 @@ async def load_run(ctx: WorkspaceContext, execution_id: UUID) -> Run:
         " from app.executions e join app.tasks t on t.id = e.task_id"
         " left join app.initiatives i on i.id = t.initiative_id"
         " left join app.daily_reports r on r.tenant_id = e.tenant_id and r.execution_id = e.id"
+        " left join app.report_rounds o on o.id = r.round_id"
         " where e.id = %s and e.tenant_id = %s",
         (execution_id, ctx.tenant_id),
     )
@@ -255,7 +258,7 @@ def fits(tool: Tool[Any], run: Run) -> bool:
     plan that a person sees, so it can't use the tools that would go around it."""
     if run.part == "chief":
         return tool.place in ("any", "chief") and tool.code not in ("work.delegate", "tasks.create")
-    if run.part in ("reporter", "briefer"):
+    if run.part in REPORTING:
         # Reporting looks and writes. It never acts, asks others or starts more work.
         return tool.place == run.part or (tool.kind == "read" and tool.place == "any")
     if tool.place == "item":

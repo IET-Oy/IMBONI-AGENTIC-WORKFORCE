@@ -24,8 +24,10 @@ Kind = Literal["read", "draft", "act", "ask", "delegate", "consult", "note", "re
 # chief: the Chief of Staff leading an initiative. item: one piece of its work.
 # asked: a question or a part passed on from such work.
 # reporter: a daily report. briefer: the Chief of Staff's briefing on those.
-Part = Literal["chief", "item", "asked", "reporter", "briefer"]
-Place = Literal["any", "chief", "item", "reporter", "briefer"]
+# weekly and executive: the same for a week.
+Part = Literal["chief", "item", "asked", "reporter", "briefer", "weekly", "executive"]
+Place = Literal["any", "chief", "item", "reporter", "briefer", "weekly", "executive"]
+REPORTING: tuple[Part, ...] = ("reporter", "briefer", "weekly", "executive")
 Risk = Literal["low", "medium", "high"]
 
 
@@ -105,7 +107,7 @@ class Tool[I: BaseModel]:
     # Given to every AI employee, without being chosen in its profile.
     built_in: bool = False
     # chief: only the Chief of Staff, for an initiative it leads. item: only work of an initiative.
-    # reporter and briefer: only the work that writes a daily report or the briefing.
+    # Those of REPORTING: only the work that writes that one report.
     place: Place = "any"
     # For asking another service, which must not happen inside a transaction. It runs after a
     # first check of everyone's rights. They are checked again before run() uses the answer.

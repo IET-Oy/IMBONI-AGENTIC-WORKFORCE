@@ -2928,6 +2928,290 @@
         }
       }
     },
+    "/v1/workspaces/{workspace_id}/weekly-reports/weeks": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Ask For Week",
+        "operationId": "askForWeekNow",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "List Weeks",
+        "operationId": "listWeeks",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Week_"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/weeks/{report_round_id}/again": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Ask Executive Again",
+        "operationId": "askForExecutiveAgain",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_round_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Round Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations/{recommendation_id}/decision": {
+      "post": {
+        "tags": [
+          "execution"
+        ],
+        "summary": "Decide Proposal",
+        "operationId": "decideProposal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideProposal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposed"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspace_id}/executions": {
       "get": {
         "tags": [
@@ -13984,6 +14268,20 @@
             }
           },
           {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Period"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -14229,6 +14527,500 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/settings": {
+      "get": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "Get Settings",
+        "operationId": "getWeeklySettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "Save Settings",
+        "operationId": "saveWeeklySettings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWeeklySettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/newest": {
+      "get": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "Get Newest",
+        "operationId": "getNewestWeek",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WeekView"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getnewestweek"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/weeks/{report_round_id}": {
+      "get": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "Get Week",
+        "operationId": "getWeek",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_round_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Round Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WeekView"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Getweek"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations": {
+      "get": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "List Recommendations",
+        "operationId": "listTrackedRecommendations",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "all"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Show"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations/{recommendation_id}": {
+      "put": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "Assign",
+        "operationId": "assignRecommendation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Assign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposed"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations/{recommendation_id}/finish": {
+      "post": {
+        "tags": [
+          "weekly reports"
+        ],
+        "summary": "Finish",
+        "operationId": "finishRecommendation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recommendation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recommendation Id"
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Finish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposed"
                 }
               }
             }
@@ -20517,6 +21309,33 @@
         ],
         "title": "Ask"
       },
+      "Assign": {
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Department Id"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "department_id",
+          "due_on"
+        ],
+        "title": "Assign"
+      },
       "Attachment": {
         "properties": {
           "id": {
@@ -23344,10 +24163,23 @@
             ],
             "title": "Reviewed At"
           },
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Period"
+          },
           "report_date": {
             "type": "string",
             "format": "date",
             "title": "Report Date"
+          },
+          "round_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Round Id"
           },
           "timezone": {
             "type": "string",
@@ -23365,7 +24197,7 @@
           "body": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/imboni__modules__daily__writing__ReportBody"
+                "$ref": "#/components/schemas/WeeklyBody"
               },
               {
                 "type": "null"
@@ -23402,7 +24234,14 @@
                 "systems",
                 "findings",
                 "internal",
-                "reports"
+                "reports",
+                "dailies",
+                "followups",
+                "absent",
+                "company",
+                "objectives",
+                "pending",
+                "evidence"
               ]
             },
             "type": "object",
@@ -23512,7 +24351,9 @@
           "recommendations_waiting",
           "submitted_at",
           "reviewed_at",
+          "period",
           "report_date",
+          "round_id",
           "timezone",
           "recipient_name",
           "closes_at",
@@ -23530,7 +24371,8 @@
           "previous_id",
           "next_id"
         ],
-        "title": "DailyReport"
+        "title": "DailyReport",
+        "description": "A department's report on a day or a week."
       },
       "DailySettings": {
         "properties": {
@@ -23881,6 +24723,65 @@
           "decision"
         ],
         "title": "DecideApproval"
+      },
+      "DecideProposal": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "analysis"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          },
+          "work": {
+            "type": "string",
+            "enum": [
+              "task",
+              "project",
+              "none"
+            ],
+            "title": "Work",
+            "default": "none"
+          },
+          "project_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0,
+            "title": "Project Name",
+            "default": ""
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "start": {
+            "type": "boolean",
+            "title": "Start",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecideProposal"
       },
       "DecideRecommendation": {
         "properties": {
@@ -24449,6 +25350,79 @@
           "finding"
         ],
         "title": "DepartmentFinding"
+      },
+      "DepartmentSection": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "covered",
+              "not_covered",
+              "none"
+            ],
+            "title": "State"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name",
+            "default": ""
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name",
+            "default": ""
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "default": ""
+          },
+          "implication": {
+            "type": "string",
+            "title": "Implication",
+            "default": ""
+          },
+          "came_later": {
+            "type": "boolean",
+            "title": "Came Later",
+            "default": false
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Points",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "state"
+        ],
+        "title": "DepartmentSection"
       },
       "Document": {
         "properties": {
@@ -25328,7 +26302,7 @@
             "title": "Version"
           },
           "body": {
-            "$ref": "#/components/schemas/imboni__modules__coordination__reports__ReportBody"
+            "$ref": "#/components/schemas/ReportBody"
           },
           "facts": {
             "$ref": "#/components/schemas/imboni__modules__coordination__reports__Facts"
@@ -25402,6 +26376,148 @@
         ],
         "title": "ExecutiveReport"
       },
+      "ExecutiveView": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "writing",
+              "submitted",
+              "missing"
+            ],
+            "title": "Status"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated"
+          },
+          "can_ask_again": {
+            "type": "boolean",
+            "title": "Can Ask Again"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "performance": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Performance",
+            "default": []
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentSection"
+            },
+            "type": "array",
+            "title": "Departments",
+            "default": []
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Concern"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "default": []
+          },
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/imboni__modules__daily__writing__Link"
+            },
+            "type": "array",
+            "title": "Inconsistencies",
+            "default": []
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "default": []
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array",
+            "title": "Facts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "agent_name",
+          "status",
+          "problem",
+          "late",
+          "submitted_at",
+          "simulated",
+          "can_ask_again",
+          "task_id"
+        ],
+        "title": "ExecutiveView"
+      },
       "Fact": {
         "properties": {
           "ref": {
@@ -25425,7 +26541,14 @@
               "systems",
               "findings",
               "internal",
-              "reports"
+              "reports",
+              "dailies",
+              "followups",
+              "absent",
+              "company",
+              "objectives",
+              "pending",
+              "evidence"
             ],
             "title": "Group"
           },
@@ -25474,6 +26597,11 @@
               "serious"
             ],
             "title": "Flag",
+            "default": ""
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
             "default": ""
           }
         },
@@ -25628,6 +26756,21 @@
           "query"
         ],
         "title": "FindPassages"
+      },
+      "Finish": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "Finish"
       },
       "Found": {
         "properties": {
@@ -28194,6 +29337,31 @@
         ],
         "title": "KpiStatus"
       },
+      "LeftOut": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "department_name",
+          "text"
+        ],
+        "title": "LeftOut",
+        "description": "A department's recommendation that the Chief of Staff didn't take up."
+      },
       "Limit": {
         "properties": {
           "code": {
@@ -29086,6 +30254,7 @@
               "support",
               "harmful_file",
               "daily_reports",
+              "weekly_report",
               "information_needed",
               "information_reminder",
               "information_escalated",
@@ -30245,6 +31414,37 @@
           "page_size"
         ],
         "title": "Page[Task]"
+      },
+      "Page_Week_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Week"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Week]"
       },
       "Page_WorkflowRun_": {
         "properties": {
@@ -31575,6 +32775,334 @@
         "title": "Proposal",
         "description": "For a person to edit. Saving it, or letting it work, is up to them."
       },
+      "Proposed": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "round_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Round Id"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Refs"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Name"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Urgency"
+          },
+          "financial": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Financial"
+          },
+          "operational": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Operational"
+          },
+          "objectives": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Objectives"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Priority"
+          },
+          "benefit": {
+            "type": "string",
+            "title": "Benefit"
+          },
+          "due_in_days": {
+            "type": "integer",
+            "title": "Due In Days"
+          },
+          "suggested_due": {
+            "type": "string",
+            "format": "date",
+            "title": "Suggested Due"
+          },
+          "needs_approval": {
+            "type": "boolean",
+            "title": "Needs Approval"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "analysis",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "analysis",
+              "agreed",
+              "working",
+              "overdue",
+              "done",
+              "stopped",
+              "rejected"
+            ],
+            "title": "State"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "analysis_task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Task Id"
+          },
+          "analysis_done": {
+            "type": "boolean",
+            "title": "Analysis Done"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "tasks_done": {
+            "type": "integer",
+            "title": "Tasks Done"
+          },
+          "finished_note": {
+            "type": "string",
+            "title": "Finished Note"
+          },
+          "updates": {
+            "items": {
+              "$ref": "#/components/schemas/Update"
+            },
+            "type": "array",
+            "title": "Updates"
+          },
+          "can_decide": {
+            "type": "boolean",
+            "title": "Can Decide"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_id",
+          "round_id",
+          "report_date",
+          "position",
+          "action",
+          "reason",
+          "refs",
+          "assumptions",
+          "department_id",
+          "department_name",
+          "agent_id",
+          "agent_name",
+          "urgency",
+          "financial",
+          "operational",
+          "objectives",
+          "score",
+          "priority",
+          "benefit",
+          "due_in_days",
+          "suggested_due",
+          "needs_approval",
+          "status",
+          "state",
+          "note",
+          "decided_by_name",
+          "decided_at",
+          "due_on",
+          "task_id",
+          "project_id",
+          "analysis_task_id",
+          "analysis_done",
+          "tasks",
+          "tasks_done",
+          "finished_note",
+          "updates",
+          "can_decide"
+        ],
+        "title": "Proposed",
+        "description": "A recommendation of the executive report, and how far it is."
+      },
       "ProposedItem": {
         "properties": {
           "key": {
@@ -32406,7 +33934,9 @@
               "chief",
               "item",
               "reporter",
-              "briefer"
+              "briefer",
+              "weekly",
+              "executive"
             ],
             "title": "Place",
             "default": "any"
@@ -32547,6 +34077,64 @@
           "data"
         ],
         "title": "Report"
+      },
+      "ReportBody": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Headline",
+            "description": "The one thing to know, in one line"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "Lead with what needs a decision"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentFinding"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Findings",
+            "description": "One for every piece of work, also what was not delivered"
+          },
+          "decisions": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Decisions",
+            "description": "What the leadership has to decide"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Next Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "findings",
+          "decisions",
+          "next_steps"
+        ],
+        "title": "ReportBody"
       },
       "ReportLine": {
         "properties": {
@@ -35897,6 +37485,46 @@
         ],
         "title": "SaveVersion"
       },
+      "SaveWeeklySettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "weekday": {
+            "type": "integer",
+            "enum": [
+              7,
+              1
+            ],
+            "title": "Weekday"
+          },
+          "report_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Report Time"
+          },
+          "consolidate_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Consolidate Time"
+          },
+          "deliver_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Deliver Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "weekday",
+          "report_time",
+          "consolidate_time",
+          "deliver_time"
+        ],
+        "title": "SaveWeeklySettings"
+      },
       "ScheduleNode": {
         "properties": {
           "id": {
@@ -38321,6 +39949,27 @@
         ],
         "title": "Totals"
       },
+      "TrackedPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Proposed"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TrackedPage"
+      },
       "TransformNode": {
         "properties": {
           "id": {
@@ -38409,6 +40058,63 @@
           "high_concerns"
         ],
         "title": "TrendDay"
+      },
+      "Update": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "recommendation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recommendation Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "department_name": {
+            "type": "string",
+            "title": "Department Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "analysis",
+              "agreed",
+              "working",
+              "overdue",
+              "done",
+              "stopped",
+              "rejected"
+            ],
+            "title": "State"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "recommendation_id",
+          "action",
+          "report_date",
+          "department_name",
+          "state",
+          "text"
+        ],
+        "title": "Update",
+        "description": "What a department reported about a decision."
       },
       "UpdateAgent": {
         "properties": {
@@ -39299,6 +41005,518 @@
           "virus_name"
         ],
         "title": "Version"
+      },
+      "Week": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "early": {
+            "type": "boolean",
+            "title": "Early"
+          },
+          "opens_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opens At"
+          },
+          "cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cutoff At"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "deliver_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deliver At"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "incomplete_week": {
+            "type": "boolean",
+            "title": "Incomplete Week"
+          },
+          "expected": {
+            "type": "integer",
+            "title": "Expected"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "starts_on",
+          "report_date",
+          "timezone",
+          "recipient_name",
+          "early",
+          "opens_at",
+          "cutoff_at",
+          "closes_at",
+          "deliver_at",
+          "delivered_at",
+          "closed_at",
+          "incomplete_week",
+          "expected",
+          "submitted",
+          "late",
+          "missing"
+        ],
+        "title": "Week"
+      },
+      "WeekView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Report Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "early": {
+            "type": "boolean",
+            "title": "Early"
+          },
+          "opens_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opens At"
+          },
+          "cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cutoff At"
+          },
+          "closes_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes At"
+          },
+          "deliver_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deliver At"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "incomplete_week": {
+            "type": "boolean",
+            "title": "Incomplete Week"
+          },
+          "expected": {
+            "type": "integer",
+            "title": "Expected"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "late": {
+            "type": "integer",
+            "title": "Late"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLine"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "executive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutiveView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Proposed"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "updates": {
+            "items": {
+              "$ref": "#/components/schemas/Update"
+            },
+            "type": "array",
+            "title": "Updates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "starts_on",
+          "report_date",
+          "timezone",
+          "recipient_name",
+          "early",
+          "opens_at",
+          "cutoff_at",
+          "closes_at",
+          "deliver_at",
+          "delivered_at",
+          "closed_at",
+          "incomplete_week",
+          "expected",
+          "submitted",
+          "late",
+          "missing",
+          "reports",
+          "executive",
+          "recommendations",
+          "updates"
+        ],
+        "title": "WeekView"
+      },
+      "WeeklyBody": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Headline",
+            "description": "The one thing to know, in one line"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "The day in a few sentences"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Activities",
+            "description": "What was done. Each cites finished work"
+          },
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Achievements",
+            "description": "Results and deliverables. Each cites finished work"
+          },
+          "opportunities": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Opportunities"
+          },
+          "performance": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Performance",
+            "description": "What the KPIs show, and what explains them"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Concern"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Problems"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/Concern"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Risks"
+          },
+          "missing_information": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Missing Information",
+            "description": "What isn't known, and why"
+          },
+          "security": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Security",
+            "description": "Only if you were given security facts: status, checks, findings, incidents, unresolved risks and remediation that waits for approval. Otherwise empty"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Decisions",
+            "description": "What only the CEO can decide"
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Priorities",
+            "description": "For the next working day, most important first"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Recommendations"
+          },
+          "developments": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Developments",
+            "description": "Important changes this week, inside or outside the company",
+            "default": []
+          },
+          "follow_up": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Follow Up",
+            "description": "One line for each earlier decision you were given: what was done about it, with what result, and what is left. Cite its reference",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "summary",
+          "activities",
+          "achievements",
+          "opportunities",
+          "performance",
+          "problems",
+          "risks",
+          "missing_information",
+          "security",
+          "decisions",
+          "priorities",
+          "recommendations"
+        ],
+        "title": "WeeklyBody",
+        "description": "The same for a week, with what became of earlier decisions."
+      },
+      "WeeklySettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "weekday": {
+            "type": "integer",
+            "enum": [
+              7,
+              1
+            ],
+            "title": "Weekday"
+          },
+          "report_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Report Time"
+          },
+          "consolidate_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Consolidate Time"
+          },
+          "deliver_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Deliver Time"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "recipient_name": {
+            "type": "string",
+            "title": "Recipient Name"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "ask_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask For"
+          },
+          "ask_is_early": {
+            "type": "boolean",
+            "title": "Ask Is Early"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "weekday",
+          "report_time",
+          "consolidate_time",
+          "deliver_time",
+          "timezone",
+          "recipient_name",
+          "next_date",
+          "next_at",
+          "ask_for",
+          "ask_is_early"
+        ],
+        "title": "WeeklySettings"
       },
       "WorkItem": {
         "properties": {
@@ -40846,64 +43064,6 @@
         "title": "Facts",
         "description": "Counted by the platform when the report was written."
       },
-      "imboni__modules__coordination__reports__ReportBody": {
-        "properties": {
-          "headline": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 2,
-            "title": "Headline",
-            "description": "The one thing to know, in one line"
-          },
-          "summary": {
-            "type": "string",
-            "maxLength": 5000,
-            "minLength": 1,
-            "title": "Summary",
-            "description": "Lead with what needs a decision"
-          },
-          "findings": {
-            "items": {
-              "$ref": "#/components/schemas/DepartmentFinding"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Findings",
-            "description": "One for every piece of work, also what was not delivered"
-          },
-          "decisions": {
-            "items": {
-              "type": "string",
-              "maxLength": 1000,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Decisions",
-            "description": "What the leadership has to decide"
-          },
-          "next_steps": {
-            "items": {
-              "type": "string",
-              "maxLength": 1000,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Next Steps"
-          }
-        },
-        "type": "object",
-        "required": [
-          "headline",
-          "summary",
-          "findings",
-          "decisions",
-          "next_steps"
-        ],
-        "title": "ReportBody"
-      },
       "imboni__modules__daily__facts__Facts": {
         "properties": {
           "since": {
@@ -40940,7 +43100,14 @@
                 "systems",
                 "findings",
                 "internal",
-                "reports"
+                "reports",
+                "dailies",
+                "followups",
+                "absent",
+                "company",
+                "objectives",
+                "pending",
+                "evidence"
               ]
             },
             "type": "object",
@@ -41084,137 +43251,6 @@
           "refs"
         ],
         "title": "Link"
-      },
-      "imboni__modules__daily__writing__ReportBody": {
-        "properties": {
-          "headline": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 2,
-            "title": "Headline",
-            "description": "The one thing to know, in one line"
-          },
-          "summary": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Summary",
-            "description": "The day in a few sentences"
-          },
-          "activities": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Activities",
-            "description": "What was done. Each cites finished work"
-          },
-          "achievements": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Achievements",
-            "description": "Results and deliverables. Each cites finished work"
-          },
-          "opportunities": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Opportunities"
-          },
-          "performance": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Performance",
-            "description": "What the KPIs show, and what explains them"
-          },
-          "problems": {
-            "items": {
-              "$ref": "#/components/schemas/Concern"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Problems"
-          },
-          "risks": {
-            "items": {
-              "$ref": "#/components/schemas/Concern"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Risks"
-          },
-          "missing_information": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Missing Information",
-            "description": "What isn't known, and why"
-          },
-          "security": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Security",
-            "description": "Only if you were given security facts: status, checks, findings, incidents, unresolved risks and remediation that waits for approval. Otherwise empty"
-          },
-          "decisions": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Decisions",
-            "description": "What only the CEO can decide"
-          },
-          "priorities": {
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            },
-            "type": "array",
-            "maxItems": 15,
-            "title": "Priorities",
-            "description": "For the next working day, most important first"
-          },
-          "recommendations": {
-            "items": {
-              "$ref": "#/components/schemas/Recommendation"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Recommendations"
-          }
-        },
-        "type": "object",
-        "required": [
-          "headline",
-          "summary",
-          "activities",
-          "achievements",
-          "opportunities",
-          "performance",
-          "problems",
-          "risks",
-          "missing_information",
-          "security",
-          "decisions",
-          "priorities",
-          "recommendations"
-        ],
-        "title": "ReportBody",
-        "description": "Leave a list empty if there is nothing to say. Imboni adds the tasks in progress, the\noutstanding tasks, the KPIs and the pending approvals itself."
       },
       "imboni__modules__execution__sandbox__Check": {
         "properties": {

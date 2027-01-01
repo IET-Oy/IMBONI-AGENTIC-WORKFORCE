@@ -36,8 +36,8 @@ class RegisteredTool(BaseModel):
     # What the person asking needs in their role.
     permission: str | None = None
     built_in: bool = False
-    # chief: only for the Chief of Staff. item: only in the work of an initiative. reporter and
-    # briefer: only for a daily report and the briefing on them.
+    # chief: only for the Chief of Staff. item: only in the work of an initiative. The
+    # others: only for the one report they submit.
     place: Place = "any"
     timeout_seconds: float | None = None
     attempts: int | None = None
@@ -103,7 +103,8 @@ async def list_tools(ctx: WorkspaceContext) -> list[RegisteredTool]:
                     for row, limits, categories in holders
                     if (tool.built_in or tool.code in limits.tools)
                     and (
-                        tool.place not in ("chief", "briefer") or (chief and chief.id == row["id"])
+                        tool.place not in ("chief", "briefer", "executive")
+                        or (chief and chief.id == row["id"])
                     )
                 ],
             )

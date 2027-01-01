@@ -14,7 +14,7 @@ import { api, unwrap, type Notification } from "@/lib/api/client";
 import { notificationsQuery } from "@/lib/api/queries";
 
 const place = (item: Notification) =>
-  item.information_request_id ? `requests/${item.information_request_id}` : item.kind === "billing" ? "billing" : item.kind === "support" ? "settings" : item.kind === "harmful_file" ? "documents" : item.kind === "daily_reports" ? "daily" : item.workflow_run_id ? `workflows/runs/${item.workflow_run_id}` : item.task_id ? `tasks/${item.task_id}`
+  item.information_request_id ? `requests/${item.information_request_id}` : item.kind === "billing" ? "billing" : item.kind === "support" ? "settings" : item.kind === "harmful_file" ? "documents" : item.kind === "daily_reports" ? "daily" : item.kind === "weekly_report" ? "weekly" : item.workflow_run_id ? `workflows/runs/${item.workflow_run_id}` : item.task_id ? `tasks/${item.task_id}`
     : item.initiative_id ? `chief/${item.initiative_id}` : `work/${item.execution_id}`;
 
 export function Notifications() {

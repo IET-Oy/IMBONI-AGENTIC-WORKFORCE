@@ -14,6 +14,7 @@ test("evidence leads to its record, or nowhere if it has no page", () => {
   expect(placeOf({ type: "workflow", id: "3" })).toBe("workflows/runs/3");
   expect(placeOf({ type: "system", id: "4" })).toBe("governance");
   expect(placeOf({ type: "company", id: "5" })).toBeUndefined();
+  expect(placeOf({ type: "recommendation", id: "6" })).toBe("weekly/decisions?show=all#decision-6");
 });
 
 test("counting", () => {

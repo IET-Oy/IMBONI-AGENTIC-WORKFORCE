@@ -23,6 +23,7 @@ from imboni.core.db import Pool, fetch_all
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
 from imboni.modules.execution import daily_work, lifecycle, privacy
+from imboni.modules.execution.base import REPORTING
 from imboni.modules.execution.checkpoints import Checkpoints
 from imboni.modules.execution.context import Plan, Result, brief
 from imboni.modules.execution.gateway import (
@@ -163,7 +164,14 @@ class Runner:
             run,
             holder,
             "work",
-            Request(system=state["system"], turns=turns, tools=[*specs, _SUBMIT]),
+            Request(
+                system=state["system"],
+                turns=turns,
+                tools=[*specs, _SUBMIT],
+                # A report on every department is long, and the model's thinking counts too.
+                max_tokens=32_000 if run.part == "executive" else 16_000,
+                timeout=600 if run.part == "executive" else 180,
+            ),
             lambda reply: bool(reply.calls or reply.text),
         )
         reply = answer.reply
@@ -282,7 +290,7 @@ class Runner:
                 (self.session.claim.execution_id, ctx.tenant_id),
             )
             run, holder = await self._current(ctx)
-            if run.part in ("reporter", "briefer") and not await daily_work.submitted(ctx, run.id):
+            if run.part in REPORTING and not await daily_work.submitted(ctx, run.id):
                 return None, "The report hasn't been submitted. Do that first."
         shown = {p["ref"]: p for r in rows for p in r["output"].get("passages", [])}
         unknown = [ref for ref in result.source_refs if ref not in shown]
@@ -353,7 +361,7 @@ async def _finish(session: RunSession, result: dict[str, Any]) -> None:
                 ):
                     await tasks.set_status(ctx, run.task_id, "done")
                 # Otherwise it only prepares work, so a person marks the task as done.
-        if run.part in ("reporter", "briefer"):
+        if run.part in REPORTING:
             await tasks.set_status(ctx, run.task_id, "done")
         if run.comment_id and ctx.can(Permission.TASKS_READ):
             await _reply(ctx, run, result)

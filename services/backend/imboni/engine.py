@@ -55,6 +55,7 @@ DUTIES: dict[str, LiteralString] = {
     "engine_approvals": "select app.engine_expire_approvals()",
     "engine_overdue_tasks": "select app.engine_overdue_tasks()",
     "engine_report_days": "select app.engine_open_report_rounds()",
+    "engine_report_weeks": "select app.engine_open_report_weeks()",
     "engine_retention": "select app.engine_apply_retention()",
 }
 
@@ -207,10 +208,10 @@ class Engine:
         await coordinate(self._data, InitiativeClaim(**row))
         return True
 
-    # Daily reports ---------------------------------------------------------------------
+    # Daily and weekly reports ---------------------------------------------------------------------
 
     async def report_once(self) -> bool:
-        """Move one day of reports on. If this fails, the claim makes sure that another try
+        """Move one day or week of reports on. If this fails, the claim makes sure that another try
         follows in two minutes."""
         async with self._queue.connection() as conn:
             row = await fetch_one(conn, "select * from app.engine_claim_report_round()")

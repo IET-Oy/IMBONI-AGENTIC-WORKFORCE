@@ -212,6 +212,15 @@ The full design is in `docs/superpowers/specs/2026-12-30-knowledge-memory-integr
 
 A submitted report can't be changed, which the database enforces. `modules/daily` holds the reports, `modules/execution/rounds.py` moves a round on.
 
+## How the weekly reports work
+
+A week is a round of the kind `week`, dated with its Sunday, and uses the steps above. What differs:
+
+- **Times.** The engine opens it at the first time, which is also the cut-off of the facts. The next week starts at that moment. The Chief of Staff doesn't start before the second time, and the CEO is told at the third.
+- **Facts.** A department also gets its daily reports of the week and every decision of the CEO that it still has to report on. The Chief of Staff gets the departments' reports with the evidence they cite, the missing departments, figures that Imboni counted, objectives, pending approvals and open recommendations.
+- **Executive report.** `report.executive` takes the words. `modules/daily/executive.py` checks them and ranks the recommendations. `modules/daily/weeks.py` puts them into the fixed sections.
+- **Decisions.** `modules/execution/decisions.py` records the CEO's decision and makes the task or project. The state is worked out from those each time. What the department says about it is kept in `recommendation_updates`.
+
 ## How missing information is asked for
 
 1. `information_requirements` says what each department needs. The engine goes through a company every working morning, and right away when one of its lists changes, a file has been read or someone chooses *Look now*.

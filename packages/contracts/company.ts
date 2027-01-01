@@ -577,6 +577,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/weekly-reports/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Weeks */
+        get: operations["listWeeks"];
+        put?: never;
+        /** Ask For Week */
+        post: operations["askForWeekNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/weeks/{report_round_id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Executive Again */
+        post: operations["askForExecutiveAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations/{recommendation_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Proposal */
+        post: operations["decideProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/executions": {
         parameters: {
             query?: never;
@@ -2613,6 +2665,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/weekly-reports/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["getWeeklySettings"];
+        /** Save Settings */
+        put: operations["saveWeeklySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/newest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Newest */
+        get: operations["getNewestWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/weeks/{report_round_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Week */
+        get: operations["getWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recommendations */
+        get: operations["listTrackedRecommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations/{recommendation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign */
+        put: operations["assignRecommendation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/weekly-reports/recommendations/{recommendation_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish */
+        post: operations["finishRecommendation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/information-requests": {
         parameters: {
             query?: never;
@@ -4287,6 +4442,16 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Assign */
+        Assign: {
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /** Due On */
+            due_on: string | null;
+        };
         /** Attachment */
         Attachment: {
             /**
@@ -5293,7 +5458,10 @@ export interface components {
              */
             email_delivery: "unavailable";
         };
-        /** DailyReport */
+        /**
+         * DailyReport
+         * @description A department's report on a day or a week.
+         */
         DailyReport: {
             /**
              * Id
@@ -5342,10 +5510,20 @@ export interface components {
             /** Reviewed At */
             reviewed_at: string | null;
             /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week";
+            /**
              * Report Date
              * Format: date
              */
             report_date: string;
+            /**
+             * Round Id
+             * Format: uuid
+             */
+            round_id: string;
             /** Timezone */
             timezone: string;
             /** Recipient Name */
@@ -5355,7 +5533,7 @@ export interface components {
              * Format: date-time
              */
             closes_at: string;
-            body: components["schemas"]["imboni__modules__daily__writing__ReportBody"] | null;
+            body: components["schemas"]["WeeklyBody"] | null;
             facts: components["schemas"]["imboni__modules__daily__facts__Facts"] | null;
             /** Group Titles */
             group_titles: {
@@ -5516,6 +5694,37 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** DecideProposal */
+        DecideProposal: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected" | "analysis";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Work
+             * @default none
+             * @enum {string}
+             */
+            work: "task" | "project" | "none";
+            /**
+             * Project Name
+             * @default
+             */
+            project_name: string;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Start
+             * @default false
+             */
+            start: boolean;
         };
         /** DecideRecommendation */
         DecideRecommendation: {
@@ -5755,6 +5964,53 @@ export interface components {
              * @description What matters for the leadership
              */
             finding: string;
+        };
+        /** DepartmentSection */
+        DepartmentSection: {
+            /** Title */
+            title: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "covered" | "not_covered" | "none";
+            /** Report Id */
+            report_id?: string | null;
+            /**
+             * Department Name
+             * @default
+             */
+            department_name: string;
+            /**
+             * Agent Name
+             * @default
+             */
+            agent_name: string;
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+            /**
+             * Implication
+             * @default
+             */
+            implication: string;
+            /**
+             * Came Later
+             * @default false
+             */
+            came_later: boolean;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Points
+             * @default []
+             */
+            points: components["schemas"]["Line"][];
         };
         /** Document */
         Document: {
@@ -6091,7 +6347,7 @@ export interface components {
             initiative_title: string;
             /** Version */
             version: number;
-            body: components["schemas"]["imboni__modules__coordination__reports__ReportBody"];
+            body: components["schemas"]["ReportBody"];
             facts: components["schemas"]["imboni__modules__coordination__reports__Facts"];
             /** Written By */
             written_by: string;
@@ -6114,6 +6370,78 @@ export interface components {
              */
             created_at: string;
         };
+        /** ExecutiveView */
+        ExecutiveView: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Agent Name */
+            agent_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "writing" | "submitted" | "missing";
+            /** Problem */
+            problem: string;
+            /** Late */
+            late: boolean;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Can Ask Again */
+            can_ask_again: boolean;
+            /** Task Id */
+            task_id: string | null;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Performance
+             * @default []
+             */
+            performance: components["schemas"]["Line"][];
+            /**
+             * Departments
+             * @default []
+             */
+            departments: components["schemas"]["DepartmentSection"][];
+            /**
+             * Issues
+             * @default []
+             */
+            issues: components["schemas"]["Concern"][];
+            /**
+             * Decisions
+             * @default []
+             */
+            decisions: components["schemas"]["Line"][];
+            /**
+             * Inconsistencies
+             * @default []
+             */
+            inconsistencies: components["schemas"]["imboni__modules__daily__writing__Link"][];
+            /**
+             * Left Out
+             * @default []
+             */
+            left_out: components["schemas"]["LeftOut"][];
+            /**
+             * Facts
+             * @default []
+             */
+            facts: components["schemas"]["Fact"][];
+        };
         /** Fact */
         Fact: {
             /** Ref */
@@ -6122,7 +6450,7 @@ export interface components {
              * Group
              * @enum {string}
              */
-            group: "completed" | "in_progress" | "outstanding" | "approvals" | "decisions" | "missing" | "kpis" | "documents" | "workflows" | "records" | "work" | "systems" | "findings" | "internal" | "reports";
+            group: "completed" | "in_progress" | "outstanding" | "approvals" | "decisions" | "missing" | "kpis" | "documents" | "workflows" | "records" | "work" | "systems" | "findings" | "internal" | "reports" | "dailies" | "followups" | "absent" | "company" | "objectives" | "pending" | "evidence";
             /** Type */
             type: string;
             /** Id */
@@ -6151,6 +6479,11 @@ export interface components {
              * @enum {string}
              */
             flag: "" | "overdue" | "off_target" | "failed" | "serious";
+            /**
+             * State
+             * @default
+             */
+            state: string;
         };
         /** FailingStep */
         FailingStep: {
@@ -6210,6 +6543,11 @@ export interface components {
             query: string;
             /** Agent Id */
             agent_id?: string | null;
+        };
+        /** Finish */
+        Finish: {
+            /** Note */
+            note: string;
         };
         /** Found */
         Found: {
@@ -7105,6 +7443,21 @@ export interface components {
             can_record: boolean;
         };
         /**
+         * LeftOut
+         * @description A department's recommendation that the Chief of Staff didn't take up.
+         */
+        LeftOut: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Department Name */
+            department_name: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * Limit
          * @description What the plan includes, and how much of it is used.
          */
@@ -7436,7 +7789,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support" | "harmful_file" | "daily_reports" | "information_needed" | "information_reminder" | "information_escalated" | "information_to_check" | "information_back";
+            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support" | "harmful_file" | "daily_reports" | "weekly_report" | "information_needed" | "information_reminder" | "information_escalated" | "information_to_check" | "information_back";
             /** Title */
             title: string;
             /** Execution Id */
@@ -7849,6 +8202,17 @@ export interface components {
         Page_Task_: {
             /** Items */
             items: components["schemas"]["Task"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[Week] */
+        Page_Week_: {
+            /** Items */
+            items: components["schemas"]["Week"][];
             /** Total */
             total: number;
             /** Page */
@@ -8361,6 +8725,124 @@ export interface components {
             /** Simulated */
             simulated: boolean;
         };
+        /**
+         * Proposed
+         * @description A recommendation of the executive report, and how far it is.
+         */
+        Proposed: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Round Id
+             * Format: uuid
+             */
+            round_id: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Position */
+            position: number;
+            /** Action */
+            action: string;
+            /** Reason */
+            reason: string;
+            /** Refs */
+            refs: string[];
+            /** Assumptions */
+            assumptions: string[];
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string;
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /**
+             * Urgency
+             * @enum {string}
+             */
+            urgency: "none" | "low" | "medium" | "high";
+            /**
+             * Financial
+             * @enum {string}
+             */
+            financial: "none" | "low" | "medium" | "high";
+            /**
+             * Operational
+             * @enum {string}
+             */
+            operational: "none" | "low" | "medium" | "high";
+            /**
+             * Objectives
+             * @enum {string}
+             */
+            objectives: "none" | "low" | "medium" | "high";
+            /** Score */
+            score: number;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /** Benefit */
+            benefit: string;
+            /** Due In Days */
+            due_in_days: number;
+            /**
+             * Suggested Due
+             * Format: date
+             */
+            suggested_due: string;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "analysis" | "approved" | "rejected";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "analysis" | "agreed" | "working" | "overdue" | "done" | "stopped" | "rejected";
+            /** Note */
+            note: string;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Due On */
+            due_on: string | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Analysis Task Id */
+            analysis_task_id: string | null;
+            /** Analysis Done */
+            analysis_done: boolean;
+            /** Tasks */
+            tasks: number;
+            /** Tasks Done */
+            tasks_done: number;
+            /** Finished Note */
+            finished_note: string;
+            /** Updates */
+            updates: components["schemas"]["Update"][];
+            /** Can Decide */
+            can_decide: boolean;
+        };
         /** ProposedItem */
         ProposedItem: {
             /** Key */
@@ -8696,7 +9178,7 @@ export interface components {
              * @default any
              * @enum {string}
              */
-            place: "any" | "chief" | "item" | "reporter" | "briefer";
+            place: "any" | "chief" | "item" | "reporter" | "briefer" | "weekly" | "executive";
             /** Timeout Seconds */
             timeout_seconds?: number | null;
             /** Attempts */
@@ -8754,6 +9236,31 @@ export interface components {
              */
             created_at: string;
             data: components["schemas"]["ActivityData"];
+        };
+        /** ReportBody */
+        ReportBody: {
+            /**
+             * Headline
+             * @description The one thing to know, in one line
+             */
+            headline: string;
+            /**
+             * Summary
+             * @description Lead with what needs a decision
+             */
+            summary: string;
+            /**
+             * Findings
+             * @description One for every piece of work, also what was not delivered
+             */
+            findings: components["schemas"]["DepartmentFinding"][];
+            /**
+             * Decisions
+             * @description What the leadership has to decide
+             */
+            decisions: string[];
+            /** Next Steps */
+            next_steps: string[];
         };
         /**
          * ReportLine
@@ -9951,6 +10458,31 @@ export interface components {
              */
             note: string;
         };
+        /** SaveWeeklySettings */
+        SaveWeeklySettings: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Weekday
+             * @enum {integer}
+             */
+            weekday: 7 | 1;
+            /**
+             * Report Time
+             * Format: time
+             */
+            report_time: string;
+            /**
+             * Consolidate Time
+             * Format: time
+             */
+            consolidate_time: string;
+            /**
+             * Deliver Time
+             * Format: time
+             */
+            deliver_time: string;
+        };
         /** ScheduleNode */
         ScheduleNode: {
             /** Id */
@@ -10854,6 +11386,13 @@ export interface components {
             /** Cost Micros */
             cost_micros: number;
         };
+        /** TrackedPage */
+        TrackedPage: {
+            /** Items */
+            items: components["schemas"]["Proposed"][];
+            /** Total */
+            total: number;
+        };
         /** TransformNode */
         TransformNode: {
             /** Id */
@@ -10898,6 +11437,38 @@ export interface components {
             overdue: number;
             /** High Concerns */
             high_concerns: number;
+        };
+        /**
+         * Update
+         * @description What a department reported about a decision.
+         */
+        Update: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Recommendation Id
+             * Format: uuid
+             */
+            recommendation_id: string;
+            /** Action */
+            action: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Department Name */
+            department_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "analysis" | "agreed" | "working" | "overdue" | "done" | "stopped" | "rejected";
+            /** Text */
+            text: string;
         };
         /** UpdateAgent */
         UpdateAgent: {
@@ -11235,6 +11806,237 @@ export interface components {
             virus_checked_at: string | null;
             /** Virus Name */
             virus_name: string | null;
+        };
+        /** Week */
+        Week: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Timezone */
+            timezone: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Early */
+            early: boolean;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /**
+             * Cutoff At
+             * Format: date-time
+             */
+            cutoff_at: string;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /**
+             * Deliver At
+             * Format: date-time
+             */
+            deliver_at: string;
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Incomplete Week */
+            incomplete_week: boolean;
+            /** Expected */
+            expected: number;
+            /** Submitted */
+            submitted: number;
+            /** Late */
+            late: number;
+            /** Missing */
+            missing: number;
+        };
+        /** WeekView */
+        WeekView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Report Date
+             * Format: date
+             */
+            report_date: string;
+            /** Timezone */
+            timezone: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Early */
+            early: boolean;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /**
+             * Cutoff At
+             * Format: date-time
+             */
+            cutoff_at: string;
+            /**
+             * Closes At
+             * Format: date-time
+             */
+            closes_at: string;
+            /**
+             * Deliver At
+             * Format: date-time
+             */
+            deliver_at: string;
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Incomplete Week */
+            incomplete_week: boolean;
+            /** Expected */
+            expected: number;
+            /** Submitted */
+            submitted: number;
+            /** Late */
+            late: number;
+            /** Missing */
+            missing: number;
+            /** Reports */
+            reports: components["schemas"]["ReportLine"][];
+            executive: components["schemas"]["ExecutiveView"] | null;
+            /** Recommendations */
+            recommendations: components["schemas"]["Proposed"][];
+            /** Updates */
+            updates: components["schemas"]["Update"][];
+        };
+        /**
+         * WeeklyBody
+         * @description The same for a week, with what became of earlier decisions.
+         */
+        WeeklyBody: {
+            /**
+             * Headline
+             * @description The one thing to know, in one line
+             */
+            headline: string;
+            /**
+             * Summary
+             * @description The day in a few sentences
+             */
+            summary: string;
+            /**
+             * Activities
+             * @description What was done. Each cites finished work
+             */
+            activities: components["schemas"]["Line"][];
+            /**
+             * Achievements
+             * @description Results and deliverables. Each cites finished work
+             */
+            achievements: components["schemas"]["Line"][];
+            /** Opportunities */
+            opportunities: components["schemas"]["Line"][];
+            /**
+             * Performance
+             * @description What the KPIs show, and what explains them
+             */
+            performance: components["schemas"]["Line"][];
+            /** Problems */
+            problems: components["schemas"]["Concern"][];
+            /** Risks */
+            risks: components["schemas"]["Concern"][];
+            /**
+             * Missing Information
+             * @description What isn't known, and why
+             */
+            missing_information: components["schemas"]["Line"][];
+            /**
+             * Security
+             * @description Only if you were given security facts: status, checks, findings, incidents, unresolved risks and remediation that waits for approval. Otherwise empty
+             */
+            security: components["schemas"]["Line"][];
+            /**
+             * Decisions
+             * @description What only the CEO can decide
+             */
+            decisions: components["schemas"]["Line"][];
+            /**
+             * Priorities
+             * @description For the next working day, most important first
+             */
+            priorities: components["schemas"]["Line"][];
+            /** Recommendations */
+            recommendations: components["schemas"]["Recommendation"][];
+            /**
+             * Developments
+             * @description Important changes this week, inside or outside the company
+             * @default []
+             */
+            developments: components["schemas"]["Line"][];
+            /**
+             * Follow Up
+             * @description One line for each earlier decision you were given: what was done about it, with what result, and what is left. Cite its reference
+             * @default []
+             */
+            follow_up: components["schemas"]["Line"][];
+        };
+        /** WeeklySettings */
+        WeeklySettings: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Weekday
+             * @enum {integer}
+             */
+            weekday: 7 | 1;
+            /**
+             * Report Time
+             * Format: time
+             */
+            report_time: string;
+            /**
+             * Consolidate Time
+             * Format: time
+             */
+            consolidate_time: string;
+            /**
+             * Deliver Time
+             * Format: time
+             */
+            deliver_time: string;
+            /** Timezone */
+            timezone: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Next Date */
+            next_date: string | null;
+            /** Next At */
+            next_at: string | null;
+            /** Ask For */
+            ask_for: string | null;
+            /** Ask Is Early */
+            ask_is_early: boolean;
         };
         /** WorkItem */
         WorkItem: {
@@ -11819,31 +12621,6 @@ export interface components {
             /** Cost Micros */
             cost_micros: number;
         };
-        /** ReportBody */
-        imboni__modules__coordination__reports__ReportBody: {
-            /**
-             * Headline
-             * @description The one thing to know, in one line
-             */
-            headline: string;
-            /**
-             * Summary
-             * @description Lead with what needs a decision
-             */
-            summary: string;
-            /**
-             * Findings
-             * @description One for every piece of work, also what was not delivered
-             */
-            findings: components["schemas"]["DepartmentFinding"][];
-            /**
-             * Decisions
-             * @description What the leadership has to decide
-             */
-            decisions: string[];
-            /** Next Steps */
-            next_steps: string[];
-        };
         /** Facts */
         imboni__modules__daily__facts__Facts: {
             /**
@@ -11932,66 +12709,6 @@ export interface components {
              * @description The references of the reports it comes from
              */
             refs: string[];
-        };
-        /**
-         * ReportBody
-         * @description Leave a list empty if there is nothing to say. Imboni adds the tasks in progress, the
-         *     outstanding tasks, the KPIs and the pending approvals itself.
-         */
-        imboni__modules__daily__writing__ReportBody: {
-            /**
-             * Headline
-             * @description The one thing to know, in one line
-             */
-            headline: string;
-            /**
-             * Summary
-             * @description The day in a few sentences
-             */
-            summary: string;
-            /**
-             * Activities
-             * @description What was done. Each cites finished work
-             */
-            activities: components["schemas"]["Line"][];
-            /**
-             * Achievements
-             * @description Results and deliverables. Each cites finished work
-             */
-            achievements: components["schemas"]["Line"][];
-            /** Opportunities */
-            opportunities: components["schemas"]["Line"][];
-            /**
-             * Performance
-             * @description What the KPIs show, and what explains them
-             */
-            performance: components["schemas"]["Line"][];
-            /** Problems */
-            problems: components["schemas"]["Concern"][];
-            /** Risks */
-            risks: components["schemas"]["Concern"][];
-            /**
-             * Missing Information
-             * @description What isn't known, and why
-             */
-            missing_information: components["schemas"]["Line"][];
-            /**
-             * Security
-             * @description Only if you were given security facts: status, checks, findings, incidents, unresolved risks and remediation that waits for approval. Otherwise empty
-             */
-            security: components["schemas"]["Line"][];
-            /**
-             * Decisions
-             * @description What only the CEO can decide
-             */
-            decisions: components["schemas"]["Line"][];
-            /**
-             * Priorities
-             * @description For the next working day, most important first
-             */
-            priorities: components["schemas"]["Line"][];
-            /** Recommendations */
-            recommendations: components["schemas"]["Recommendation"][];
         };
         /**
          * Check
@@ -13869,6 +14586,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listWeeks: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Week_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    askForWeekNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekView"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    askForExecutiveAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_round_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekView"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decideProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recommendation_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideProposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposed"];
                 };
             };
             /** @description Client Error */
@@ -20081,6 +20967,7 @@ export interface operations {
     listDepartmentReports: {
         parameters: {
             query?: {
+                period?: "day" | "week";
                 page?: number;
                 page_size?: number;
             };
@@ -20227,6 +21114,303 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getWeeklySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveWeeklySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWeeklySettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getNewestWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekView"] | null;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_round_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekView"] | null;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listTrackedRecommendations: {
+        parameters: {
+            query?: {
+                show?: "open" | "all";
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assignRecommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recommendation_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposed"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finishRecommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recommendation_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Finish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposed"];
                 };
             };
             /** @description Client Error */

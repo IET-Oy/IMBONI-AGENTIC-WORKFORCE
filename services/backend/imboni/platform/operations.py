@@ -138,6 +138,7 @@ JOBS = {
     "engine_approvals": 1,
     "engine_overdue_tasks": 1,
     "engine_report_days": 1,
+    "engine_report_weeks": 1,
     "engine_retention": 1,
 }
 # A process writes every 15 seconds.

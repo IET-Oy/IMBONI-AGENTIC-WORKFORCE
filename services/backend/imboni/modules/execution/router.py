@@ -7,7 +7,9 @@ from imboni.core.context import Workspace, WorkspaceContext, WorkspaceSession, r
 from imboni.core.pagination import Page, Paging
 from imboni.core.permissions import Permission
 from imboni.modules.daily.reports import DailyReport, DayView
-from imboni.modules.execution import memory, registry, rounds, sandbox, service
+from imboni.modules.daily.weeks import Proposed, WeekView
+from imboni.modules.execution import decisions, memory, registry, rounds, sandbox, service
+from imboni.modules.execution.decisions import DecideProposal
 from imboni.modules.execution.memory import KeepMemory, Memory, SaveMemory
 from imboni.modules.execution.registry import RegisteredTool
 from imboni.modules.execution.sandbox import Check, SearchRequest, TestAnswer, TestRequest
@@ -47,6 +49,26 @@ async def ask_for_reports(ctx: Starts, ai: UsesAI) -> DayView:
 @router.post("/daily-reports/{daily_report_id}/again", operation_id="askForReportAgain")
 async def ask_again(daily_report_id: UUID, ctx: Starts, ai: UsesAI) -> DailyReport:
     return await rounds.ask_again(ctx, ai, daily_report_id)
+
+
+@router.post("/weekly-reports/weeks", status_code=201, operation_id="askForWeekNow")
+async def ask_for_week(ctx: Starts, ai: UsesAI) -> WeekView:
+    return await rounds.ask_for_week(ctx, ai)
+
+
+@router.post("/weekly-reports/weeks/{report_round_id}/again", operation_id="askForExecutiveAgain")
+async def ask_executive_again(report_round_id: UUID, ctx: Starts, ai: UsesAI) -> WeekView:
+    return await rounds.ask_executive_again(ctx, ai, report_round_id)
+
+
+# Saying yes or no needs no right to start AI work. Starting it is checked where it happens.
+@router.post(
+    "/weekly-reports/recommendations/{recommendation_id}/decision", operation_id="decideProposal"
+)
+async def decide_proposal(
+    recommendation_id: UUID, body: DecideProposal, ctx: Workspace, ai: UsesAI
+) -> Proposed:
+    return await decisions.decide(ctx, ai, recommendation_id, body)
 
 
 # Everyone may see the work they asked for. The query decides about the rest.

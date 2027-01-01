@@ -1,6 +1,6 @@
 import type { operations } from "@imboni/contracts/company";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { api, unwrap, type AgentProfile, type Document, type DocumentDetail, type Graph, type Initiative, type Run, type ReportDay, type RunDetail, type WorkflowRunDetail } from "./client";
+import { api, unwrap, type AgentProfile, type Document, type DocumentDetail, type Graph, type Initiative, type Run, type ReportDay, type ReportWeek, type RunDetail, type WorkflowRunDetail } from "./client";
 
 export type QueryOf<K extends keyof operations> = NonNullable<operations[K]["parameters"]["query"]>;
 
@@ -368,6 +368,25 @@ export const dailyReportQuery = (id: string, reportId: string) => ({
     unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/{daily_report_id}", { params: { path: { ...at(id), daily_report_id: reportId } } }))),
   refetchInterval: (query: { state: { data?: { status: string } } }) => (["waiting", "writing"].includes(query.state.data?.status ?? "") ? 4_000 : false as const),
 });
-export const departmentReportsQuery = (id: string, departmentId: string, page: number) =>
-  list(id, "department-reports", { departmentId, page }, () =>
-    unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/of-department/{department_id}", { params: { path: { ...at(id), department_id: departmentId }, query: { page, page_size: 10 } } })));
+export const departmentReportsQuery = (id: string, departmentId: string, page: number, period: "day" | "week") =>
+  list(id, "department-reports", { departmentId, page, period }, () =>
+    unwrap(api.GET("/v1/workspaces/{workspace_id}/daily-reports/of-department/{department_id}", { params: { path: { ...at(id), department_id: departmentId }, query: { period, page, page_size: 10 } } })));
+
+/** Looks again while that week is still being written. Without an id: the newest. */
+export const reportWeekQuery = (id: string, roundId?: string) => ({
+  ...list(id, "report-week", { roundId }, () =>
+    roundId
+      ? unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/weeks/{report_round_id}", { params: { path: { ...at(id), report_round_id: roundId } } }))
+      : unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/newest", { params: { path: at(id) } }))),
+  refetchInterval: (query: { state: { data?: ReportWeek | null } }) => (query.state.data && !query.state.data.closed_at ? 4_000 : 60_000),
+});
+export const reportWeeksQuery = (id: string) => ({
+  ...list(id, "report-weeks", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/weeks", { params: { path: at(id), query: { page_size: 100 } } }))),
+  refetchInterval: 60_000,
+});
+export const weeklySettingsQuery = (id: string) => ({
+  ...list(id, "weekly-settings", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/settings", { params: { path: at(id) } }))),
+  refetchInterval: 60_000,
+});
+export const decisionsQuery = (id: string, show: "open" | "all") =>
+  list(id, "weekly-decisions", { show }, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/weekly-reports/recommendations", { params: { path: at(id), query: { show } } })));

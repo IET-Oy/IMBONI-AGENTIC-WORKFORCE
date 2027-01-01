@@ -409,7 +409,7 @@ async def start(
     if task.workflow_run_id and await _is_step(ctx, task_id):
         raise AppError(409, "workflow_step", "Its workflow starts this. Try again on the run.")
     if comment_id is None and await _report_status(ctx, task_id):
-        raise AppError(409, "daily_report", "Ask for this again on the page of the daily reports.")
+        raise AppError(409, "daily_report", "Ask for this again on the page of the reports.")
     if task.assignee_agent_id is None:
         raise AppError(409, "no_ai_employee", "Assign the task to an AI employee first.")
     if task.status in ("done", "cancelled"):

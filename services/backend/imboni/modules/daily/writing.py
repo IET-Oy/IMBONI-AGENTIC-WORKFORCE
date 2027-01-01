@@ -65,6 +65,19 @@ class ReportBody(BaseModel):
     recommendations: Annotated[list[Recommendation], Field(max_length=10)]
 
 
+class WeeklyBody(ReportBody):
+    """The same for a week, with what became of earlier decisions."""
+
+    developments: Lines = Field(
+        default=[], description="Important changes this week, inside or outside the company"
+    )
+    follow_up: Lines = Field(
+        default=[],
+        description="One line for each earlier decision you were given: what was done about it,"
+        " with what result, and what is left. Cite its reference",
+    )
+
+
 class Link(BaseModel):
     text: Words
     refs: Annotated[list[Ref], Field(min_length=1, max_length=20)] = Field(
@@ -104,7 +117,7 @@ def numbers(words: str) -> set[str]:
     return found
 
 
-def _known(facts: list[Fact], extra: str = "") -> set[str]:
+def known_numbers(facts: list[Fact], extra: str = "") -> set[str]:
     return numbers(" ".join(f"{f.ref} {f.label} {f.detail}" for f in facts) + " " + extra)
 
 
@@ -116,6 +129,36 @@ def _lines(body: ReportBody) -> list[tuple[str, Line]]:
         for line in found
         if isinstance(line, Line)
     ]
+
+
+def wrong_with_line(name: str, line: Line, used: list[Fact], own: str = "") -> list[str]:
+    """Verified means that what it cites proves it, and holds every figure in it."""
+    if line.label != "verified":
+        return []
+    if not line.refs:
+        return [f"{name} is called verified, but cites nothing."]
+    problems = []
+    if weak := [f"{f.ref} is {f.status}" for f in used if f.status != "verified"]:
+        problems.append(f"{name} is called verified, but {', '.join(weak)}.")
+    if invented := numbers(line.text) - known_numbers(used, f"{own} {len(line.refs)}"):
+        problems.append(
+            f"{name} has {', '.join(sorted(invented))}, which isn't in what it cites."
+            " Cite where it is from, or call it estimated or unverified."
+        )
+    return problems
+
+
+def _followed(body: WeeklyBody, facts: Facts) -> list[str]:
+    earlier = {f.ref: f for f in facts.of("followups")}
+    said = {r for line in body.follow_up for r in line.refs}
+    problems = [
+        f"follow_up: say what became of {ref} ({f.label[:80]})."
+        for ref, f in earlier.items()
+        if ref not in said
+    ]
+    if any(not earlier.keys() & set(line.refs) for line in body.follow_up):
+        problems.append("follow_up is only for the earlier decisions you were given.")
+    return problems
 
 
 def wrong_with(body: ReportBody, facts: Facts, passages: dict[str, str]) -> list[str]:
@@ -135,20 +178,11 @@ def wrong_with(body: ReportBody, facts: Facts, passages: dict[str, str]) -> list
         used = [known[r] for r in line.refs if r in known]
         if section in ("activities", "achievements") and not any(f.done for f in used):
             problems.append(f"{name} cites nothing that is finished. Cite it, or leave it out.")
-        if line.label != "verified":
-            continue
-        if not line.refs:
-            problems.append(f"{name} is called verified, but cites nothing.")
-        weak = [f"{f.ref} is {f.status}" for f in used if f.status != "verified"]
-        if weak:
-            problems.append(f"{name} is called verified, but {', '.join(weak)}.")
-        own = " ".join(passages.get(r, "") for r in line.refs) + f" {len(line.refs)}"
-        if invented := numbers(line.text) - _known(used, own):
-            problems.append(
-                f"{name} has {', '.join(sorted(invented))}, which isn't in what it cites."
-                " Cite where it is from, or call it estimated or unverified."
-            )
-    problems += _loose_numbers(body, facts, " ".join(passages.values()))
+        own = " ".join(passages.get(r, "") for r in line.refs)
+        problems += wrong_with_line(name, line, used, own)
+    if isinstance(body, WeeklyBody):
+        problems += _followed(body, facts)
+    problems += loose_numbers(f"{body.headline} {body.summary}", facts, " ".join(passages.values()))
     if facts.counts.get("systems") is not None:
         problems += _security(body, facts)
     elif body.security:
@@ -156,11 +190,11 @@ def wrong_with(body: ReportBody, facts: Facts, passages: dict[str, str]) -> list
     return problems
 
 
-def _loose_numbers(body: ReportBody | Briefing, facts: Facts, more: str) -> list[str]:
+def loose_numbers(words: str, facts: Facts, more: str) -> list[str]:
     totals = " ".join(map(str, [*facts.counts.values(), facts.overdue, facts.failed]))
     days = f"{facts.since:%Y-%m-%d} {facts.until:%Y-%m-%d}"
-    allowed = _known(facts.items, f"{totals} {days} {more}")
-    if invented := numbers(f"{body.headline} {body.summary}") - allowed:
+    allowed = known_numbers(facts.items, f"{totals} {days} {more}")
+    if invented := numbers(words) - allowed:
         return [f"The headline or summary has {', '.join(sorted(invented))}, which no fact holds."]
     return []
 
@@ -181,4 +215,4 @@ def wrong_with_briefing(body: Briefing, facts: Facts) -> list[str]:
         for link in getattr(body, name):
             if unknown := [r for r in link.refs if r not in known]:
                 problems.append(f"{name}: there is no report {', '.join(unknown)}.")
-    return problems + _loose_numbers(body, facts, " ".join(facts.gaps))
+    return problems + loose_numbers(f"{body.headline} {body.summary}", facts, " ".join(facts.gaps))

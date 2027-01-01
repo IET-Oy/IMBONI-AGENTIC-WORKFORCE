@@ -33,6 +33,13 @@ Group = Literal[
     "findings",
     "internal",
     "reports",
+    "dailies",
+    "followups",
+    "absent",
+    "company",
+    "objectives",
+    "pending",
+    "evidence",
 ]
 _LETTER: dict[Group, str] = {
     "completed": "C",
@@ -50,6 +57,13 @@ _LETTER: dict[Group, str] = {
     "findings": "F",
     "internal": "Y",
     "reports": "T",
+    "dailies": "B",
+    "followups": "U",
+    "absent": "N",
+    "company": "Z",
+    "objectives": "J",
+    "pending": "V",
+    "evidence": "",
 }
 TITLES: dict[Group, str] = {
     "completed": "Tasks completed",
@@ -67,6 +81,14 @@ TITLES: dict[Group, str] = {
     "findings": "Open security findings",
     "internal": "CYRA's internal report",
     "reports": "Reports of the departments",
+    "dailies": "Daily reports of this week",
+    "followups": "Earlier decisions to report on",
+    "absent": "Departments without a report",
+    "company": "The company in figures",
+    "objectives": "Objectives of the company",
+    "pending": "Recommendations that wait for the CEO",
+    # Cited by the departments. Shown next to what they wrote, so it has no list of its own.
+    "evidence": "Evidence in the departments' reports",
 }
 # What each group shows. The count is always of everything.
 MOST = 30
@@ -84,6 +106,8 @@ class Fact(BaseModel):
     # Something that is finished. Only this can prove an activity or an achievement.
     done: bool = False
     flag: Literal["", "overdue", "off_target", "failed", "serious"] = ""
+    # Of an earlier decision: how far it is, from the records.
+    state: str = ""
 
 
 # What a query says about a fact. The reference and the group come from add().

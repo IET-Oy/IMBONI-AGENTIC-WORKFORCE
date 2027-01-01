@@ -14,6 +14,7 @@ from imboni.modules.daily.reports import (
     DayView,
     DecideRecommendation,
     PastReport,
+    Period,
     TrendDay,
 )
 from imboni.modules.daily.settings import DailySettings, SaveDailySettings
@@ -54,8 +55,10 @@ async def get_trend(
 
 
 @router.get("/of-department/{department_id}", operation_id="listDepartmentReports")
-async def list_department(department_id: UUID, ctx: Workspace, paging: Paging) -> Page[PastReport]:
-    return await reports.history(ctx, department_id, paging)
+async def list_department(
+    department_id: UUID, ctx: Workspace, paging: Paging, period: Period = "day"
+) -> Page[PastReport]:
+    return await reports.history(ctx, department_id, period, paging)
 
 
 @router.get("/{daily_report_id}", operation_id="getDailyReport")

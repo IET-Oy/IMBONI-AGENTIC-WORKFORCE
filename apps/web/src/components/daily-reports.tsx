@@ -76,7 +76,6 @@ function planned(plan: DailySettings) {
 }
 
 function DayReports({ day }: { day: ReportDay }) {
-  const { workspace } = useWorkspace();
   const departments = day.reports.filter((r) => r.kind === "department");
   const internal = day.reports.filter((r) => r.kind === "internal");
   const decisions = departments.reduce((sum, r) => sum + r.decisions + r.recommendations_waiting, 0);
@@ -99,27 +98,33 @@ function DayReports({ day }: { day: ReportDay }) {
           {departments.map((report) => <ReportCard key={report.id} report={report} />)}
         </ul>
       </section>
-      {internal.length > 0 && (
-        <Card className="p-4 sm:p-5">
-          <h2 className="font-semibold">Internal reports</h2>
-          <p className="text-muted text-sm italic">For the manager of the department, who brings what matters into its report.</p>
-          <ul className="divide-line mt-2 divide-y text-sm">
-            {internal.map((report) => (
-              <li key={report.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <Link href={`/w/${workspace.id}/daily/${report.id}`} className={`${link} py-1`}>{report.agent_name}, {report.department_name}</Link>
-                <Badge tone={stateOf(report).tone}>{stateOf(report).text}</Badge>
-                {report.problem && <p className="text-muted w-full">{report.problem}</p>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <InternalReports reports={internal} />
       <Trend state={`${day.report_date} ${day.submitted} ${day.missing}`} />
     </div>
   );
 }
 
-function ReportCard({ report }: { report: ReportLine }) {
+export function InternalReports({ reports, base = "daily" }: { reports: ReportLine[]; base?: "daily" | "weekly" }) {
+  const { workspace } = useWorkspace();
+  if (reports.length === 0) return null;
+  return (
+    <Card className="p-4 sm:p-5">
+      <h2 className="font-semibold">Internal reports</h2>
+      <p className="text-muted text-sm italic">For the manager of the department, who brings what matters into its report.</p>
+      <ul className="divide-line mt-2 divide-y text-sm">
+        {reports.map((report) => (
+          <li key={report.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <Link href={`/w/${workspace.id}/${base}/${report.id}`} className={`${link} py-1`}>{report.agent_name}, {report.department_name}</Link>
+            <Badge tone={stateOf(report).tone}>{stateOf(report).text}</Badge>
+            {report.problem && <p className="text-muted w-full">{report.problem}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export function ReportCard({ report, base = "daily" }: { report: ReportLine; base?: "daily" | "weekly" }) {
   const { workspace } = useWorkspace();
   const state = stateOf(report);
   const waiting = report.decisions + report.recommendations_waiting;
@@ -129,7 +134,7 @@ function ReportCard({ report }: { report: ReportLine }) {
         <Portrait id={report.portrait_id} name={report.agent_name || report.department_name} />
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold wrap-break-word">
-            <Link href={`/w/${workspace.id}/daily/${report.id}`} className="underline-offset-4 hover:underline">{report.department_name}</Link>
+            <Link href={`/w/${workspace.id}/${base}/${report.id}`} className="underline-offset-4 hover:underline">{report.department_name}</Link>
           </h3>
           <p className="text-muted italic">{report.agent_name || "No manager"}</p>
         </div>

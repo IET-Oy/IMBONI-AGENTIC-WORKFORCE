@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2027-01-01, after Prompt 13 (asking for missing information). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
+Updated 2027-01-01, after Prompt 14 (weekly reports). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
 
 ## Company app
 
@@ -46,7 +46,7 @@ All 16 department managers, CHIEF and CYRA are in every new company, as drafts t
 | Records of each department, such as invoices, leave, leads, suppliers, assets | Implemented: 29 lists to start with, and a company can make its own. They aren't connected to accounting, payroll or other systems |
 | Systems for security work, with an end date | Implemented. For a website, CYRA sees whether it answers, its certificate and its protections. **Tried with a stand-in website only** |
 | Scanning for weaknesses, watching networks or devices, changing security settings | **Unavailable**. CYRA works from the reports and files it is given, and can propose changes that a person carries out |
-| Reports "every month" and similar | The profile says what is due. To get one by itself, the company sets up a workflow with a schedule. Daily reports come by themselves, see below |
+| Reports "every month" and similar | The profile says what is due. To get one by itself, the company sets up a workflow with a schedule. Daily and weekly reports come by themselves, see below |
 | Notice under JUSTUS's work that it isn't legal advice | Implemented by the server, and can be changed |
 
 A company that existed before gets the lists with *Add missing defaults* on the Records page. Its AI employees keep their profiles until someone chooses *Restore default*.
@@ -65,9 +65,27 @@ Tested with all 16 department managers, CYRA and CHIEF at once. **The AI in thos
 | Contradictions between a report and the records | Implemented as fixed comparisons. The Chief of Staff can add what it notices |
 | Asking the author, giving it a task, approving or rejecting a recommendation | Implemented. Approving carries nothing out |
 | Earlier reports and trends | Implemented |
-| Weekly report on Sunday, public holidays, reports by email | **Unavailable** |
+| Public holidays, reports by email | **Unavailable** |
 
 One full round is up to 18 pieces of AI work, which count towards the plan's daily limit. A department without an active manager is shown as missing.
+
+## Weekly reports and the executive report
+
+Tested with all 16 department managers, CYRA and CHIEF over several weeks in a row, in the browser too. **The AI in those tests was a script**, so how good a real model's executive report is is not known yet.
+
+| Feature | Status |
+|---|---|
+| Sunday 06:00 departments, 07:00 Chief of Staff, 08:00 delivery, in the company's own timezone | Implemented. Times can be changed, and Monday can be chosen |
+| Period Monday to Sunday, with the cut-off shown | Implemented. What happens on Sunday after the cut-off is named as not known yet, and is in the next report |
+| A weekly report from every department, with CYRA's part in the one of NEXUS | Implemented, on the same evidence and checks as the daily ones |
+| The executive report with its 21 sections, recommendations always last | Implemented. Departments the company added itself come after the 16 |
+| Missing departments, with what the CEO can't judge because of it | Implemented. A report that passes over one is refused |
+| Recommendations with evidence, assumptions, department, priority, benefit, time and need for approval | Implemented. Ranked by a fixed sum of four ratings, which the AI gives and the CEO sees |
+| Approve, reject, ask for analysis, assign, make a project, set a deadline, follow | Implemented. A yes never replaces a later approval |
+| What came of each decision, in the next weekly reports | Implemented. The state comes from the task or project, the words from the department's AI employee |
+| By email, as a PDF file, comparison over months | **Unavailable**. The page can be printed |
+
+A full week's round is up to 18 pieces of AI work on that day.
 
 ## Asking for missing information
 

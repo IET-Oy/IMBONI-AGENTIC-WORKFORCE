@@ -386,6 +386,8 @@ def fill_initiative(account, admin_db, names):
         " 'Secret reason' from app.departments d where d.tenant_id = %(t)s limit 1",
         "insert into app.report_recommendations (id, tenant_id, report_id, position, body)"
         " values (%(recommendation)s, %(t)s, %(daily_report)s, 1, 'Secret recommendation')",
+        "insert into app.recommendation_updates (tenant_id, recommendation_id, report_id, state,"
+        " body) values (%(t)s, %(recommendation)s, %(daily_report)s, 'done', 'Secret outcome')",
     ):
         admin_db.execute(statement, names)
     return {
@@ -393,6 +395,7 @@ def fill_initiative(account, admin_db, names):
         **{f"{key}_id": names[key] for key in ("initiative", "issue", "executive_report")},
         "daily_report_id": names["daily_report"],
         "recommendation_id": names["recommendation"],
+        "report_round_id": names["round"],
     }
 
 
@@ -503,6 +506,12 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         },
         "/agents/{agent_id}/status": {"status": "archived"},
         "/daily-reports/recommendations/{recommendation_id}/decision": {"decision": "approved"},
+        "/weekly-reports/recommendations/{recommendation_id}/decision": {"decision": "approved"},
+        "/weekly-reports/recommendations/{recommendation_id}/finish": {"note": "Done"},
+        "/weekly-reports/recommendations/{recommendation_id}": {
+            "department_id": str(uuid.uuid4()),
+            "due_on": None,
+        },
         "/tasks/{task_id}": {"title": "Taken"},
         "/tasks/{task_id}/status": {"status": "done"},
         "/channels/{channel_id}": {"description": "Taken", "is_archived": True},

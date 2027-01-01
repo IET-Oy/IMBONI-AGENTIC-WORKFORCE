@@ -19,13 +19,15 @@ from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.daily import checks
+from imboni.modules.daily.executive import Executive, priority, ranked, score
 from imboni.modules.daily.facts import TITLES, Fact, Facts, Group
-from imboni.modules.daily.writing import Briefing, ReportBody
+from imboni.modules.daily.writing import Briefing, ReportBody, WeeklyBody
 from imboni.modules.tasks import service as tasks
 from imboni.modules.workforce import departments
 
 Kind = Literal["department", "internal", "briefing"]
 Status = Literal["waiting", "writing", "submitted", "missing"]
+Period = Literal["day", "week"]
 
 
 class ReportLine(BaseModel):
@@ -117,11 +119,16 @@ class CitedPassage(BaseModel):
 
 
 class DailyReport(ReportLine):
+    """A department's report on a day or a week."""
+
+    period: Period
+    # Of a week: its Sunday.
     report_date: date
+    round_id: UUID
     timezone: str
     recipient_name: str
     closes_at: datetime
-    body: ReportBody | None
+    body: WeeklyBody | None
     facts: Facts | None
     group_titles: dict[Group, str]
     sources: list[CitedPassage]
@@ -175,7 +182,7 @@ _DAY = f"""
           count(*) filter (where d.submitted_at > r.closes_at) as late,
           count(*) filter (where d.status = 'missing') as missing
         from app.daily_reports d where d.round_id = r.id and d.kind = 'department' and {_SEEN}) n
-    where r.tenant_id = %(tenant)s and {_MINE}
+    where r.tenant_id = %(tenant)s and r.period = 'day' and {_MINE}
 """  # noqa: S608 - constants of this file
 _LINE = f"""
     select d.id, d.kind, d.department_id, d.department_name, d.agent_id, d.agent_name,
@@ -189,7 +196,7 @@ _LINE = f"""
       (select count(*) from app.report_recommendations x where x.report_id = d.id
         and x.status = 'waiting') as recommendations_waiting,
       d.body, d.facts, d.sources, d.execution_id, d.task_id, d.reviewed_by, d.round_id,
-      r.report_date, r.timezone, r.closes_at, r.requested_for
+      r.period, r.report_date, r.timezone, r.opens_at, r.closes_at, r.requested_for
     from app.daily_reports d join app.report_rounds r on r.id = d.round_id
       left join app.agents a on a.id = d.agent_id
     where {_SEEN}
@@ -218,11 +225,7 @@ async def day(ctx: WorkspaceContext, on: date | None) -> DayView | None:
         if on is not None:
             raise AppError(404, "report_not_found", "There are no reports for this day.")
         return None
-    rows = await fetch_all(
-        ctx.conn,
-        _LINE + " and d.round_id = %(round)s order by d.kind, lower(d.department_name)",
-        {**_params(ctx), "round": row["id"]},
-    )
+    rows = await of_round(ctx, row["id"])
     written = [
         (r["id"], r["department_name"], Facts(**r["facts"]), ReportBody(**r["body"]))
         for r in rows
@@ -249,13 +252,23 @@ async def day(ctx: WorkspaceContext, on: date | None) -> DayView | None:
             "briefing_by": chief["agent_name"] if chief else "",
             "briefing_status": chief and chief["status"],
             "briefing_problem": chief["problem"] if chief else "",
-            "briefing_simulated": bool(chief and await _simulated(ctx, chief["execution_id"])),
+            "briefing_simulated": bool(chief and await simulated(ctx, chief["execution_id"])),
             "briefing_refs": refs,
         }
     )
 
 
-async def _simulated(ctx: WorkspaceContext, execution_id: UUID | None) -> bool:
+async def of_round(ctx: WorkspaceContext, round_id: UUID) -> list[dict[str, Any]]:
+    """What this person may see of a day or a week."""
+    rows = await fetch_all(
+        ctx.conn,
+        _LINE + " and d.round_id = %(round)s order by d.kind, lower(d.department_name)",
+        {**_params(ctx), "round": round_id},
+    )
+    return [dict(row) for row in rows]
+
+
+async def simulated(ctx: WorkspaceContext, execution_id: UUID | None) -> bool:
     row = await fetch_one(ctx.conn, _SIMULATED, (ctx.tenant_id, execution_id))
     return bool(row and row["yes"])
 
@@ -287,18 +300,22 @@ async def get(ctx: WorkspaceContext, report_id: UUID) -> DailyReport:
     around = await fetch_one(
         ctx.conn,
         f"""
-        with near as (select d.id, r.report_date from app.daily_reports d
+        with near as (select d.id, (r.report_date, not r.early) as place from app.daily_reports d
           join app.report_rounds r on r.id = d.round_id
-          where {_SEEN} and d.kind = %(kind)s and d.department_id = %(department)s)
-        select (select id from near where report_date < %(on)s order by report_date desc limit 1)
-            as previous_id,
-          (select id from near where report_date > %(on)s order by report_date limit 1) as next_id
+          where {_SEEN} and d.kind = %(kind)s and d.department_id = %(department)s
+            and r.period = %(period)s),
+        this as (select place from near where id = %(id)s)
+        select (select id from near where place < (select place from this)
+            order by place desc limit 1) as previous_id,
+          (select id from near where place > (select place from this)
+            order by place limit 1) as next_id
         """,  # noqa: S608
         {
             **_params(ctx),
             "kind": row["kind"],
             "department": row["department_id"],
-            "on": row["report_date"],
+            "period": row["period"],
+            "id": report_id,
         },
     )
     recommendations = await fetch_all(
@@ -322,7 +339,7 @@ async def get(ctx: WorkspaceContext, report_id: UUID) -> DailyReport:
             "inconsistencies": said,
             "recommendations": recommendations,
             "group_titles": TITLES,
-            "simulated": await _simulated(ctx, row["execution_id"]),
+            "simulated": await simulated(ctx, row["execution_id"]),
             "can_decide": _decides(ctx, row),
             "can_ask_again": row["status"] == "missing"
             and row["kind"] == "department"
@@ -359,7 +376,8 @@ async def decide(
     found = await fetch_one(
         ctx.conn,
         "select report_id, body, reason, status from app.report_recommendations"
-        " where id = %s and tenant_id = %s for update",
+        # Those of the executive report are decided on its own page.
+        " where id = %s and tenant_id = %s and details is null for update",
         (recommendation_id, ctx.tenant_id),
     )
     if found is None:
@@ -408,18 +426,21 @@ async def _note(
         action,
         target_type="daily_report",
         target_id=row["id"],
-        target_label=label(row["kind"], row["department_name"], row["report_date"]),
+        target_label=label(
+            row["kind"], row["department_name"], row["report_date"], row.get("period", "day")
+        ),
         details=details,
     )
 
 
-def label(kind: Kind, department: str, on: date) -> str:
+def label(kind: Kind, department: str, on: date, period: Period = "day") -> str:
+    week = period == "week"
     name = {
-        "department": f"Daily report of {department}",
-        "internal": f"Internal security report for {department}",
-        "briefing": "Daily briefing",
+        "department": f"{'Weekly' if week else 'Daily'} report of {department}",
+        "internal": f"Internal {'weekly ' if week else ''}security report for {department}",
+        "briefing": "Weekly Executive Report" if week else "Daily briefing",
     }[kind]
-    return f"{name}, {on}"[:200]
+    return f"{name}, {'week to ' if week else ''}{on}"[:200]
 
 
 async def trend(ctx: WorkspaceContext, department_id: UUID | None, number: int) -> list[TrendDay]:
@@ -437,7 +458,7 @@ async def trend(ctx: WorkspaceContext, department_id: UUID | None, number: int) 
               coalesce(d.body -> 'problems', '[]') || coalesce(d.body -> 'risks', '[]')) c
               where c ->> 'severity' = 'high')), 0) as high_concerns
           from app.daily_reports d join app.report_rounds r on r.id = d.round_id
-          where {_SEEN} and d.kind = 'department'
+          where {_SEEN} and d.kind = 'department' and r.period = 'day'
             and (%(department)s::uuid is null or d.department_id = %(department)s)
           group by r.report_date order by r.report_date desc limit %(number)s) x
         order by day
@@ -448,14 +469,15 @@ async def trend(ctx: WorkspaceContext, department_id: UUID | None, number: int) 
 
 
 async def history(
-    ctx: WorkspaceContext, department_id: UUID, paging: PageParams
+    ctx: WorkspaceContext, department_id: UUID, period: Period, paging: PageParams
 ) -> Page["PastReport"]:
     await departments.get(ctx, department_id)  # not found, also for another company's
     return await paginate(
         ctx.conn,
         PastReport,
-        _LINE + " and d.kind = 'department' and d.department_id = %(department)s",
-        {**_params(ctx), "department": department_id},
+        _LINE + " and d.kind = 'department' and d.department_id = %(department)s"
+        " and r.period = %(period)s",
+        {**_params(ctx), "department": department_id, "period": period},
         order="report_date desc",
         paging=paging,
     )
@@ -472,7 +494,7 @@ async def of_run(ctx: WorkspaceContext, execution_id: UUID) -> dict[str, Any] | 
     """The report that this piece of work writes."""
     row = await fetch_one(
         ctx.conn,
-        "select d.*, r.report_date, r.timezone from app.daily_reports d"
+        "select d.*, r.period, r.report_date, r.timezone from app.daily_reports d"
         " join app.report_rounds r on r.id = d.round_id"
         " where d.tenant_id = %s and d.execution_id = %s",
         (ctx.tenant_id, execution_id),
@@ -484,7 +506,7 @@ async def of_task(ctx: WorkspaceContext, task_id: UUID) -> dict[str, Any] | None
     """The report that a question is about."""
     row = await fetch_one(
         ctx.conn,
-        "select d.*, r.report_date from app.tasks t join app.daily_reports d"
+        "select d.*, r.period, r.report_date from app.tasks t join app.daily_reports d"
         " on d.id = t.daily_report_id join app.report_rounds r on r.id = d.round_id"
         " where t.tenant_id = %s and t.id = %s and d.status = 'submitted'",
         (ctx.tenant_id, task_id),
@@ -495,7 +517,7 @@ async def of_task(ctx: WorkspaceContext, task_id: UUID) -> dict[str, Any] | None
 async def submit(
     ctx: WorkspaceContext,
     report: dict[str, Any],
-    body: ReportBody | Briefing,
+    body: ReportBody | Briefing | Executive,
     sources: list[dict[str, Any]],
 ) -> None:
     await ctx.conn.execute(
@@ -503,7 +525,11 @@ async def submit(
         " submitted_at = now() where id = %s and tenant_id = %s",
         (Jsonb(body.model_dump(mode="json")), Jsonb(sources), report["id"], ctx.tenant_id),
     )
-    if isinstance(body, ReportBody) and report["kind"] == "department":
+    if isinstance(body, Executive):
+        await _keep_proposals(ctx, report, body)
+    elif isinstance(body, WeeklyBody):
+        await _keep_follow_up(ctx, report, body)
+    elif isinstance(body, ReportBody) and report["kind"] == "department":
         for n, one in enumerate(body.recommendations, 1):
             await ctx.conn.execute(
                 "insert into app.report_recommendations (tenant_id, report_id, position, body,"
@@ -511,6 +537,47 @@ async def submit(
                 (ctx.tenant_id, report["id"], n, one.text, one.why, Jsonb(one.refs)),
             )
     await _note(ctx, "daily_report.submitted", report)
+
+
+async def _keep_proposals(ctx: WorkspaceContext, report: dict[str, Any], body: Executive) -> None:
+    """In the order of their weight, with the department that would do each."""
+    named = {
+        f.ref: f.id for f in Facts(**report["facts"]).items if f.group in ("reports", "absent")
+    }
+    for n, one in enumerate(ranked(body.recommendations), 1):
+        details = {
+            **one.model_dump(mode="json", exclude={"action", "reason", "refs", "department"}),
+            "score": score(one),
+            "priority": priority(one),
+        }
+        await ctx.conn.execute(
+            "insert into app.report_recommendations (tenant_id, report_id, position, body, reason,"
+            " refs, details, department_id, department_name) select %s, %s, %s, %s, %s, %s, %s,"
+            " d.department_id, d.department_name from app.daily_reports d"
+            " where d.id = %s and d.tenant_id = %s",
+            (
+                ctx.tenant_id,
+                report["id"],
+                n,
+                one.action,
+                one.reason,
+                Jsonb(one.refs),
+                Jsonb(details),
+                named[one.department],
+                ctx.tenant_id,
+            ),
+        )
+
+
+async def _keep_follow_up(ctx: WorkspaceContext, report: dict[str, Any], body: WeeklyBody) -> None:
+    """What the department says, next to what the records say about the same decision."""
+    for fact in Facts(**report["facts"]).of("followups"):
+        said = "\n".join(line.text for line in body.follow_up if fact.ref in line.refs)
+        await ctx.conn.execute(
+            "insert into app.recommendation_updates (tenant_id, recommendation_id, report_id,"
+            " state, body) values (%s, %s, %s, %s, %s)",
+            (ctx.tenant_id, fact.id, report["id"], fact.state, said[:3000]),
+        )
 
 
 def as_fact(row: dict[str, Any], number: int) -> Fact:

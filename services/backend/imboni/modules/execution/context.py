@@ -11,6 +11,7 @@ from imboni.core.db import fetch_all, fetch_one
 from imboni.core.fields import text
 from imboni.core.permissions import Permission
 from imboni.modules.execution import daily_work, lead
+from imboni.modules.execution.base import REPORTING
 from imboni.modules.execution.gateway import Rights, Run, offered
 from imboni.modules.execution.memory import HIDDEN
 from imboni.modules.integrations import service as integrations
@@ -107,7 +108,7 @@ async def brief(ctx: WorkspaceContext, run: Run, holder: Rights) -> Briefing:
     if guidance:
         system.append(f"How {place['department']} works:\n{guidance}")
     told: list[str] = []
-    if run.part in ("reporter", "briefer"):
+    if run.part in REPORTING:
         role, told = await daily_work.brief(ctx, run.id)
         system.append(role)
     elif run.part == "chief":

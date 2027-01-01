@@ -22,6 +22,7 @@ from imboni.modules.communication.router import agent_router as agent_messages_r
 from imboni.modules.communication.router import router as communication_router
 from imboni.modules.coordination.router import router as coordination_router
 from imboni.modules.daily.router import router as daily_router
+from imboni.modules.daily.weekly_router import router as weekly_router
 from imboni.modules.execution.router import router as execution_router
 from imboni.modules.governance.router import router as governance_router
 from imboni.modules.governance.router import rules_router as governance_rules_router
@@ -67,6 +68,7 @@ ROUTERS = (
     governance_router,
     governance_rules_router,
     daily_router,
+    weekly_router,
     information_router,
     reporting_router,
     performance_router,
