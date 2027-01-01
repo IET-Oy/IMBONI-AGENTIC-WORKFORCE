@@ -34,6 +34,7 @@ from imboni.modules.intelligence import metering
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.notifications.service import notify
 from imboni.modules.performance import kpis
+from imboni.modules.tenancy import ledger
 from imboni.modules.workforce import agents
 
 log = logging.getLogger("imboni.engine")
@@ -66,6 +67,7 @@ async def move_round(pool: Pool, claim: RoundClaim, ai: AI) -> None:
             (claim.round_id, claim.tenant_id),
         )
         assert day is not None  # noqa: S101 - days are never deleted
+        await ledger.belongs_to(scope, await ledger.of_round(scope, claim.round_id))
         round_ = _Round(scope, dict(day), ai)
         await round_.move_on()
 

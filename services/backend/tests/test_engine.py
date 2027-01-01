@@ -124,7 +124,7 @@ def test_acceptance_from_task_to_verifiable_result(owner, stand_in, engine):
     task = owner.ws("GET", f"/tasks/{run['task_id']}").json()
     assert task["status"] == "done"
     kinds = [n["kind"] for n in owner.ws("GET", "/notifications").json()["items"]]
-    assert kinds == ["run_succeeded", "run_waiting"]
+    assert kinds == ["run_succeeded", "agent_message", "run_waiting"]
     log = owner.ws("GET", "/audit-log", params={"q": "(AI)"}).json()["items"]
     assert "approval.requested" in {e["action"] for e in log}
     usage = owner.ws("GET", "/ai/usage").json()

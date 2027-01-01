@@ -7,6 +7,7 @@ import pytest
 
 from imboni.adapters.webhooks import BadAddress, Target, Webhooks, host_of, is_public
 from imboni.core.errors import AppError
+from imboni.modules.tenancy.calendar import Calendar
 from imboni.modules.workflows import values
 from imboni.modules.workflows.graph import Graph, ScheduleNode, find_problems
 from imboni.modules.workflows.schedule import next_due
@@ -131,7 +132,7 @@ def test_comparisons():
 
 def due(after, zone="Europe/Helsinki", days=(1, 2, 3, 4, 5), **more):
     schedule = ScheduleNode.model_validate(node("schedule", **more))
-    found = next_due(schedule, datetime.fromisoformat(after), zone, list(days))
+    found = next_due(schedule, datetime.fromisoformat(after), Calendar(zone, days))
     return found.astimezone(UTC).strftime("%m-%d %H:%M")
 
 

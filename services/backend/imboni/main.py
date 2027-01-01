@@ -24,6 +24,7 @@ from imboni.modules.communication.router import router as communication_router
 from imboni.modules.coordination.router import router as coordination_router
 from imboni.modules.daily.router import router as daily_router
 from imboni.modules.daily.weekly_router import router as weekly_router
+from imboni.modules.delivery.router import router as delivery_router
 from imboni.modules.execution.router import router as execution_router
 from imboni.modules.governance.router import router as governance_router
 from imboni.modules.governance.router import rules_router as governance_rules_router
@@ -41,6 +42,7 @@ from imboni.modules.performance.router import router as performance_router
 from imboni.modules.records.router import router as records_router
 from imboni.modules.reporting.router import router as reporting_router
 from imboni.modules.roles.router import router as roles_router
+from imboni.modules.scheduling.router import router as scheduling_router
 from imboni.modules.tasks.router import agent_router as agent_work_router
 from imboni.modules.tasks.router import project_router
 from imboni.modules.tasks.router import router as tasks_router
@@ -56,6 +58,8 @@ ROUTERS = (
     execution_router,
     coordination_router,
     notifications_router,
+    delivery_router,
+    scheduling_router,
     workforce_router,
     records_router,
     tasks_router,

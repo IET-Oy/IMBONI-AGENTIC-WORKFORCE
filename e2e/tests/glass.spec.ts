@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { atHome, healthy, newCompany, open, readable, team } from "./support";
 
-const PAGES = ["Dashboard", "Chief of Staff", "Tasks", "Workflows", "AI work", "Approvals", "Messages", "Documents", "Performance", "Reports", "AI employees", "Departments", "People", "Roles", "Governance", "AI settings", "Integrations", "Audit log", "Billing", "Settings"];
+const PAGES = ["Dashboard", "Chief of Staff", "Tasks", "Workflows", "Schedules", "AI work", "Approvals", "Messages", "Documents", "Performance", "Reports", "AI employees", "Departments", "People", "Roles", "Governance", "AI settings", "Integrations", "Notifications", "Audit log", "Billing", "Settings"];
 
 /** One clear sheet over the photo of the page. */
 async function onPhoto(page: Page) {
@@ -34,7 +34,7 @@ async function photo(page: Page) {
 
 for (const look of ["day", "evening"] as const) {
   test(`every page floats over a photo and stays readable, ${look}`, async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(220_000);
     await page.addInitScript((chosen) => localStorage.setItem("imboni-look", chosen), look);
     await page.goto("/login");
     const photos = new Set([await photo(page)]);

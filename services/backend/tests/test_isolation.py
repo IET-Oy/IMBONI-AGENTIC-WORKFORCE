@@ -39,6 +39,7 @@ def test_every_table_has_forced_rls_and_a_tenant_column(admin_db):
     # A new table belongs here only if it is genuinely shared or is the tenant itself.
     assert {t["relname"] for t in tables if not t["tenant_owned"]} == {
         "billing_settings",
+        "notification_kinds",
         "payment_events",
         "permissions",
         "plans",
@@ -129,8 +130,34 @@ def fill(account, admin_db):
         " values (%s, 'profile_test', 'anthropic', 'x', %s)",
         (account.workspace, account.id),
     )
+    ids |= fill_schedule(account, admin_db, ids)
     admin_db.execute("select app.worker_record_usage()")
     return ids
+
+
+def fill_schedule(account, admin_db, ids):
+    """A day off, a schedule with a run, and a notification that goes out by email."""
+    account.add("/holidays", days=[{"day": "2031-12-25", "name": "Secret day"}])
+    schedule = account.add(
+        "/schedules",
+        name="Secret schedule",
+        trigger={"kind": "time", "every": "day", "at": "09:00"},
+        action={"kind": "agent_check"},
+    )["id"]
+    run = account.add(f"/schedules/{schedule}/runs")["id"]
+    admin_db.execute("update app.schedule_runs set check_at = null where id = %s", (run,))
+    choice = {"category": "tasks", "in_app": True, "email": "now"}
+    account.ws("PUT", "/notifications/preferences", json={"choices": [choice]})
+    admin_db.execute(
+        "insert into app.notification_policies values (%s, 'reports', 'off', false)",
+        (account.workspace,),
+    )
+    admin_db.execute(
+        "insert into app.notification_emails (tenant_id, user_id, summary_of, status)"
+        " values (%s, %s, '2026-01-01', 'failed')",
+        (account.workspace, account.id),
+    )
+    return {"schedule_id": schedule, "schedule_run_id": run, "day": "2031-12-25"}
 
 
 def fill_records(account, admin_db, ids):
@@ -566,6 +593,12 @@ def test_every_record_route_rejects_another_companys_ids(client, owner, sign_up,
         "/workflows/{workflow_id}/runs": {},
         "/connections/{connection_id}": {"name": "Taken"},
         "/support-access/{access_id}": {"decision": "approve"},
+        "/schedules/{schedule_id}": {
+            "name": "Taken",
+            "trigger": {"kind": "time", "every": "day", "at": "09:00"},
+            "action": {"kind": "agent_check"},
+        },
+        "/schedules/{schedule_id}/status": {"status": "paused"},
         "/issues/{issue_id}/resolve": {"action": "note", "note": "Taken"},
     }
     prefix = "/v1/workspaces/{workspace_id}"

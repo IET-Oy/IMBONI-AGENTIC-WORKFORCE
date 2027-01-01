@@ -86,7 +86,7 @@ def test_nothing_is_said_to_work_before_it_did(owner, stand_in):
     before = overview(owner)
     states = {c["code"]: c["status"] for c in before["connectors"]}
     assert before["connections"] == []
-    assert (states["gmail"], states["outlook"], states["send_email"]) == (
+    assert (states["gmail"], states["outlook"], states["invitations"]) == (
         "available",
         "needs_setup",
         "planned",
@@ -285,6 +285,7 @@ SETTINGS = {
     "xero": {"xero_tenant": "t-1"},
     "shopify": {"shop": "acme.myshopify.com", "header": "X-Shopify-Access-Token"},
     "rest_api": {"base_url": "https://api.example.com/v1", "test_path": "/status"},
+    "resend": {"sender": "news@acme.example"},
 }
 WORDS = {("slack", "messages"): "general", ("onedrive", "files"): "O'Hara"}
 
@@ -312,6 +313,9 @@ def test_every_action_of_every_connector_reads_the_expected_answers(services, na
             assert all(isinstance(v, str) for row in found for v in row.values())
 
     asyncio.run(work())
+    if connector.send:
+        assert not connector.actions  # nothing an AI employee could use
+        return
     # Reading only: a POST is a search, or a question to Shopify that isn't a change.
     for method, _, path, _, _, body in services.outside.asked:
         assert method == "GET" or path.endswith("/search") or "mutation" not in body["query"]

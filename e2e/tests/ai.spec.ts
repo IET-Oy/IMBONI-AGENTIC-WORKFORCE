@@ -72,7 +72,8 @@ test("an AI employee does a task, waits for approval and shows what it really di
   await healthy(page);
 
   await page.getByRole("button", { name: /^Notifications/ }).click();
-  await expect(dialog.getByRole("link")).toHaveCount(2);
+  // The approval, the message it wrote, the finished work, and the way to all of them.
+  await expect(dialog.getByRole("link")).toHaveCount(4);
   await healthy(page);
   await dialog.getByRole("button", { name: "Mark all as read" }).click();
   await expect(page.getByText("All marked as read")).toBeVisible();

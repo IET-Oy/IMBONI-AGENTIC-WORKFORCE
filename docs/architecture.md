@@ -228,6 +228,21 @@ A week is a round of the kind `week`, dated with its Sunday, and uses the steps 
 - **Archive** (`archive.py`): a report's author comes from `agent_versions` at the version that its run noted. Both tables refuse changes.
 - **Rights:** reports follow the rule of the daily reports (`reports.SEEN`), requests and approvals that of their own modules, and documents and records the database's row security. A role limited to a department is held to it in every query.
 
+## How schedules run
+
+1. `schedules` holds what should run and when. Triggers keep the built-in ones in step with the settings of reports, requests and workflows. Each change is a row in `schedule_versions`.
+2. The engine claims a schedule whose time has come, writes one row in `schedule_runs` for that moment and works out the next time with the company's calendar (`modules/tenancy/calendar.py`). The moment is unique for each schedule.
+3. Another claim carries the execution out (`modules/execution/schedules.py`). Reports, requests and workflows keep their own way of working and note their progress in the same table. Every change of state adds a row to `schedule_run_logs`.
+4. A failure waits longer each time, then the execution ends as failed and its owner is told. Once an hour, `engine_note_missed` writes down what should have run and didn't.
+
+Supabase Cron isn't used: it has one timezone for the whole database and knows no holidays. The reasons are in the [plan](plans/prompt-16-scheduler-and-notifications.md).
+
+## How notifications reach people
+
+Every module adds a row to `notifications`, in the same transaction as what it tells about. A trigger looks up the person's choice and the company's rule, and puts an email in `notification_emails` if one is wanted. The engine checks again right before sending: still a member, not read yet, connection switched on and tested. A repeat uses the same key. Where the service can't recognise a repeat and the answer got lost, the email ends as *not known* and isn't sent again.
+
+`modules/delivery` is the only code that sends them, through a connection in `modules/integrations` whose connector has `send`. Those connectors have no actions, so no AI employee can use them.
+
 ## How missing information is asked for
 
 1. `information_requirements` says what each department needs. The engine goes through a company every working morning, and right away when one of its lists changes, a file has been read or someone chooses *Look now*.

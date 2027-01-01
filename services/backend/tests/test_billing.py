@@ -776,6 +776,8 @@ def test_platform_health(staff):
     assert worker.run_once(role_url("imboni_worker"))
     states = {s["name"]: s for s in staff.call("GET", "/v1/reports/health").json()}
     assert set(states) == {
+        "emails",
+        "schedules",
         "database",
         "sign_in",
         "file_storage",

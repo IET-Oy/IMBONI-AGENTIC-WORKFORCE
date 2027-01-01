@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -10,7 +11,8 @@ from imboni.core.permissions import Permission
 from imboni.core.security import CurrentIdentity
 from imboni.modules.entitlements import service as entitlements
 from imboni.modules.entitlements.service import UsageRecord
-from imboni.modules.tenancy import invitations, members, workspaces
+from imboni.modules.tenancy import calendar, invitations, members, workspaces
+from imboni.modules.tenancy.calendar import Holiday, PublicHolidays, SaveHolidays
 from imboni.modules.tenancy.schemas import (
     CreatedInvitation,
     CreateInvitation,
@@ -71,6 +73,30 @@ async def deactivate_workspace(
     ctx: Annotated[WorkspaceContext, Depends(require(Permission.WORKSPACE_DEACTIVATE))],
 ) -> None:
     await workspaces.deactivate(ctx, body.company_name)
+
+
+@router.get("/workspaces/{workspace_id}/holidays", operation_id="listHolidays")
+async def list_holidays(ctx: Workspace) -> list[Holiday]:
+    return await calendar.list_holidays(ctx)
+
+
+@router.post("/workspaces/{workspace_id}/holidays", status_code=201, operation_id="addHolidays")
+async def add_holidays(body: SaveHolidays, ctx: CanUpdate) -> list[Holiday]:
+    return await calendar.add_holidays(ctx, body)
+
+
+@router.delete("/workspaces/{workspace_id}/holidays/{day}", operation_id="removeHoliday")
+async def remove_holiday(day: date, ctx: CanUpdate) -> list[Holiday]:
+    return await calendar.remove_holiday(ctx, day)
+
+
+@router.get("/workspaces/{workspace_id}/public-holidays", operation_id="listPublicHolidays")
+async def list_public_holidays(
+    ctx: CanUpdate,
+    country: Annotated[str, Query(pattern=r"^[A-Z]{2}$")],
+    year: Annotated[int, Query(ge=2020, le=2100)],
+) -> PublicHolidays:
+    return await calendar.public_holidays(ctx, country, year)
 
 
 @router.get("/workspaces/{workspace_id}/usage", operation_id="listUsage")

@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 
 from imboni.core.context import Workspace
 from imboni.modules.notifications import service
@@ -8,8 +10,10 @@ router = APIRouter(prefix="/v1/workspaces/{workspace_id}/notifications", tags=["
 
 
 @router.get("", operation_id="listNotifications")
-async def list_notifications(ctx: Workspace) -> Notifications:
-    return await service.latest(ctx)
+async def list_notifications(
+    ctx: Workspace, most: Annotated[int, Query(ge=1, le=100)] = 20
+) -> Notifications:
+    return await service.latest(ctx, most)
 
 
 @router.post("/read", operation_id="readNotifications")

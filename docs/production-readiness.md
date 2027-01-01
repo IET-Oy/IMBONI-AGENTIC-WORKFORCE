@@ -1,6 +1,6 @@
 # Production readiness report
 
-1 January 2027, after Prompt 15, the reporting centre.
+1 January 2027, after Prompt 16, scheduler and notifications.
 
 ## Verdict: not ready for production
 
@@ -88,7 +88,7 @@ One company API, two engines and the database shared one computer with four core
 
 ## Operational dashboard
 
-**Passed.** Platform administration, Health: both APIs, database, sign-in, file storage, engine, scheduled jobs, AI services, waiting work, answer times, errors with a reference, memory, processor and connections. All of it is measured, and what isn't known says so.
+**Passed.** Platform administration, Health: both APIs, database, sign-in, file storage, engine, scheduled jobs, schedules and emails in line, AI services, waiting work, answer times, errors with a reference, memory, processor and connections. All of it is measured, and what isn't known says so.
 
 ## Release documents
 
@@ -97,6 +97,6 @@ One company API, two engines and the database shared one computer with four core
 ## Other things that can wait, but not long
 
 - The GitHub repository is public.
-- Invitations, invoices and alerts are not sent by email.
+- Invitations and invoices are not sent by email. Notifications can be, once a company connects an email service. That has only been tried with stand-ins.
 - Refunds aren't recorded in Imboni.
 - Someone with an administrator's password could set up the second step before the administrator does. Do it on the first day.

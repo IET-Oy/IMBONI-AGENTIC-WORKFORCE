@@ -5422,6 +5422,8 @@
               "files",
               "workflows",
               "starts",
+              "schedules",
+              "emails",
               "removals",
               "virus_scanner"
             ],

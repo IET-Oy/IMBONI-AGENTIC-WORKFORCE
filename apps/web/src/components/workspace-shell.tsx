@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpenText, Bot, BriefcaseBusiness, Building2, CalendarRange, ChartNoAxesColumn, ChartNoAxesCombined, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Newspaper, Plug, Plus,
+  BellRing, BookOpenText, Bot, BriefcaseBusiness, Building2, CalendarClock, CalendarRange, ChartNoAxesColumn, ChartNoAxesCombined, FileText, Gauge, KeyRound, Scale, LayoutDashboard, ListTodo, CreditCard, MessagesSquare, Network, Newspaper, Plug, Plus,
   ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, ClipboardCheck, FileQuestion, FileSearch, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,6 +29,7 @@ const NAV: { label: string; items: Item[] }[] = [
       { path: "/weekly", label: "Weekly reports", icon: CalendarRange, needs: "reports.read" },
       { path: "/tasks", label: "Tasks", icon: ListTodo, needs: "tasks.read", primary: true },
       { path: "/workflows", label: "Workflows", icon: Workflow, needs: ["workflows.read", "workflows.run"] },
+      { path: "/schedules", label: "Schedules", icon: CalendarClock, needs: "workflows.read" },
       { path: "/work", label: "AI work", icon: BriefcaseBusiness, needs: "agents.read" },
       { path: "/approvals", label: "Approvals", icon: ShieldCheck, needs: "approvals.read", primary: true },
       { path: "/requests", label: "Requests", icon: FileQuestion },
@@ -54,6 +55,7 @@ const NAV: { label: string; items: Item[] }[] = [
       { path: "/governance", label: "Governance", icon: Scale, needs: "agents.read" },
       { path: "/ai", label: "AI settings", icon: SlidersHorizontal, needs: "ai.manage" },
       { path: "/integrations", label: "Integrations", icon: Plug },
+      { path: "/notifications", label: "Notifications", icon: BellRing },
       { path: "/audit", label: "Audit log", icon: ScrollText, needs: "audit.read" },
       { path: "/billing", label: "Billing", icon: CreditCard, needs: "billing.manage" },
       { path: "/settings", label: "Settings", icon: Settings },

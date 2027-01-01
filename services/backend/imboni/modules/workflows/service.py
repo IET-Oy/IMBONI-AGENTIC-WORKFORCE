@@ -16,6 +16,7 @@ from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.entitlements import service as entitlements
+from imboni.modules.tenancy import calendar
 from imboni.modules.workflows import checks, graph
 from imboni.modules.workflows.graph import Graph, Problem, ScheduleNode
 from imboni.modules.workflows.schedule import next_due
@@ -401,7 +402,7 @@ async def drop_waiting(scope: Scope, workflow_id: UUID) -> None:
 
 
 async def plan_next(ctx: WorkspaceContext, workflow_id: UUID, node: ScheduleNode) -> None:
-    due = next_due(node, datetime.now(UTC), *(await checks.company_time(ctx)))
+    due = next_due(node, datetime.now(UTC), await calendar.load(ctx))
     await ctx.conn.execute(
         "insert into app.workflow_starts (tenant_id, workflow_id, kind, due_at, check_at)"
         " values (%s, %s, 'schedule', %s, %s)",

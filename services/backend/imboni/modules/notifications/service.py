@@ -38,6 +38,12 @@ Kind = Literal[
     "information_escalated",
     "information_to_check",
     "information_back",
+    "agent_message",
+    "approval_needed",
+    "approval_decided",
+    "custom_report",
+    "schedule_failed",
+    "agents_attention",
 ]
 
 
@@ -52,6 +58,11 @@ class Notification(BaseModel):
     task_id: UUID | None
     workflow_run_id: UUID | None
     information_request_id: UUID | None
+    channel_id: UUID | None
+    approval_id: UUID | None
+    report_id: UUID | None
+    # The execution of a schedule that it came from.
+    schedule_run_id: UUID | None
     is_read: bool
     created_at: datetime
 
@@ -72,11 +83,15 @@ async def notify(
     task_id: UUID | None = None,
     workflow_run_id: UUID | None = None,
     information_request_id: UUID | None = None,
+    channel_id: UUID | None = None,
+    approval_id: UUID | None = None,
+    report_id: UUID | None = None,
 ) -> None:
+    """The database then applies the company's rules and the person's own choices."""
     await scope.conn.execute(
         "insert into app.notifications (tenant_id, user_id, kind, title, execution_id,"
-        " initiative_id, task_id, workflow_run_id, information_request_id)"
-        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " initiative_id, task_id, workflow_run_id, information_request_id, channel_id,"
+        " approval_id, report_id) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             scope.tenant_id,
             user_id,
@@ -87,25 +102,28 @@ async def notify(
             task_id,
             workflow_run_id,
             information_request_id,
+            channel_id,
+            approval_id,
+            report_id,
         ),
     )
 
 
-async def latest(ctx: WorkspaceContext) -> Notifications:
+async def latest(ctx: WorkspaceContext, most: int = 20) -> Notifications:
     unread = await fetch_one(
         ctx.conn,
         "select count(*) as n from app.notifications where tenant_id = %s and user_id = %s"
-        " and read_at is null",
+        " and read_at is null and in_app",
         (ctx.tenant_id, ctx.user_id),
     )
     rows = await fetch_all(
         ctx.conn,
         "select id, kind, title, execution_id, initiative_id, task_id, workflow_run_id,"
-        " information_request_id,"
+        " information_request_id, channel_id, approval_id, report_id, schedule_run_id,"
         " read_at is not null as is_read, created_at"
-        " from app.notifications where tenant_id = %s and user_id = %s"
-        " order by created_at desc limit 20",
-        (ctx.tenant_id, ctx.user_id),
+        " from app.notifications where tenant_id = %s and user_id = %s and in_app"
+        " order by created_at desc limit %s",
+        (ctx.tenant_id, ctx.user_id, most),
     )
     return Notifications.model_validate({"unread": unread and unread["n"], "items": rows})
 

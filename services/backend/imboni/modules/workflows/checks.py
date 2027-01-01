@@ -5,9 +5,10 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from imboni.core.context import WorkspaceContext
-from imboni.core.db import fetch_all, fetch_one
+from imboni.core.db import fetch_all
 from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
+from imboni.modules.tenancy import calendar
 from imboni.modules.workflows.graph import (
     AgentNode,
     ApprovalNode,
@@ -37,16 +38,6 @@ async def _known(ctx: WorkspaceContext, query: str, ids: set[UUID]) -> set[UUID]
         return set()
     rows = await fetch_all(ctx.conn, query, (ctx.tenant_id, list(ids)))
     return {row["id"] for row in rows}
-
-
-async def company_time(ctx: WorkspaceContext) -> tuple[str, list[int]]:
-    row = await fetch_one(
-        ctx.conn,
-        "select timezone, working_days from app.company_settings where tenant_id = %s",
-        (ctx.tenant_id,),
-    )
-    assert row is not None  # noqa: S101 - every company has settings
-    return row["timezone"], row["working_days"]
 
 
 def _references(node: Node) -> dict[str, UUID | None]:
@@ -126,7 +117,7 @@ async def problems(ctx: WorkspaceContext, graph: Graph) -> list[Problem]:
                 )
         if isinstance(node, ScheduleNode):
             try:
-                next_due(node, datetime.now(UTC), *(await company_time(ctx)))
+                next_due(node, datetime.now(UTC), await calendar.load(ctx))
             except AppError as exc:
                 if node.every != "week" or node.weekdays:
                     found.append(Problem(node_id=node.id, message=exc.message))

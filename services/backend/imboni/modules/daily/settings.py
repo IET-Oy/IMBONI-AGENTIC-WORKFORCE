@@ -61,8 +61,10 @@ async def get(ctx: WorkspaceContext) -> DailySettings:
           left join lateral (
             select d::date as day, (d::date + s.report_time) at time zone c.timezone as at
             from generate_series((now() at time zone c.timezone)::date,
-              (now() at time zone c.timezone)::date + 8, interval '1 day') d
+              (now() at time zone c.timezone)::date + 60, interval '1 day') d
             where s.enabled and extract(isodow from d)::smallint = any (s.days)
+              and not exists (select from app.company_holidays h
+                where h.tenant_id = s.tenant_id and h.day = d::date)
               and (d::date + s.report_time) at time zone c.timezone > now()
               and not exists (select from app.report_rounds r where r.tenant_id = s.tenant_id
                 and r.report_date = d::date)

@@ -13,6 +13,7 @@ from imboni.modules.information.looking import last_period
 from imboni.modules.records.defaults import REGISTERS
 from imboni.modules.records.fields import Field
 from imboni.modules.requirements.defaults import REQUIREMENTS
+from imboni.modules.tenancy.calendar import Calendar
 from imboni.modules.workforce.default_agents import AGENTS
 from imboni.modules.workforce.defaults import DEPARTMENTS
 from tests.stand_in import Say, result, verdict
@@ -572,7 +573,7 @@ def test_what_a_file_says(words, kind, value, same):
 
 def test_periods():
     def last(day, frequency, every=None, since=date(2026, 1, 1)):
-        span = last_period(day, frequency, every, since, [1, 2, 3, 4, 5])
+        span = last_period(day, frequency, every, since, Calendar("UTC", [1, 2, 3, 4, 5]))
         return span and (span.key, span.start, span.end)
 
     monday = date(2027, 1, 4)

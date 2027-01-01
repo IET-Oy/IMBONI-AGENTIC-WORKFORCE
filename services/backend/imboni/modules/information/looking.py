@@ -20,6 +20,8 @@ from imboni.modules.information.requests import LENGTH, WAITING, New, Result, no
 from imboni.modules.intelligence.connections import AI
 from imboni.modules.records.fields import Field
 from imboni.modules.requirements.service import ASKS
+from imboni.modules.tenancy import ledger
+from imboni.modules.tenancy.calendar import Calendar
 
 # At most this many files are read before others have their turn.
 CHECKS_AT_ONCE = 5
@@ -90,11 +92,14 @@ async def _today(ctx: WorkspaceContext) -> dict[str, Any]:
         ctx.conn,
         """
         select s.*, c.working_days, n.now::date as today, now() as at,
-          extract(isodow from n.now)::int = any (c.working_days) as works_today,
+          array(select h.day from app.company_holidays h where h.tenant_id = s.tenant_id)
+            as holidays, app.is_working_day(s.tenant_id, n.now::date) as works_today,
+          (n.now::date + c.work_start) at time zone c.timezone as this_morning,
           n.now::time >= c.work_start as has_begun, c.timezone,
-          (select min((d::date + c.work_start) at time zone c.timezone)
-            from generate_series(n.now::date, n.now::date + 8, interval '1 day') d
-            where extract(isodow from d)::int = any (c.working_days)
+          (select coalesce(min((d::date + c.work_start) at time zone c.timezone),
+              now() + interval '1 day')
+            from generate_series(n.now::date, n.now::date + 60, interval '1 day') d
+            where app.is_working_day(s.tenant_id, d::date)
               and (d::date + c.work_start) at time zone c.timezone > now()) as next_morning
         from app.information_settings s join app.company_settings c on c.tenant_id = s.tenant_id
           cross join lateral (select now() at time zone c.timezone as now) n
@@ -121,13 +126,13 @@ def last_period(
     frequency: str,
     every: int | None,
     since: date,
-    working_days: list[int],
+    days: Calendar,
 ) -> Span | None:
     """The latest one that is over. What ended before people were asked at all doesn't count."""
     if frequency == "daily":
         # Since the last working day, so that Monday looks at the weekend too.
         end = start = today - timedelta(days=1)
-        while start.isoweekday() not in working_days:
+        while not days.works(start):
             start -= timedelta(days=1)
         span = Span(start.isoformat(), start.isoformat(), start, end)
     elif frequency == "weekly":
@@ -170,13 +175,16 @@ class _Look:
     def __init__(self, ctx: WorkspaceContext, day: dict[str, Any]) -> None:
         self.ctx, self.day = ctx, day
         self.today: date = day["today"]
+        self.days = Calendar(day["timezone"], day["working_days"], frozenset(day["holidays"]))
         # How many new requests each person has had today.
         self.had: Counter[UUID] = Counter()
+        self.asked = 0
 
     async def all(self, lease: datetime) -> list[tuple[Case, datetime]]:
         day = self.day
         working = day["look_now"] or (day["works_today"] and day["has_begun"])
         full = day["enabled"] and (day["look_now"] or (working and day["looked_on"] < self.today))
+        run_id = await self._begin() if full else None
         await self._settle()
         if day["enabled"]:
             await self._gaps(full)
@@ -197,7 +205,20 @@ class _Look:
                 "tenant": self.ctx.tenant_id,
             },
         )
+        if run_id:
+            await ledger.finish(self.ctx, run_id, f"Asked for {self.asked} new")
         return cases
+
+    async def _begin(self) -> UUID | None:
+        """A record for this morning, or for the person who wanted it now."""
+        await ledger.note_missed_looks(self.ctx)
+        morning = self.day["works_today"] and self.day["has_begun"]
+        asked = self.day["looked_on"] >= self.today or not morning
+        run_id = await ledger.begin_look(
+            self.ctx, self.day["at"] if asked else self.day["this_morning"], asked=asked
+        )
+        await ledger.belongs_to(self.ctx, run_id)
+        return run_id
 
     # What is missing ------------------------------------------------------------------------
 
@@ -287,9 +308,7 @@ class _Look:
         await self._ask(need, span.key, f"{need['title']}: {span.label}", file=file)
 
     def _last_period(self, day: date, need: Any) -> Span | None:
-        return last_period(
-            day, need["frequency"], need["every_days"], need["since"], self.day["working_days"]
-        )
+        return last_period(day, need["frequency"], need["every_days"], need["since"], self.days)
 
     async def _happened(self, need: dict[str, Any], span: Span) -> bool:
         """Something new in the list. Keeping it up to date also counts when it is done late."""
@@ -386,10 +405,7 @@ class _Look:
 
     def _due(self, days: int) -> date:
         """Never on a day off."""
-        due = self.today + timedelta(days=days)
-        while due.isoweekday() not in self.day["working_days"]:
-            due += timedelta(days=1)
-        return due
+        return self.days.working(self.today + timedelta(days=days))
 
     async def _ask(
         self, need: dict[str, Any], key: str, title: str, *, file: UUID | None, **more: Any
@@ -415,6 +431,7 @@ class _Look:
         )
         if request_id and file is None:
             self.had[need["asked"]] += 1
+            self.asked += 1
             await tell(self.ctx, need["asked"], "information_needed", title, request_id)
 
     # What is no longer missing --------------------------------------------------------------

@@ -1,6 +1,6 @@
 # What works today
 
-Updated 2027-01-01, after Prompt 15 (reporting centre). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
+Updated 2027-01-01, after Prompt 16 (scheduler and notifications). **Imboni is not ready for production.** Why, point by point: [readiness report](production-readiness.md).
 
 ## Company app
 
@@ -46,7 +46,7 @@ All 16 department managers, CHIEF and CYRA are in every new company, as drafts t
 | Records of each department, such as invoices, leave, leads, suppliers, assets | Implemented: 29 lists to start with, and a company can make its own. They aren't connected to accounting, payroll or other systems |
 | Systems for security work, with an end date | Implemented. For a website, CYRA sees whether it answers, its certificate and its protections. **Tried with a stand-in website only** |
 | Scanning for weaknesses, watching networks or devices, changing security settings | **Unavailable**. CYRA works from the reports and files it is given, and can propose changes that a person carries out |
-| Reports "every month" and similar | The profile says what is due. To get one by itself, the company sets up a workflow with a schedule. Daily and weekly reports come by themselves, see below |
+| Reports "every month" and similar | The profile says what is due. To get one by itself, the company sets up a schedule. Daily and weekly reports come by themselves, see below |
 | Notice under JUSTUS's work that it isn't legal advice | Implemented by the server, and can be changed |
 
 A company that existed before gets the lists with *Add missing defaults* on the Records page. Its AI employees keep their profiles until someone chooses *Restore default*.
@@ -65,7 +65,8 @@ Tested with all 16 department managers, CYRA and CHIEF at once. **The AI in thos
 | Contradictions between a report and the records | Implemented as fixed comparisons. The Chief of Staff can add what it notices |
 | Asking the author, giving it a task, approving or rejecting a recommendation | Implemented. Approving carries nothing out |
 | Earlier reports and trends | Implemented |
-| Public holidays, reports by email | **Unavailable** |
+| Holidays and other days off | Implemented: no daily report is due on them |
+| The report itself by email | **Unavailable**. An email can say that it is ready |
 
 One full round is up to 18 pieces of AI work, which count towards the plan's daily limit. A department without an active manager is shown as missing.
 
@@ -104,6 +105,25 @@ One place for the CEO, in the menu under Work.
 
 The tests use a script in place of a real AI. They prove what is counted and shown, not how good a report is.
 
+## Schedules and notifications
+
+Tested with two engines at once, crashes, summer time, holidays and services that are away. **The email services in those tests were stand-ins. No email has reached a real inbox yet**, and the AI was a script.
+
+| Feature | Status |
+|---|---|
+| One page with everything that runs by itself: when, next time, last result | Implemented |
+| Own schedules: hourly, daily, weekly, monthly, quarterly, every few days, or when something happens | Implemented. They make a task for a person or an AI employee, a company report, or a check of the AI employees |
+| Timezone, working days, holidays and other days off for each company | Implemented. Public holidays come from a public list, to be confirmed by a person |
+| Record of each execution: planned and real time, timezone, version, AI employee, repeats, result, who was told, errors, log | Implemented, also for reports, requests and workflows |
+| Repeats with longer waits, going on after a crash, nothing twice | Implemented |
+| Missed times | Implemented: written down, and made up for once where chosen |
+| Pause, resume, change, switch off, run now, versions | Implemented. Built-in schedules are changed in their own settings |
+| Notifications in the app: messages of AI employees, requests, reminders, overdue work, reports, approvals, failures, passing on | Implemented |
+| Choices for each person, rules for the company | Implemented |
+| By email, at once or as a daily summary | Built, **awaiting credentials** |
+| Knowing whether an email arrived or was read | **Unavailable**. *Sent* means that the service took it |
+| Text messages, push messages | **Unavailable** |
+
 ## Asking for missing information
 
 Tested from the missing receipt to the changed entry, in the browser too. **The AI that read the files was a script**, so how well a real model judges a file is not known yet. The fixed rules don't depend on it.
@@ -114,7 +134,7 @@ Tested from the missing receipt to the changed entry, in the browser too. **The 
 | Noticing what is missing, late or out of date, and asking without being told | Implemented, every working morning, when a list changes, and with *Look now* |
 | Looking in the company's records and library first | Implemented. A file in the library is found by its name, then checked like any other |
 | Looking in connected outside services first | **Unavailable** here. An AI employee can look there during its own work |
-| Reminders, passing on to the supervisor and then the CEO | Implemented, in the app. **Not by email** |
+| Reminders, passing on to the supervisor and then the CEO | Implemented, in the app, and by email where chosen |
 | Giving the file from the message or the request | Implemented |
 | Checking a file | Implemented: fixed rules, then the AI employee, or a person where the company wants one. Scans depend on text recognition |
 | Changing the entry afterwards | Implemented. Alone only if the AI employee has the highest independence for records, otherwise a person confirms |
@@ -166,7 +186,7 @@ A company that existed before gets the defaults with *Add missing defaults* unde
 | Showing whether the log was changed | Implemented as a chain of seals with a check code. Someone with full control of the database could rebuild the whole chain, so keep a code outside Imboni |
 | KPIs that Imboni counts itself, and KPIs whose results people record with their source | Implemented |
 | Performance of the company, a department or an AI employee: dates, comparison, charts, records behind each figure, alerts | Implemented, from real records only. Without data there is no figure |
-| Alerts by email, and figures from outside systems such as revenue | **Unavailable**. People can record such figures as KPI results |
+| Figures from outside systems such as revenue | **Unavailable**. People can record them as KPI results |
 
 ## Knowledge
 
@@ -186,7 +206,7 @@ A company that existed before gets the defaults with *Add missing defaults* unde
 
 ## Integrations
 
-**No real service has been connected yet.** All 15 connectors were tested against a strict stand-in. What they send follows the services' published formats, but only a real sign-in proves that they work. They **only read**.
+**No real service has been connected yet.** All 18 connectors were tested against a strict stand-in. What they send follows the services' published formats, but only a real sign-in proves that they work. They **only read**, except the three that send notifications.
 
 | Service | What is needed |
 |---|---|
@@ -194,7 +214,9 @@ A company that existed before gets the defaults with *Add missing defaults* unde
 | Gmail, Google Calendar, Google Drive | **Waiting for setup**: IET registers Imboni at Google. Reading Gmail and Drive also needs Google's app verification before customers can use it |
 | Outlook, Microsoft Calendar, Teams, OneDrive | **Waiting for setup**: IET registers Imboni at Microsoft |
 | Slack, Salesforce, QuickBooks Online, Xero | **Waiting for setup**: IET registers Imboni at each |
-| Sending email and invitations, changing CRM and shop records, built-in n8n | **Unavailable**, listed as planned |
+| Resend, for sending notifications | **Awaiting credentials**: the company enters its own key and a sender on its own domain. Written from knowledge of its interface, because its pages could not be read here |
+| Gmail and Outlook, for sending notifications | **Waiting for setup**, as above, with permission to send |
+| Email written by AI employees, calendar invitations, changing CRM and shop records, built-in n8n | **Unavailable**, listed as planned |
 
 Sign-in, keys, tests, log, choosing AI employees and disconnecting are implemented for all of them.
 
@@ -206,13 +228,14 @@ Tested end to end, including two AI employees, an approval, a pause, a crash and
 |---|---|
 | Tasks for people and AI employees: projects, priority, dates, subtasks, waiting for other tasks, files, results, comments with replies, progress, history | Implemented |
 | Approval of a finished task by someone else | Implemented |
-| Overdue tasks: the owner is told, later the manager | Implemented, inside the app. No emails |
+| Overdue tasks: the owner is told, later the manager | Implemented, in the app, and by email where chosen |
 | Workflow builder: 13 kinds of steps, drag and drop, keyboard, and a list view for touch and screen readers | Implemented |
 | Checking, versions, activating, switching off | Implemented |
 | Starting by hand, on a schedule, by an event in Imboni, or by an AI employee | Implemented |
 | Running: checkpoints, automatic repeats, pause, stop, try again, time and cost limits | Implemented |
 | Dashboard, runs, steps, costs, log | Implemented. AI costs are estimates |
 | Sending to outside addresses | Built, **not tried with a real system** |
+| Days off in workflow schedules | Implemented, with *working days only* |
 | Incoming webhooks, email and calendar steps, repeating steps for each item of a list | **Unavailable** |
 
 ## Chief of Staff

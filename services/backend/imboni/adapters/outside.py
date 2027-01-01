@@ -26,9 +26,11 @@ _STATUS: dict[int, Reason] = {401: "rejected", 403: "not_allowed", 404: "missing
 class OutsideError(Exception):
     """Holds none of the service's own words: those can describe the account or repeat a key."""
 
-    def __init__(self, reason: Reason, host: str) -> None:
+    def __init__(self, reason: Reason, host: str, *, maybe_done: bool = False) -> None:
         super().__init__(_MESSAGES[reason].format(host=host))
         self.reason = reason
+        # The service may have done what was asked, although it didn't say so.
+        self.maybe_done = maybe_done
 
 
 class Outside:
@@ -82,14 +84,15 @@ class Outside:
                 async for chunk in response.aiter_bytes():
                     answer += chunk
                     if len(answer) > _LONGEST:
-                        raise OutsideError("unexpected", host)
+                        raise OutsideError("unexpected", host, maybe_done=True)
         except (httpx.HTTPError, TimeoutError) as exc:
-            raise OutsideError("unreachable", host) from exc
+            never = isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout)
+            raise OutsideError("unreachable", host, maybe_done=not never) from exc
         if response.status_code >= 500:
-            raise OutsideError("unreachable", host)
+            raise OutsideError("unreachable", host, maybe_done=True)
         if not response.is_success:
             raise OutsideError(_STATUS.get(response.status_code, "unexpected"), host)
         try:
             return json.loads(answer) if answer else {}
         except ValueError as exc:
-            raise OutsideError("unexpected", host) from exc
+            raise OutsideError("unexpected", host, maybe_done=True) from exc

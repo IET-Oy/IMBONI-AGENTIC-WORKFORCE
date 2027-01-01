@@ -1,17 +1,21 @@
 """The services a company can connect, and exactly what Imboni does with each.
 
-Every action only reads. A new connector is one entry here: how to sign in, how to learn
+Every action only reads. Three connectors send email
+instead, for notifications only. A new connector is one entry here: how to sign in, how to learn
 whose account it is, and its actions. Endpoints were taken from each service's own SDK or API
 description where one was at hand, on 30 December 2026. None was tried against the real
 service from here, which is why a connection only counts as working after its own test."""
 
 import asyncio
+import base64
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage
 from typing import Any, Literal
 from urllib.parse import quote, urlsplit
+from uuid import uuid4
 
 from imboni.adapters.outside import Outside, OutsideError
 from imboni.adapters.webhooks import BadAddress, host_of
@@ -34,8 +38,10 @@ class Account:
     async def get(self, url: str, **query: str) -> Any:
         return await self.outside.call("GET", url, query=query, headers=self.headers())
 
-    async def post(self, url: str, body: Any) -> Any:
-        return await self.outside.call("POST", url, body=body, headers=self.headers())
+    async def post(self, url: str, body: Any, **headers: str) -> Any:
+        return await self.outside.call(
+            "POST", url, body=body, headers={**self.headers(), **headers}
+        )
 
     def headers(self) -> dict[str, str]:
         name = self.settings.get("header") or "Authorization"
@@ -61,6 +67,15 @@ class Action:
     # What the words mean for this action.
     asks_for: str
     run: Callable[[Account, str], Awaitable[list[Item]]]
+
+
+@dataclass(frozen=True)
+class Email:
+    to: str
+    subject: str
+    text: str
+    # The same for every try, so that a service that looks at it sends it once.
+    key: str
 
 
 @dataclass(frozen=True)
@@ -101,6 +116,10 @@ class Connector:
     clean: Callable[[dict[str, str]], dict[str, str]] = lambda values: values
     # Turns saved credentials into a short-lived token, for services that work that way.
     exchange: Callable[[Outside, dict[str, str]], Awaitable[tuple[str, int]]] | None = None
+    # Only for Imboni's own notifications. AI employees can't use it.
+    send: Callable[[Account, Email], Awaitable[None]] | None = None
+    # The service recognises a repeated email, so trying again is safe.
+    sends_once: bool = False
 
 
 def _text(value: Any, most: int = 500) -> str:
@@ -647,6 +666,66 @@ async def _api_get(account: Account, words: str) -> list[Item]:
 # The registry -------------------------------------------------------------------------
 
 _SECRET = "Kept encrypted. It is never shown again."  # noqa: S105 - a help text
+# Sending email -----------------------------------------------------------------------------
+
+
+async def _google_who(account: Account) -> Identity:
+    answer = await account.get("https://www.googleapis.com/oauth2/v2/userinfo")
+    return Identity(answer["email"])
+
+
+async def _gmail_send(account: Account, email: Email) -> None:
+    letter = EmailMessage()
+    letter["To"], letter["Subject"] = email.to, email.subject
+    letter.set_content(email.text)
+    raw = base64.urlsafe_b64encode(letter.as_bytes()).decode()
+    await account.post(f"{_GMAIL}/messages/send", {"raw": raw})
+
+
+async def _outlook_send(account: Account, email: Email) -> None:
+    await account.post(
+        f"{_GRAPH}/sendMail",
+        {
+            "message": {
+                "subject": email.subject,
+                "body": {"contentType": "Text", "content": email.text},
+                "toRecipients": [{"emailAddress": {"address": email.to}}],
+            }
+        },
+    )
+
+
+async def _resend_send(account: Account, email: Email) -> None:
+    answer = await account.post(
+        "https://api.resend.com/emails",
+        {
+            "from": account.settings["sender"],
+            "to": [email.to],
+            "subject": email.subject,
+            "text": email.text,
+        },
+        **{"Idempotency-Key": email.key},
+    )
+    if not answer.get("id"):
+        raise OutsideError("unexpected", "Resend", maybe_done=True)
+
+
+async def _resend_who(account: Account) -> Identity:
+    """Its keys can be limited to sending, so the only way to check one is to send. This is the
+    address that Resend keeps for tests."""
+    await _resend_send(
+        account,
+        Email("delivered@resend.dev", "Imboni is connected", "Nothing to do.", str(uuid4())),
+    )
+    return Identity(account.settings["sender"])
+
+
+def _clean_resend(values: dict[str, str]) -> dict[str, str]:
+    if not re.fullmatch(r"[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+", values["sender"]):
+        raise ValueError("Enter one email address as the sender.")
+    return values
+
+
 CONNECTORS: dict[str, Connector] = {
     c.code: c
     for c in (
@@ -890,6 +969,46 @@ CONNECTORS: dict[str, Connector] = {
                 Field("key", "Key", _SECRET, secret=True),
             ),
             clean=_clean_api,
+        ),
+        Connector(
+            "resend",
+            "Resend",
+            "email",
+            "Sends Imboni's notifications as emails from your own domain.",
+            _resend_who,
+            (),
+            "Send emails from the address you enter. AI employees can't use it.",
+            fields=(
+                Field("sender", "Sender", "An address on a domain you verified at Resend"),
+                Field("key", "API key", _SECRET, secret=True),
+            ),
+            clean=_clean_resend,
+            send=_resend_send,
+            sends_once=True,
+        ),
+        Connector(
+            "gmail_send",
+            "Gmail for notifications",
+            "email",
+            "Sends Imboni's notifications from one Google account.",
+            _google_who,
+            (),
+            "Send emails as the account you sign in with. It can't read any."
+            " AI employees can't use it.",
+            _google("gmail.send", "userinfo.email"),
+            send=_gmail_send,
+        ),
+        Connector(
+            "outlook_send",
+            "Outlook for notifications",
+            "email",
+            "Sends Imboni's notifications from one Microsoft account.",
+            _graph_who,
+            (),
+            "Send emails as the account you sign in with. It can't read any."
+            " AI employees can't use it.",
+            _microsoft("Mail.Send"),
+            send=_outlook_send,
         ),
     )
 }

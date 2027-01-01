@@ -11,6 +11,7 @@ import logging
 import signal
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import LiteralString
+from uuid import UUID
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -30,10 +31,13 @@ from imboni.core.db import (
 )
 from imboni.core.errors import AppError
 from imboni.core.monitoring import EVERY_SECONDS, Monitor
+from imboni.modules.delivery.service import EmailClaim, send
 from imboni.modules.execution.coordinator import InitiativeClaim, coordinate
 from imboni.modules.execution.flows import RunClaim, move
 from imboni.modules.execution.rounds import RoundClaim, move_round
 from imboni.modules.execution.runner import give_back, run_claim
+from imboni.modules.execution.schedules import ScheduleClaim, ScheduleRunClaim, plan
+from imboni.modules.execution.schedules import run as run_schedule
 from imboni.modules.execution.session import Claim, SystemSession
 from imboni.modules.execution.starts import StartClaim, begin
 from imboni.modules.information.looking import InformationClaim
@@ -56,6 +60,7 @@ DUTIES: dict[str, LiteralString] = {
     "engine_overdue_tasks": "select app.engine_overdue_tasks()",
     "engine_report_days": "select app.engine_open_report_rounds()",
     "engine_report_weeks": "select app.engine_open_report_weeks()",
+    "engine_missed": "select app.engine_note_missed()",
     "engine_retention": "select app.engine_apply_retention()",
 }
 
@@ -106,6 +111,9 @@ class Engine:
             # Two, so that a slow receiver outside doesn't hold up every other workflow.
             for _ in range(2):
                 group.create_task(self._forever(self.move_workflow_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.plan_schedule_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.run_schedule_once, IDLE_SECONDS))
+            group.create_task(self._forever(self.mail_once, IDLE_SECONDS))
             group.create_task(self._forever(self.read_once, IDLE_SECONDS))
             group.create_task(self._forever(self.index_once, IDLE_SECONDS))
             group.create_task(self._forever(self.remove_file_once, IDLE_SECONDS))
@@ -217,7 +225,9 @@ class Engine:
             row = await fetch_one(conn, "select * from app.engine_claim_report_round()")
         if row is None:
             return False
-        await move_round(self._data, RoundClaim(**row), self._ai)
+        claim = RoundClaim(**row)
+        async with self._on_the_record("p_round", claim.round_id):
+            await move_round(self._data, claim, self._ai)
         return True
 
     # Missing information ---------------------------------------------------------------
@@ -229,7 +239,57 @@ class Engine:
             row = await fetch_one(conn, "select * from app.engine_claim_information()")
         if row is None:
             return False
-        await look_for_information(self._data, InformationClaim(**row), self._ai)
+        claim = InformationClaim(**row)
+        async with self._on_the_record("p_information", claim.tenant_id):
+            await look_for_information(self._data, claim, self._ai)
+        return True
+
+    # Schedules -------------------------------------------------------------------------
+
+    @contextlib.asynccontextmanager
+    async def _on_the_record(self, what: str, which: UUID) -> AsyncIterator[None]:
+        """If this breaks, its transaction is undone. That it was tried is kept all the same."""
+        try:
+            yield
+        except (psycopg.OperationalError, PoolTimeout):
+            raise  # the database is away, and would not take the note either
+        except Exception as exc:
+            ids = {"p_round": None, "p_information": None, "p_run": None, what: which}
+            async with self._queue.connection() as conn:
+                await conn.execute(
+                    "select app.engine_note_schedule_failure(%(p_round)s, %(p_information)s,"
+                    " %(p_run)s, %(error)s)",
+                    {**ids, "error": f"Something broke inside Imboni ({type(exc).__name__})."},
+                )
+            raise
+
+    async def plan_schedule_once(self) -> bool:
+        """Write down what one schedule has to do now, and when it is due next."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_schedule()")
+        if row is None:
+            return False
+        await plan(self._data, ScheduleClaim(**row))
+        return True
+
+    async def run_schedule_once(self) -> bool:
+        """Do one thing that a schedule asks for, or see how its work is going."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_schedule_run()")
+        if row is None:
+            return False
+        claim = ScheduleRunClaim(**row)
+        async with self._on_the_record("p_run", claim.run_id):
+            await run_schedule(self._data, claim, self._ai)
+        return True
+
+    async def mail_once(self) -> bool:
+        """Send one notification or summary by email."""
+        async with self._queue.connection() as conn:
+            row = await fetch_one(conn, "select * from app.engine_claim_email()")
+        if row is None:
+            return False
+        await send(self._data, EmailClaim(**row), self._services, self._settings.web_origin)
         return True
 
     # Workflows -------------------------------------------------------------------------

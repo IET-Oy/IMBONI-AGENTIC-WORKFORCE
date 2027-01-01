@@ -25,6 +25,7 @@ from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
 from imboni.modules.governance import policies
 from imboni.modules.governance.policies import Decider, authority
+from imboni.modules.notifications.service import notify
 from imboni.modules.workforce import departments
 from imboni.modules.workforce.catalogue import ACTION_TYPES, RISKS, ActionType, Risk, sensitive
 
@@ -362,24 +363,24 @@ async def _check_revision(ctx: WorkspaceContext, body: RequestApproval) -> None:
 async def request(ctx: WorkspaceContext, body: RequestApproval) -> ApprovalDetail:
     await departments.require_open(ctx, body.department_id)
     await _check_revision(ctx, body)
-    return await get(
+    approval_id = await _ask(
         ctx,
-        await _ask(
-            ctx,
-            title=body.title,
-            details=body.details,
-            department_id=body.department_id,
-            requester_may_decide=False,
-            about=About(
-                action_type=body.action_type,
-                impact=body.impact,
-                amount=body.amount,
-                currency=body.currency,
-                needs_person=sensitive(body.action_type),
-            ),
-            revises_id=body.revises_id,
+        title=body.title,
+        details=body.details,
+        department_id=body.department_id,
+        requester_may_decide=False,
+        about=About(
+            action_type=body.action_type,
+            impact=body.impact,
+            amount=body.amount,
+            currency=body.currency,
+            needs_person=sensitive(body.action_type),
         ),
+        revises_id=body.revises_id,
     )
+    for user_id in await people_to_ask(ctx, approval_id, set()):
+        await notify(ctx, user_id, "approval_needed", body.title, approval_id=approval_id)
+    return await get(ctx, approval_id)
 
 
 async def _pending(ctx: WorkspaceContext, approval_id: UUID) -> ApprovalDetail:
@@ -390,6 +391,9 @@ async def _pending(ctx: WorkspaceContext, approval_id: UUID) -> ApprovalDetail:
             409, "already_decided", f"This request is already {said or approval.status}."
         )
     return approval
+
+
+_SAID = {"approved": "Approved", "rejected": "Rejected", "changes_requested": "Changes needed"}
 
 
 async def decide(ctx: WorkspaceContext, approval_id: UUID, body: DecideApproval) -> ApprovalDetail:
@@ -430,6 +434,16 @@ async def decide(ctx: WorkspaceContext, approval_id: UUID, body: DecideApproval)
     )
     if not waits:
         await _record_task(ctx, approval)
+        row = await _row(ctx, approval_id)
+        # A run or a workflow goes on by itself, and tells what came of it.
+        if row["agent_id"] is None and row["requested_by"] != ctx.user_id:
+            await notify(
+                ctx,
+                row["requested_by"],
+                "approval_decided",
+                f"{_SAID[body.decision]}: {approval.title}",
+                approval_id=approval_id,
+            )
     return await get(ctx, approval_id)
 
 

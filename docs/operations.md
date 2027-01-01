@@ -65,6 +65,7 @@ Settings ending in `_TEST_SERVER` replace real services with a stand-in. Never s
 | *Read from memory* under 99% for a day | Larger database |
 | *Virus scanner* isn't running | Restart it and look at its memory. Uploads fail until then. Don't switch the check off to get around it |
 | A company's audit log says a virus was refused or found | Tell the company who uploaded it, so that they check that computer. The file was not stored, or can't be opened any more |
+| *Scheduled work in line* or *Notification emails in line* grows | Check that the engine runs. The company sees the reason for each on its pages Schedules and Notifications |
 | A job *fails* | Its name and error are on the page. All jobs are safe to run again |
 
 **How much it carries.** On a computer with four processor cores, one company API answered about 230 requests a second. With 60 people using the app at once, half of the answers took 13 ms and 95 of 100 took under 120 ms. The hosted machines are smaller and further from the database, so measure there: `python -m tests.load`.

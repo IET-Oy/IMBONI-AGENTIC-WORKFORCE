@@ -146,6 +146,10 @@ _ANSWERS: dict[tuple[str, str], Any] = {
     ("gmail.googleapis.com", "/gmail/v1/users/me/profile"): {"emailAddress": "ada@example.com"},
     ("gmail.googleapis.com", "/gmail/v1/users/me/messages"): {"messages": [{"id": "m1"}]},
     ("gmail.googleapis.com", "/gmail/v1/users/me/messages/m1"): _EMAIL,
+    ("gmail.googleapis.com", "/gmail/v1/users/me/messages/send"): {"id": "m2"},
+    ("www.googleapis.com", "/oauth2/v2/userinfo"): {"email": "ada@example.com"},
+    ("graph.microsoft.com", "/v1.0/me/sendMail"): {},
+    ("api.resend.com", "/emails"): {"id": "e1"},
     ("www.googleapis.com", "/calendar/v3/calendars/primary/events"): {
         "summary": "ada@example.com",
         "items": [

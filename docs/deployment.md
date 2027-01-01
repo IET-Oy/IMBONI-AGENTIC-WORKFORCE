@@ -1,6 +1,6 @@
 # Test deployment
 
-Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all eighteen migrations, up to the reporting centre, checked against the files on 1 January 2027. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
+Status: **only the database exists.** The Supabase project `imboni-ai-workforce-test` (Frankfurt, Free plan) holds all eighteen migrations, up to the reporting centre, checked against the files on 1 January 2027. The nineteenth, `20270104090000_scheduler_and_notifications.sql`, **is not applied yet**. It has no users, and the database roles have no passwords yet. Nothing has run on Render or Vercel.
 
 | Part | Where | File |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ The backend is an ordinary container image, so another container host works too:
 
 10. **Virus scanner.** On the Health page the virus scanner has to be running. Then upload the [harmless test file](https://www.eicar.org/download-anti-malware-testfile/) under Documents: it has to be refused.
 11. **Check the visitor's address.** `CLIENT_ADDRESS_HEADER` is set to the header that Render's front is known to use. Not tried yet: send more than 60 requests a minute with a false sign-in from one connection, and check that a second connection still gets in.
+12. **Email for notifications.** In the company app, under Integrations, connect Resend with a key and a sender on a domain verified there. Test it: a real email has to arrive. Then switch it on under Notifications > Company.
 12. **Backups and a watcher.** Set both up before the first customer: see [operations](operations.md).
 
 ## Connecting outside services

@@ -11,7 +11,8 @@ from imboni.core.errors import AppError
 from imboni.core.permissions import Permission
 from imboni.modules.execution.flows import as_requester
 from imboni.modules.execution.session import SystemScope
-from imboni.modules.workflows import checks, runs, service
+from imboni.modules.tenancy import calendar
+from imboni.modules.workflows import runs, service
 from imboni.modules.workflows.graph import EVENT_FIELDS, Graph, ScheduleNode
 
 
@@ -78,7 +79,7 @@ async def _close(
 async def _start(ctx: WorkspaceContext, row: dict[str, Any]) -> UUID:
     workflow = {**row, "id": row["workflow_id"]}
     if row["kind"] == "schedule":
-        timezone, _ = await checks.company_time(ctx)
+        timezone = (await calendar.load(ctx)).timezone
         due = await fetch_one(
             ctx.conn,
             "select to_char(%(due)s at time zone %(zone)s, 'YYYY-MM-DD') as date,"
@@ -86,7 +87,7 @@ async def _start(ctx: WorkspaceContext, row: dict[str, Any]) -> UUID:
             {"due": row["due_at"], "zone": timezone},
         )
         return await runs.insert(ctx, workflow, dict(due or {}), origin="schedule")
-    about = await _subject(ctx, row["event_kind"], row["subject_id"])
+    about = await subject(ctx, row["event_kind"], row["subject_id"])
     return await runs.insert(
         ctx, workflow, about, origin="event", source_run_id=row["source_run_id"]
     )
@@ -114,7 +115,7 @@ _SUBJECTS = {
 }
 
 
-async def _subject(ctx: WorkspaceContext, event: str, subject_id: UUID) -> dict[str, Any]:
+async def subject(ctx: WorkspaceContext, event: str, subject_id: UUID) -> dict[str, Any]:
     """Only what the person who activated the workflow may see."""
     kind = event.split(".")[0]
     permission, query = _SUBJECTS[kind]

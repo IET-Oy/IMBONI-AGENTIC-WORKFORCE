@@ -43,7 +43,7 @@ export function Services() {
         return (
           <div className="space-y-6">
             {simulated && <Notice tone="warn">Simulated: a stand-in for testing answers here, not the real services.</Notice>}
-            {made?.status === "authenticated" && <Notice>{of(made)?.name} accepted the sign-in for {made.account}. Test it now: no AI employee can use it before a test has worked.</Notice>}
+            {made?.status === "authenticated" && <Notice>{of(made)?.name} accepted the sign-in for {made.account}. Test it now: nothing uses it before a test has worked.</Notice>}
             <Card>
               <h2 className="px-4 pt-4 font-semibold">Connected services</h2>
               {current.length === 0 ? <EmptyState title="Nothing connected yet">Choose a service below.</EmptyState> : (
@@ -54,7 +54,7 @@ export function Services() {
               {past.length > 0 && <p className="text-muted border-line border-t px-4 py-3 text-sm wrap-break-word">Disconnected earlier: {past.map((c) => c.name).join(", ")}</p>}
             </Card>
             <Card>
-              <div className="px-4 pt-4"><h2 className="font-semibold">Services you can connect</h2><p className="text-muted text-sm">Imboni only reads from them. It can&apos;t change or send anything there.</p></div>
+              <div className="px-4 pt-4"><h2 className="font-semibold">Services you can connect</h2><p className="text-muted text-sm">Imboni only reads from them, and AI employees can&apos;t change or send anything there. Services for sending email deliver notifications, nothing else.</p></div>
               <ul className="divide-line mt-2 divide-y">
                 {connectors.map((c) => (
                   <li key={c.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
@@ -89,7 +89,8 @@ function Connected({ item, connector, manage, onAgain }: { item: Integration; co
     message: "Disconnected. The saved sign-in was deleted.", refresh, onDone: () => setDialog(undefined),
   });
   const when = (label: string, at: string | null) => at && `${label} ${formatDateTime(at, workspace.timezone)}`;
-  const readers = item.agents.length > 0 ? `Used by ${item.agents.map((a) => a.name).join(", ")}` : "No AI employee uses it";
+  const sends = connector?.sends_email;
+  const readers = sends ? "Sends notifications by email, if chosen under Notifications" : item.agents.length > 0 ? `Used by ${item.agents.map((a) => a.name).join(", ")}` : "No AI employee uses it";
   return (
     <li className="space-y-2 px-4 py-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -100,7 +101,7 @@ function Connected({ item, connector, manage, onAgain }: { item: Integration; co
           <Badge tone={STATUS[item.status].tone}>{STATUS[item.status].label}</Badge>
         </div>
       </div>
-      <p className="text-muted wrap-break-word">{[readers, item.audience === "mine" ? "only in work for the person who connected it" : "in work for anyone in the company", when("tested", item.tested_at), when("last used", item.last_used_at)].filter(Boolean).join(" · ")}</p>
+      <p className="text-muted wrap-break-word">{[readers, sends ? "" : item.audience === "mine" ? "only in work for the person who connected it" : "in work for anyone in the company", when("tested", item.tested_at), when("last used", item.last_used_at)].filter(Boolean).join(" · ")}</p>
       {item.last_error && <Notice tone="error">{item.last_error}</Notice>}
       {test.error && <Notice tone="error">{test.error.message}</Notice>}
       {tested?.working && (
@@ -111,14 +112,14 @@ function Connected({ item, connector, manage, onAgain }: { item: Integration; co
       )}
       {manage && (
         <div className="-ml-4 flex flex-wrap">
-          {(item.is_mine || item.audience === "company") && <Button variant="quiet" aria-label={`Test ${item.name}`} busy={test.isPending} onClick={() => { setTested(undefined); test.mutate(); }}>Test</Button>}
+          {(item.is_mine || item.audience === "company") && <Button variant="quiet" aria-label={`Test ${item.name}`} title={sends ? "Sends a real email to you" : undefined} busy={test.isPending} onClick={() => { setTested(undefined); test.mutate(); }}>Test</Button>}
           <Button variant="quiet" aria-label={`Change ${item.name}`} onClick={() => setDialog("edit")}>Change</Button>
           <Button variant="quiet" aria-label={`Log of ${item.name}`} onClick={() => setDialog("log")}>Log</Button>
           {item.status === "error" && connector?.sign_in === "oauth" && <Button variant="quiet" onClick={() => onAgain(connector)}>Sign in again</Button>}
           <Button variant="quiet" aria-label={`Disconnect ${item.name}`} onClick={() => setDialog("disconnect")}>Disconnect</Button>
         </div>
       )}
-      {dialog === "edit" && <Change item={item} onClose={() => setDialog(undefined)} />}
+      {dialog === "edit" && <Change item={item} sends={sends} onClose={() => setDialog(undefined)} />}
       {dialog === "log" && <Log item={item} onClose={() => setDialog(undefined)} />}
       {dialog === "disconnect" && (
         <FormDialog title={`Disconnect ${item.name}?`} submit="Disconnect" tone="danger" saving={disconnect} onSubmit={() => disconnect.mutate()} onClose={() => setDialog(undefined)}>
@@ -157,7 +158,7 @@ function Connect({ connector, again, onClose }: { connector: Connector; again?: 
   );
 }
 
-function Change({ item, onClose }: { item: Integration; onClose: () => void }) {
+function Change({ item, sends, onClose }: { item: Integration; sends?: boolean; onClose: () => void }) {
   const { workspace } = useWorkspace();
   const agents = useAgentOptions({ current: item.agents });
   const save = useSave({
@@ -173,15 +174,15 @@ function Change({ item, onClose }: { item: Integration; onClose: () => void }) {
       <TextField label="Name in Imboni" name="name" defaultValue={item.name} minLength={2} maxLength={80} required />
       <Checkbox label="Switched on" name="enabled" defaultChecked={item.enabled} />
       <SelectField
-        label="For whose work?" name="audience" defaultValue={item.audience} disabled={!item.is_mine}
-        options={[{ value: "mine", label: "Only work I ask for" }, { value: "company", label: "Work anyone in the company asks for" }]}
-        hint={item.is_mine ? "Whoever asks for the work can see what is found" : "Only the person whose account it is can change this"}
+        label={sends ? "Who may choose it?" : "For whose work?"} name="audience" defaultValue={item.audience} disabled={!item.is_mine}
+        options={sends ? [{ value: "mine", label: "Only me" }, { value: "company", label: "Everyone who looks after integrations" }] : [{ value: "mine", label: "Only work I ask for" }, { value: "company", label: "Work anyone in the company asks for" }]}
+        hint={item.is_mine ? sends ? "To send the company's notifications with it" : "Whoever asks for the work can see what is found" : "Only the person whose account it is can change this"}
       />
-      <fieldset className="max-h-72 overflow-y-auto">
+      {!sends && <fieldset className="max-h-72 overflow-y-auto">
         <legend className="text-sm font-medium">AI employees that may read from it</legend>
         <p className="text-muted text-sm">They also need the tool &ldquo;Read outside services&rdquo; in their profile.</p>
         {agents.map((a) => <Checkbox key={a.value} label={a.label} name="agent_ids" value={a.value} defaultChecked={chosen.has(a.value)} />)}
-      </fieldset>
+      </fieldset>}
     </FormDialog>
   );
 }

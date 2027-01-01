@@ -31,6 +31,8 @@ class ServiceState(BaseModel):
         "files",
         "workflows",
         "starts",
+        "schedules",
+        "emails",
         "removals",
         "virus_scanner",
     ]
@@ -139,6 +141,7 @@ JOBS = {
     "engine_overdue_tasks": 1,
     "engine_report_days": 1,
     "engine_report_weeks": 1,
+    "engine_missed": 1,
     "engine_retention": 1,
 }
 # A process writes every 15 seconds.

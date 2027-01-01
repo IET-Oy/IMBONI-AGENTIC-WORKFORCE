@@ -11,21 +11,48 @@ import { QueryState } from "@ui/query-state";
 import { formatDateTime } from "@ui/time";
 import { useSave } from "@ui/use-save";
 import { api, unwrap, type Notification } from "@/lib/api/client";
-import { notificationsQuery } from "@/lib/api/queries";
+import { notificationsQuery, workspaceKey } from "@/lib/api/queries";
 
-const place = (item: Notification) =>
-  item.information_request_id ? `requests/${item.information_request_id}` : item.kind === "billing" ? "billing" : item.kind === "support" ? "settings" : item.kind === "harmful_file" ? "documents" : item.kind === "daily_reports" ? "daily" : item.kind === "weekly_report" ? "weekly" : item.workflow_run_id ? `workflows/runs/${item.workflow_run_id}` : item.task_id ? `tasks/${item.task_id}`
-    : item.initiative_id ? `chief/${item.initiative_id}` : `work/${item.execution_id}`;
+/** Where the thing it is about can be seen. */
+export const place = (item: Notification) => {
+  const byKind: Partial<Record<Notification["kind"], string>> = {
+    billing: "billing", support: "settings", harmful_file: "documents", daily_reports: "daily", weekly_report: "weekly", agents_attention: "agents",
+  };
+  const { information_request_id: request, workflow_run_id: flow, approval_id: approval, report_id: report, channel_id: channel, task_id: task, initiative_id: initiative, execution_id: work } = item;
+  return request ? `requests/${request}` : byKind[item.kind] ?? (approval ? `approvals/${approval}` : report ? `reports/${report}` : channel ? `messages?channel=${channel}`
+    : flow ? `workflows/runs/${flow}` : task ? `tasks/${task}` : initiative ? `chief/${initiative}` : work ? `work/${work}` : "schedules?tab=runs");
+};
+
+export function NewsList({ items, onOpen }: { items: Notification[]; onOpen?: () => void }) {
+  const { workspace } = useWorkspace();
+  return (
+    <ul className="divide-line divide-y text-sm">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={`/w/${workspace.id}/${place(item)}`} onClick={onOpen} className="hover:bg-sunken block px-1 py-3">
+            <span className={`block wrap-break-word ${item.is_read ? "" : "font-semibold"}`}>{!item.is_read && <span className="sr-only">Unread: </span>}{item.title}</span>
+            <span className="text-muted italic">{formatDateTime(item.created_at, workspace.timezone)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function useReadAll() {
+  const { workspace } = useWorkspace();
+  return useSave({
+    save: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/notifications/read", { params: { path: { workspace_id: workspace.id } } })),
+    message: "All marked as read", refresh: workspaceKey(workspace.id),
+  });
+}
 
 export function Notifications() {
   const { workspace } = useWorkspace();
   const query = notificationsQuery(workspace.id);
   const news = useQuery(query);
   const [shown, setShown] = useState(false);
-  const read = useSave({
-    save: () => unwrap(api.POST("/v1/workspaces/{workspace_id}/notifications/read", { params: { path: { workspace_id: workspace.id } } })),
-    message: "All marked as read", refresh: query.queryKey,
-  });
+  const read = useReadAll();
   const unread = news.data?.unread ?? 0;
   return (
     <>
@@ -38,20 +65,12 @@ export function Notifications() {
           <QueryState query={news}>
             {(data) => data.items.length === 0 ? <EmptyState title="Nothing yet">You hear here when a task, a workflow or AI work needs you.</EmptyState> : (
               <>
-                <ul className="divide-line divide-y text-sm">
-                  {data.items.map((item) => (
-                    <li key={item.id}>
-                      <Link href={`/w/${workspace.id}/${place(item)}`} onClick={() => setShown(false)} className="hover:bg-sunken block py-3">
-                        <span className={`block wrap-break-word ${item.is_read ? "" : "font-semibold"}`}>{!item.is_read && <span className="sr-only">Unread: </span>}{item.title}</span>
-                        <span className="text-muted italic">{formatDateTime(item.created_at, workspace.timezone)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <NewsList items={data.items} onOpen={() => setShown(false)} />
                 {data.unread > 0 && <Button variant="secondary" className="mt-4" busy={read.isPending} onClick={() => read.mutate()}>Mark all as read</Button>}
               </>
             )}
           </QueryState>
+          <Link href={`/w/${workspace.id}/notifications`} onClick={() => setShown(false)} className="text-brand mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">All notifications and settings</Link>
         </Dialog>
       )}
     </>

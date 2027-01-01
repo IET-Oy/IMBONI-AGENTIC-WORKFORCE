@@ -52,6 +52,15 @@ export const ACTIONS: Record<string, string> = {
   "workflow.finished": "finished a run of",
   "workflow.failed": "failed a run of",
   "workflow.retried": "tried again a run of",
+  "schedule.created": "created the schedule",
+  "schedule.updated": "changed the schedule",
+  "schedule.paused": "paused the schedule",
+  "schedule.resumed": "resumed the schedule",
+  "schedule.deactivated": "switched off the schedule",
+  "schedule.started": "started by hand the schedule",
+  "holiday.added": "added to the",
+  "holiday.removed": "removed from the",
+  "notifications.updated": "changed the settings of the",
   "connection.created": "added the connection",
   "connection.updated": "changed the connection",
   "connection.deleted": "deleted the connection",
@@ -190,6 +199,7 @@ const FIELDS: Record<string, string> = {
   cancel_at_period_end: "Ends with the period", paid_by: "Paid by", vat_id: "VAT number",
   written_by: "Written by", proposal: "Proposal ID", changed_by_people: "Changed by people", knowledge_needs: "Needs to know", system_instructions: "Instructions",
   job_title: "Job title", portrait: "Picture", kpis: "KPIs", trial_ends_at: "Trial ends",
+  rules: "Rules for the company", email_enabled: "Sent by email", daily_at: "Daily summary at", connection_id: "Email connection",
   reports_due: "Reports it delivers", escalate_when: "Turns to a person when", notice: "Note under its work", valid_until: "Until",
 };
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

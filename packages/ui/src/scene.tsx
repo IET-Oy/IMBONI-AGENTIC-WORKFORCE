@@ -6,14 +6,14 @@ import { usePathname } from "next/navigation";
  * Calm skies are behind long lists, and the photos with more to see behind pages with a few large cards.
  */
 const SCENES = {
-  flock: ["", "reports", "billing"],
+  flock: ["", "schedules", "reports", "billing"],
   gulls: ["login", "chief", "agents", "health"],
   ferry: ["tasks", "members", "audit", "records"],
   surf: ["workflows", "performance", "ai", "usage"],
   trawler: ["work", "governance", "companies", "weekly"],
   lake: ["daily", "approvals", "departments", "settings", "centre"],
   harbour: ["messages", "integrations", "accounts", "staff"],
-  forest: ["documents", "roles", "projects", "plans", "requests"],
+  forest: ["documents", "roles", "projects", "plans", "requests", "notifications"],
 } as const;
 
 export function sceneOf(path: string) {

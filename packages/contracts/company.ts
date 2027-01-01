@@ -142,6 +142,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Holidays */
+        get: operations["listHolidays"];
+        put?: never;
+        /** Add Holidays */
+        post: operations["addHolidays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/holidays/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Holiday */
+        delete: operations["removeHoliday"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/public-holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Public Holidays */
+        get: operations["listPublicHolidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/usage": {
         parameters: {
             query?: never;
@@ -1153,6 +1205,163 @@ export interface paths {
         put?: never;
         /** Read Notifications */
         post: operations["readNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["getNotificationPreferences"];
+        /** Save Preferences */
+        put: operations["saveNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["getNotificationSettings"];
+        /** Save Settings */
+        put: operations["saveNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/notifications/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Emails */
+        get: operations["listNotificationEmails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Schedules */
+        get: operations["listSchedules"];
+        put?: never;
+        /** Create Schedule */
+        post: operations["createSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/schedules/{schedule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Schedule */
+        get: operations["getSchedule"];
+        /** Update Schedule */
+        put: operations["updateSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/schedules/{schedule_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Schedule Status */
+        put: operations["setScheduleStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/schedules/{schedule_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Schedule */
+        post: operations["runSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/schedule-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Schedule Runs */
+        get: operations["listScheduleRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/schedule-runs/{schedule_run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Schedule Run */
+        get: operations["getScheduleRun"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5614,6 +5823,8 @@ export interface components {
             fields: components["schemas"]["FieldInfo"][];
             /** Actions */
             actions: components["schemas"]["ActionInfo"][];
+            /** Sends Email */
+            sends_email: boolean;
         };
         /** Counts */
         Counts: {
@@ -6281,6 +6492,20 @@ export interface components {
             /** Due In Days */
             due_in_days?: number | null;
         };
+        /**
+         * Delivery
+         * @description What became of the news about an execution.
+         */
+        Delivery: {
+            /** Told */
+            told: number;
+            /** Emails Waiting */
+            emails_waiting: number;
+            /** Emails Sent */
+            emails_sent: number;
+            /** Emails Failed */
+            emails_failed: number;
+        };
         /** Department */
         Department: {
             /**
@@ -6732,6 +6957,20 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** EmailConnection */
+        EmailConnection: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Account */
+            account: string;
+            /** Works */
+            works: boolean;
+        };
         /** EndNode */
         EndNode: {
             /** Id */
@@ -7145,6 +7384,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Holiday */
+        Holiday: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Name */
+            name: string;
         };
         /** InformationRequest */
         InformationRequest: {
@@ -7940,6 +8189,24 @@ export interface components {
             /** Can Record */
             can_record: boolean;
         };
+        /** LastRun */
+        LastRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "retrying" | "succeeded" | "failed" | "skipped" | "missed" | "cancelled";
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+        };
         /**
          * LeftOut
          * @description A department's recommendation that the Chief of Staff didn't take up.
@@ -8302,6 +8569,38 @@ export interface components {
             /** Signing Key */
             signing_key: string;
         };
+        /** NewsChoice */
+        NewsChoice: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "messages" | "decisions" | "tasks" | "documents" | "reports" | "failures" | "escalations" | "account";
+            /** In App */
+            in_app: boolean;
+            /**
+             * Email
+             * @enum {string}
+             */
+            email: "off" | "now" | "daily";
+            /** Locked */
+            locked: boolean;
+        };
+        /** NewsPolicy */
+        NewsPolicy: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "messages" | "decisions" | "tasks" | "documents" | "reports" | "failures" | "escalations" | "account";
+            /**
+             * Email
+             * @enum {string}
+             */
+            email: "off" | "now" | "daily";
+            /** Required */
+            required: boolean;
+        };
         /** Notification */
         Notification: {
             /**
@@ -8313,7 +8612,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support" | "harmful_file" | "daily_reports" | "weekly_report" | "information_needed" | "information_reminder" | "information_escalated" | "information_to_check" | "information_back";
+            kind: "run_succeeded" | "run_failed" | "run_waiting" | "run_needs_person" | "plan_ready" | "chief_replied" | "chief_question" | "issue_raised" | "report_ready" | "task_assigned" | "task_commented" | "task_review" | "task_reviewed" | "task_overdue" | "task_escalated" | "workflow_waiting" | "workflow_failed" | "workflow_message" | "billing" | "support" | "harmful_file" | "daily_reports" | "weekly_report" | "information_needed" | "information_reminder" | "information_escalated" | "information_to_check" | "information_back" | "agent_message" | "approval_needed" | "approval_decided" | "custom_report" | "schedule_failed" | "agents_attention";
             /** Title */
             title: string;
             /** Execution Id */
@@ -8326,6 +8625,14 @@ export interface components {
             workflow_run_id: string | null;
             /** Information Request Id */
             information_request_id: string | null;
+            /** Channel Id */
+            channel_id: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /** Schedule Run Id */
+            schedule_run_id: string | null;
             /** Is Read */
             is_read: boolean;
             /**
@@ -8333,6 +8640,24 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** NotificationSettings */
+        NotificationSettings: {
+            /** Email Enabled */
+            email_enabled: boolean;
+            /** Connection Id */
+            connection_id: string | null;
+            /**
+             * Daily At
+             * Format: time
+             */
+            daily_at: string;
+            /** Policies */
+            policies: components["schemas"]["NewsPolicy"][];
+            /** Connections */
+            connections: components["schemas"]["EmailConnection"][];
+            /** Simulated */
+            simulated: boolean;
         };
         /** Notifications */
         Notifications: {
@@ -8765,6 +9090,28 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[ScheduleRun] */
+        Page_ScheduleRun_: {
+            /** Items */
+            items: components["schemas"]["ScheduleRun"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[SentEmail] */
+        Page_SentEmail_: {
+            /** Items */
+            items: components["schemas"]["SentEmail"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[SourceRecord] */
         Page_SourceRecord_: {
             /** Items */
@@ -9180,6 +9527,18 @@ export interface components {
              */
             wishes: string;
         };
+        /** Preferences */
+        Preferences: {
+            /** Email Works */
+            email_works: boolean;
+            /**
+             * Daily At
+             * Format: time
+             */
+            daily_at: string;
+            /** Choices */
+            choices: components["schemas"]["NewsChoice"][];
+        };
         /**
          * Preview
          * @description What the AI employee will be told. The limits are also enforced in code.
@@ -9507,6 +9866,20 @@ export interface components {
             input_price: number;
             /** Output Price */
             output_price: number;
+        };
+        /**
+         * PublicHolidays
+         * @description From a published list, not from the country itself. A person decides which ones count.
+         */
+        PublicHolidays: {
+            /** Country */
+            country: string;
+            /** Year */
+            year: number;
+            /** Known */
+            known: boolean;
+            /** Days */
+            days: components["schemas"]["Holiday"][];
         };
         /** Quote */
         Quote: {
@@ -10632,6 +11005,21 @@ export interface components {
              */
             created_at: string;
         };
+        /** RunLog */
+        RunLog: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "retrying" | "succeeded" | "failed" | "skipped" | "missed" | "cancelled";
+            /** Message */
+            message: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** RunResult */
         RunResult: {
             /**
@@ -10667,6 +11055,21 @@ export interface components {
             item_hours: number;
             /** Budget Micros */
             budget_micros: number;
+        };
+        /** SaveChoice */
+        SaveChoice: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "messages" | "decisions" | "tasks" | "documents" | "reports" | "failures" | "escalations" | "account";
+            /** In App */
+            in_app: boolean;
+            /**
+             * Email
+             * @enum {string}
+             */
+            email: "off" | "now" | "daily";
         };
         /** SaveConnection */
         SaveConnection: {
@@ -10782,6 +11185,11 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** SaveHolidays */
+        SaveHolidays: {
+            /** Days */
+            days: components["schemas"]["Holiday"][];
+        };
         /** SaveInformationSettings */
         SaveInformationSettings: {
             /**
@@ -10837,6 +11245,20 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** SaveNotificationSettings */
+        SaveNotificationSettings: {
+            /** Email Enabled */
+            email_enabled: boolean;
+            /** Connection Id */
+            connection_id: string | null;
+            /**
+             * Daily At
+             * Format: time
+             */
+            daily_at: string;
+            /** Policies */
+            policies: components["schemas"]["NewsPolicy"][];
+        };
         /** SaveObjective */
         SaveObjective: {
             /** Title */
@@ -10860,6 +11282,11 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "achieved" | "dropped";
+        };
+        /** SavePreferences */
+        SavePreferences: {
+            /** Choices */
+            choices: components["schemas"]["SaveChoice"][];
         };
         /** SaveProject */
         SaveProject: {
@@ -11033,6 +11460,31 @@ export interface components {
              */
             note: string;
         };
+        /** SaveSchedule */
+        SaveSchedule: {
+            /** Name */
+            name: string;
+            /** Trigger */
+            trigger: components["schemas"]["ScheduleTime"] | components["schemas"]["ScheduleEvent"];
+            /** Action */
+            action: components["schemas"]["ScheduledTask"] | components["schemas"]["ScheduledReport"] | components["schemas"]["ScheduledCheck"];
+            /**
+             * Tell
+             * @default []
+             */
+            tell: string[];
+            /**
+             * If Missed
+             * @default run
+             * @enum {string}
+             */
+            if_missed: "run" | "skip";
+            /**
+             * Max Retries
+             * @default 3
+             */
+            max_retries: number;
+        };
         /** SaveTask */
         SaveTask: {
             /** Title */
@@ -11121,6 +11573,63 @@ export interface components {
              */
             deliver_time: string;
         };
+        /** ScheduleDetail */
+        ScheduleDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily_reports" | "weekly_reports" | "information" | "workflow" | "custom";
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "inactive";
+            /** Version */
+            version: number;
+            /** When */
+            when: string;
+            /** What */
+            what: string;
+            /** Next At */
+            next_at: string | null;
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Workflow Id */
+            workflow_id: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Pause Reason */
+            pause_reason: string;
+            last_run: components["schemas"]["LastRun"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            plan: components["schemas"]["SaveSchedule"] | null;
+            /** Versions */
+            versions: components["schemas"]["ScheduleVersion"][];
+        };
+        /** ScheduleEvent */
+        ScheduleEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "event";
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "task.created" | "task.completed" | "task.overdue" | "document.ready" | "approval.decided";
+        };
         /** ScheduleNode */
         ScheduleNode: {
             /** Id */
@@ -11169,6 +11678,328 @@ export interface components {
              */
             working_days_only: boolean;
         };
+        /**
+         * ScheduleNumbers
+         * @description Of the last 30 days.
+         */
+        ScheduleNumbers: {
+            /** Active */
+            active: number;
+            /** Going */
+            going: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Missed */
+            missed: number;
+        };
+        /** ScheduleRun */
+        ScheduleRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /** Schedule Name */
+            schedule_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily_reports" | "weekly_reports" | "information" | "workflow" | "custom";
+            /** Version */
+            version: number;
+            /**
+             * Started By
+             * @enum {string}
+             */
+            started_by: "schedule" | "event" | "person";
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "retrying" | "succeeded" | "failed" | "skipped" | "missed" | "cancelled";
+            /** Retries */
+            retries: number;
+            /** Next Try At */
+            next_try_at: string | null;
+            /** Error */
+            error: string;
+            /** Result */
+            result: string;
+            /** Report Date */
+            report_date: string | null;
+            /** Report Period */
+            report_period: ("day" | "week") | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Execution Id */
+            execution_id: string | null;
+            /** Report Id */
+            report_id: string | null;
+            delivery: components["schemas"]["Delivery"];
+        };
+        /** ScheduleRunDetail */
+        ScheduleRunDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /** Schedule Name */
+            schedule_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily_reports" | "weekly_reports" | "information" | "workflow" | "custom";
+            /** Version */
+            version: number;
+            /**
+             * Started By
+             * @enum {string}
+             */
+            started_by: "schedule" | "event" | "person";
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "retrying" | "succeeded" | "failed" | "skipped" | "missed" | "cancelled";
+            /** Retries */
+            retries: number;
+            /** Next Try At */
+            next_try_at: string | null;
+            /** Error */
+            error: string;
+            /** Result */
+            result: string;
+            /** Report Date */
+            report_date: string | null;
+            /** Report Period */
+            report_period: ("day" | "week") | null;
+            /** Workflow Run Id */
+            workflow_run_id: string | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Execution Id */
+            execution_id: string | null;
+            /** Report Id */
+            report_id: string | null;
+            delivery: components["schemas"]["Delivery"];
+            /** When */
+            when: string;
+            /** What */
+            what: string;
+            /** Log */
+            log: components["schemas"]["RunLog"][];
+        };
+        /** ScheduleSummary */
+        ScheduleSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily_reports" | "weekly_reports" | "information" | "workflow" | "custom";
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "inactive";
+            /** Version */
+            version: number;
+            /** When */
+            when: string;
+            /** What */
+            what: string;
+            /** Next At */
+            next_at: string | null;
+            /** Agent Id */
+            agent_id: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Workflow Id */
+            workflow_id: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Pause Reason */
+            pause_reason: string;
+            last_run: components["schemas"]["LastRun"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** ScheduleTime */
+        ScheduleTime: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "time";
+            /**
+             * Every
+             * @enum {string}
+             */
+            every: "hour" | "day" | "week" | "month" | "quarter" | "days";
+            /** At */
+            at: string;
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
+            /**
+             * Day Of Month
+             * @default 1
+             */
+            day_of_month: number;
+            /**
+             * Every Days
+             * @default 2
+             */
+            every_days: number;
+            /** Starts On */
+            starts_on?: string | null;
+            /**
+             * Day Off
+             * @default skip
+             * @enum {string}
+             */
+            day_off: "run" | "skip" | "next";
+        };
+        /** ScheduleVersion */
+        ScheduleVersion: {
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** When */
+            when: string;
+            /** What */
+            what: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ScheduledCheck
+         * @description Goes through the AI employees and says which ones need a person. Uses no AI.
+         */
+        ScheduledCheck: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent_check";
+        };
+        /**
+         * ScheduledReport
+         * @description Company activity of the last whole day, week, month or quarter.
+         */
+        ScheduledReport: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "report";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week" | "month" | "quarter";
+        };
+        /**
+         * ScheduledTask
+         * @description For an AI employee the work starts at once. A person is told about the task.
+         */
+        ScheduledTask: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "task";
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Department Id */
+            department_id?: string | null;
+            /** Assignee Member Id */
+            assignee_member_id?: string | null;
+            /** Assignee Agent Id */
+            assignee_agent_id?: string | null;
+            /** Due In Days */
+            due_in_days?: number | null;
+        };
+        /** Schedules */
+        Schedules: {
+            /** Timezone */
+            timezone: string;
+            numbers: components["schemas"]["ScheduleNumbers"];
+            /** Items */
+            items: components["schemas"]["ScheduleSummary"][];
+        };
         /** SearchRequest */
         SearchRequest: {
             profile: components["schemas"]["AgentProfile"];
@@ -11199,6 +12030,39 @@ export interface components {
              * @default []
              */
             document_ids: string[];
+        };
+        /**
+         * SentEmail
+         * @description Without what it says: that is between Imboni and the person.
+         */
+        SentEmail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Person */
+            person: string;
+            /** Category */
+            category: ("messages" | "decisions" | "tasks" | "documents" | "reports" | "failures" | "escalations" | "account") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "sending" | "sent" | "failed" | "skipped" | "unknown";
+            /** Attempts */
+            attempts: number;
+            /** Error */
+            error: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * SetAccess
@@ -11259,6 +12123,14 @@ export interface components {
         SetProvider: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** SetScheduleStatus */
+        SetScheduleStatus: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "inactive";
         };
         /** SetTaskStatus */
         SetTaskStatus: {
@@ -13906,6 +14778,174 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveHolidays"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    removeHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listPublicHolidays: {
+        parameters: {
+            query: {
+                country: string;
+                year: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHolidays"];
+                };
             };
             /** @description Client Error */
             "4XX": {
@@ -16839,7 +17879,9 @@ export interface operations {
     };
     listNotifications: {
         parameters: {
-            query?: never;
+            query?: {
+                most?: number;
+            };
             header?: never;
             path: {
                 workspace_id: string;
@@ -16895,6 +17937,560 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notifications"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNotificationSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listNotificationEmails: {
+        parameters: {
+            query?: {
+                status?: ("waiting" | "sending" | "sent" | "failed" | "skipped" | "unknown") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SentEmail_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Schedules"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSchedule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSchedule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setScheduleStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetScheduleStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    runSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleRunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listScheduleRuns: {
+        parameters: {
+            query?: {
+                view?: "all" | "going" | "succeeded" | "failed" | "missed" | "skipped";
+                schedule_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ScheduleRun_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getScheduleRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleRunDetail"];
                 };
             };
             /** @description Client Error */

@@ -12,6 +12,7 @@ import { formatDateTime } from "@ui/time";
 import { useToast } from "@ui/toast";
 import { TwoStepCard } from "@ui/two-step";
 import { useSave } from "@ui/use-save";
+import { Holidays } from "@/components/holidays";
 import WorkspaceFields from "@/components/workspace-fields";
 import { supabase } from "@ui/supabase";
 import { api, unwrap } from "@/lib/api/client";
@@ -24,6 +25,7 @@ export function SettingsPage() {
       <PageHeader title="Settings" />
       <div className="max-w-2xl space-y-6">
         <CompanySettings />
+        <Holidays />
         <Profile />
         <SignIn />
         <SupportRequests />

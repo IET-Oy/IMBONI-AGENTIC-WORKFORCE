@@ -344,6 +344,7 @@ async def create(
     # The run it is a step of, and the run that led to it in any way.
     workflow_run_id: UUID | None = None,
     source_run_id: UUID | None = None,
+    schedule_run_id: UUID | None = None,
 ) -> Task:
     if body.depends_on or body.parent_task_id:
         ctx = await lock_workspace(ctx, Permission.TASKS_CREATE)
@@ -355,11 +356,11 @@ async def create(
         "insert into app.tasks (tenant_id, title, description, priority, due_on, department_id,"
         " assignee_member_id, assignee_agent_id, created_by, created_by_agent_id,"
         " initiative_id, project_id, parent_task_id, requires_approval, workflow_run_id,"
-        " source_run_id)"
+        " source_run_id, schedule_run_id)"
         " values (%(tenant)s, %(title)s,"
         " %(description)s, %(priority)s, %(due_on)s, %(department_id)s, %(assignee_member_id)s,"
         " %(assignee_agent_id)s, %(user)s, %(agent)s, %(initiative)s, %(project_id)s,"
-        " %(parent_task_id)s, %(requires_approval)s, %(run)s, %(source)s)"
+        " %(parent_task_id)s, %(requires_approval)s, %(run)s, %(source)s, %(schedule)s)"
         " returning id",
         {
             **body.model_dump(),
@@ -369,6 +370,7 @@ async def create(
             "initiative": initiative_id,
             "run": workflow_run_id,
             "source": source_run_id or workflow_run_id,
+            "schedule": schedule_run_id,
         },
     )
     assert row is not None  # noqa: S101 - insert returning always returns a row

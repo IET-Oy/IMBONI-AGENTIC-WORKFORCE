@@ -31,8 +31,10 @@ from imboni.modules.entitlements import service as entitlements
 from imboni.modules.integrations.connectors import (
     CONNECTORS,
     Account,
+    Action,
     AppName,
     Connector,
+    Email,
     Item,
     OAuth,
 )
@@ -101,6 +103,8 @@ class ConnectorInfo(BaseModel):
     scopes: list[str]
     fields: list[FieldInfo]
     actions: list[ActionInfo]
+    # Sends notifications. AI employees have nothing to do with it.
+    sends_email: bool
 
 
 class AgentLink(BaseModel):
@@ -183,17 +187,21 @@ class TestResult(BaseModel):
     integration: Integration
 
 
-class Session(Protocol):
+class Background(Protocol):
     """Opens short transactions. Nothing is held while a service answers."""
-
-    def open(self) -> AbstractAsyncContextManager[WorkspaceContext]: ...
 
     def settle(self) -> AbstractAsyncContextManager[Scope]: ...
 
 
+class Session(Background, Protocol):
+    """The same, for somebody in particular."""
+
+    def open(self) -> AbstractAsyncContextManager[WorkspaceContext]: ...
+
+
 # Planned, with nothing behind them yet. Shown so that nobody expects them to work.
 _PLANNED = (
-    ("send_email", "Sending email and calendar invitations", "email", "Imboni only reads for now."),
+    ("invitations", "Calendar invitations", "calendar", "Imboni only reads for now."),
     ("update_crm", "Changing CRM and shop records", "sales", "Imboni only reads for now."),
     ("n8n", "Built-in n8n", "other", "Workflows can already send to an n8n webhook."),
 )
@@ -232,6 +240,7 @@ def _info(services: Services, connector: Connector) -> ConnectorInfo:
         actions=[
             ActionInfo(code=a.code, name=a.name, asks_for=a.asks_for) for a in connector.actions
         ],
+        sends_email=connector.send is not None,
     )
 
 
@@ -259,6 +268,7 @@ async def overview(ctx: WorkspaceContext, services: Services) -> IntegrationOver
             scopes=[],
             fields=[],
             actions=[],
+            sends_email=False,
         )
         for code, name, category, description in _PLANNED
     ]
@@ -360,7 +370,7 @@ async def _renewed(
 
 
 async def _credentials(
-    session: Session,
+    session: Background,
     services: Services,
     integration_id: UUID,
     stale: str | None = None,
@@ -777,7 +787,7 @@ async def disconnect(session: Session, services: Services, integration_id: UUID)
 
 
 async def _attempt(
-    session: Session,
+    session: Background,
     services: Services,
     integration_id: UUID,
     ask: Callable[[Connector, Account], Awaitable[list[Item]]],
@@ -827,8 +837,20 @@ async def _finish(
     await _note(scope, integration_id, kind, error is None, message, actor, execution_id)
 
 
+def _as_action(
+    connector: Connector, email: Email
+) -> Callable[[Account, str], Awaitable[list[Item]]]:
+    async def run(account: Account, _: str) -> list[Item]:
+        assert connector.send is not None  # noqa: S101 - the callers look first
+        await connector.send(account, email)
+        return []
+
+    return run
+
+
 async def test(session: Session, services: Services, integration_id: UUID) -> TestResult:
-    """Runs the connector's first action for real."""
+    """Runs the connector's first action for real. One that sends email sends a real one, to the
+    person who tests it."""
     async with session.open() as ctx:
         row = await _row(ctx, integration_id)
         if row["status"] == "disconnected":
@@ -837,14 +859,27 @@ async def test(session: Session, services: Services, integration_id: UUID) -> Te
             # The sample would show someone else's mailbox.
             raise not_allowed("Only the person whose account it is can test it.")
         actor = await _actor(ctx)
-    action = _connector(row["connector"]).actions[0]
+        me = await fetch_one(ctx.conn, "select email from app.users where id = %s", (ctx.user_id,))
+        assert me is not None  # noqa: S101 - they are signed in
+    connector = _connector(row["connector"])
+    if connector.send:
+        email = Email(
+            me["email"],
+            "Imboni can send you emails",
+            "This is a test. Notifications from Imboni will arrive like this.",
+            f"imboni-test-{uuid4()}",
+        )
+        action = Action("send", "Sending", "", _as_action(connector, email))
+    else:
+        action = connector.actions[0]
     error: OutsideError | None = None
     found: list[Item] = []
     try:
         found = await _attempt(session, services, integration_id, lambda _, a: action.run(a, ""))
     except OutsideError as exc:
         error = exc
-    message = str(error) if error else f"{action.name} worked: {len(found)} found"
+    found_text = f"sent to {me['email']}" if connector.send else f"{len(found)} found"
+    message = str(error) if error else f"{action.name} worked: {found_text}"
     async with session.open() as ctx:
         await _finish(ctx, integration_id, "tested", message, actor, error)
         return TestResult(
@@ -875,7 +910,7 @@ async def usable(ctx: WorkspaceContext, agent_id: UUID) -> list[Usable]:
     return [
         Usable(r["id"], r["name"], CONNECTORS[r["connector"]])
         for r in rows
-        if r["connector"] in CONNECTORS
+        if r["connector"] in CONNECTORS and CONNECTORS[r["connector"]].actions
     ]
 
 
@@ -917,3 +952,32 @@ async def ask(
     if error:
         raise _failure(error)
     return found
+
+
+@dataclass(frozen=True)
+class Sent:
+    # again: it surely didn't go out. unknown: it may have, and a second one would be a nuisance.
+    outcome: Literal["sent", "again", "failed", "unknown"]
+    message: str = ""
+
+
+async def send_email(
+    session: Background, services: Services, integration_id: UUID, email: Email
+) -> Sent:
+    """For notifications. Call it without a transaction open."""
+    connector: Connector | None = None
+    try:
+        connector, _ = await _credentials(session, services, integration_id)
+        send = _as_action(connector, email)
+        await _attempt(session, services, integration_id, lambda _, a: send(a, ""))
+    except AppError as exc:
+        return Sent("again" if exc.status == 503 else "failed", exc.message)
+    except OutsideError as exc:
+        async with session.settle() as scope:
+            await _finish(scope, integration_id, "used", f"Sending an email: {exc}", "Imboni", exc)
+        if exc.maybe_done and not (connector and connector.sends_once):
+            return Sent("unknown", f"{exc} It may have arrived or not.")
+        return Sent("again" if exc.reason in ("busy", "unreachable") else "failed", str(exc))
+    async with session.settle() as scope:
+        await _finish(scope, integration_id, "used", "Sent a notification", "Imboni", None)
+    return Sent("sent")

@@ -182,6 +182,11 @@ class Account:
         files = {"file": ("me.png", png() if content is None else content)}
         return self.ws("PUT", f"/agents/{agent_id}/portrait", files=files, data=crop)
 
+    def member_id_of(self, colleague: "Account") -> str:
+        """For people who may not look up members themselves."""
+        found = colleague.ws("GET", "/members", params={"q": self.email}).json()["items"]
+        return str(found[0]["id"])
+
     def member_id(self) -> str:
         items = self.ws("GET", "/members", params={"q": self.email}).json()["items"]
         return str(items[0]["id"])
@@ -344,6 +349,13 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
 
     admin_db.execute("update app.information_settings set check_at = null")
 
+    admin_db.execute("update app.schedules set check_at = null where check_at is not null")
+    admin_db.execute("update app.schedule_runs set check_at = null where check_at is not null")
+    admin_db.execute(
+        "update app.notification_emails set status = 'skipped', check_at = null"
+        " where check_at is not null"
+    )
+
     def run(most: int = 50) -> int:
         if not stand_in.looks:
             admin_db.execute("update app.information_settings set enabled = false where enabled")
@@ -358,6 +370,8 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
                 while await worker.remove_file_once():
                     pass
                 while done < most:
+                    while await worker.plan_schedule_once() or await worker.run_schedule_once():
+                        pass
                     while await worker.coordinate_once():
                         pass
                     while await worker.look_once():
@@ -365,6 +379,8 @@ def engine(stand_in: StandIn, receiver: Receiver, admin_db: Any) -> Callable[...
                     while await worker.start_workflow_once() or await worker.move_workflow_once():
                         pass
                     while await worker.report_once():
+                        pass
+                    while await worker.mail_once():
                         pass
                     if not await worker.work_once():
                         break

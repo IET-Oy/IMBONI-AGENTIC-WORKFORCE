@@ -13,6 +13,7 @@ from imboni.core.fields import text
 from imboni.core.pagination import Page, PageParams, paginate
 from imboni.core.permissions import Permission
 from imboni.modules.audit import service as audit
+from imboni.modules.notifications.service import notify
 from imboni.modules.workforce import agents
 
 MESSAGE_PAGE = 50
@@ -224,6 +225,8 @@ async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessag
         (row["id"], ctx.tenant_id, [h.lower() for h in _HASHTAG.findall(body.body)]),
     )
     await _attach(ctx, row["id"], list(dict.fromkeys(body.document_ids)))
+    if ctx.agent:
+        await _tell(ctx, channel)
     # Who and where, not what was said: that stays in the channel.
     await audit.record(
         ctx,
@@ -237,6 +240,22 @@ async def send_message(ctx: WorkspaceContext, channel_id: UUID, body: SendMessag
         ctx.conn, _MESSAGE + " and m.id = %(id)s", {**_reader(ctx), "id": row["id"]}
     )
     return Message.model_validate(saved)
+
+
+async def _tell(ctx: WorkspaceContext, channel: Channel) -> None:
+    """Who asked for it and who took part. Once, until they have read it."""
+    assert ctx.agent is not None  # noqa: S101 - the caller looked
+    for row in await fetch_all(
+        ctx.conn,
+        "select m.user_id from app.memberships m where m.tenant_id = %(tenant)s"
+        " and m.status = 'active' and (m.user_id = %(user)s or exists (select from app.messages x"
+        "   where x.tenant_id = %(tenant)s and x.channel_id = %(channel)s"
+        "   and x.author_user_id = m.user_id and x.author_agent_id is null))"
+        " and not app.has_unread(m.tenant_id, m.user_id, %(channel)s) limit 50",
+        {"tenant": ctx.tenant_id, "user": ctx.user_id, "channel": channel.id},
+    ):
+        title = f"{ctx.agent.name} (AI) wrote in #{channel.name}"
+        await notify(ctx, row["user_id"], "agent_message", title, channel_id=channel.id)
 
 
 async def _attach(ctx: WorkspaceContext, message_id: int, documents: list[UUID]) -> None:

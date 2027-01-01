@@ -411,3 +411,37 @@ export const reportConnectionsQuery = (id: string, reportId: string) =>
 export const reportComparisonQuery = (id: string, reportId: string, withId: string) =>
   list(id, "report-comparison", { reportId, withId }, () =>
     unwrap(api.GET("/v1/workspaces/{workspace_id}/reporting-centre/archive/{daily_report_id}/comparison", { params: { path: { ...at(id), daily_report_id: reportId }, query: { with_id: withId || undefined } } })));
+
+/** Runs start and end by themselves, so these are looked at again. */
+export const schedulesQuery = (id: string) => ({
+  ...list(id, "schedules", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/schedules", { params: { path: at(id) } }))),
+  refetchInterval: 15_000,
+});
+export const scheduleQuery = (id: string, schedule_id: string) => ({
+  ...one(id, "schedule", schedule_id, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/schedules/{schedule_id}", { params: { path: { ...at(id), schedule_id } } }))),
+  refetchInterval: 15_000,
+});
+export const scheduleRunsQuery = (id: string, query: QueryOf<"listScheduleRuns">) => ({
+  ...list(id, "schedule-runs", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/schedule-runs", { params: { path: at(id), query } }))),
+  refetchInterval: 5_000,
+});
+export const scheduleRunQuery = (id: string, schedule_run_id: string) => ({
+  ...one(id, "schedule-run", schedule_run_id, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/schedule-runs/{schedule_run_id}", { params: { path: { ...at(id), schedule_run_id } } }))),
+  refetchInterval: (query: { state: { data?: { finished_at: string | null } } }) => (query.state.data?.finished_at ? false as const : 4_000),
+});
+export const holidaysQuery = (id: string) =>
+  list(id, "holidays", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/holidays", { params: { path: at(id) } })));
+export const publicHolidaysQuery = (id: string, query: QueryOf<"listPublicHolidays">) =>
+  list(id, "public-holidays", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/public-holidays", { params: { path: at(id), query } })));
+export const allNotificationsQuery = (id: string) => ({
+  ...list(id, "all-notifications", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/notifications", { params: { path: at(id), query: { most: 100 } } }))),
+  refetchInterval: 30_000,
+});
+export const newsPreferencesQuery = (id: string) =>
+  list(id, "news-preferences", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/notifications/preferences", { params: { path: at(id) } })));
+export const newsSettingsQuery = (id: string) =>
+  list(id, "news-settings", {}, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/notifications/settings", { params: { path: at(id) } })));
+export const newsEmailsQuery = (id: string, query: QueryOf<"listNotificationEmails">) => ({
+  ...list(id, "news-emails", query, () => unwrap(api.GET("/v1/workspaces/{workspace_id}/notifications/emails", { params: { path: at(id), query } }))),
+  refetchInterval: 15_000,
+});
